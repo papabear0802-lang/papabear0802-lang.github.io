@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本季精選基金速查</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 理專桌上的快速查詢工具，冷靜、可信、數字優先
+   IDEA: 一張銀行配息說明卡，選一檔就翻出它的資料卡
+   PICTURE: 下拉選單 + 大字年化配息 + 報酬長條，即是畫面主體
+   COLOUR and TYPE: 白底、深青 #0b5d63 主色、金融藍輔助、紅色只標示負報酬；Noto Serif TC 標題 + Noto Sans TC 內文
+   LAYOUT: 標題 → 選單 → 資料卡（左配息、右特色）→ 10 檔總覽表 */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6eef0);--mute:light-dark(#5b6670,#93a3a8);
+--teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#e7f2f2,#13282b);--rule:light-dark(#dfe5e7,#24343a);
+--card:light-dark(#f7fafa,#111d20);--neg:light-dark(#b42318,#ff8a80);--blue:light-dark(#1f4e8c,#86b2f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,42px)/1.1 "Noto Serif TC",serif;margin:0 0 8px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 24px}
+.picker{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--teal);color:#fff;padding:18px;border-radius:12px}
+.picker label{display:block;font-size:14px;margin-bottom:6px;opacity:.9}
+.picker .f{flex:1 1 320px}
+select{width:100%;font:500 17px/1.3 inherit;font-family:inherit;padding:12px 40px 12px 14px;min-height:48px;border-radius:8px;border:0;background:#fff;color:#14161a;appearance:none;
+background-image:linear-gradient(45deg,transparent 50%,#0b5d63 50%),linear-gradient(135deg,#0b5d63 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 14px) 21px;background-size:6px 6px;background-repeat:no-repeat}
+select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
+.nav{display:flex;gap:8px}
+.nav button{min-width:48px;min-height:48px;border-radius:8px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-size:20px;cursor:pointer}
+.nav button:hover{background:rgba(255,255,255,.15)}
+.cardx{margin-top:20px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cardx{animation:none}}
+.panel{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:22px}
+.cat{display:inline-block;font-size:13px;color:var(--teal);background:var(--tealbg);padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.name{font:700 clamp(22px,2.6vw,28px)/1.2 "Noto Serif TC",serif;margin:0 0 6px}
+.cls{font-size:13px;color:var(--mute);margin:0 0 18px}
+.rate{display:flex;align-items:baseline;gap:8px;margin:4px 0}
+.rate b{font:700 clamp(44px,7vw,64px)/1 "Noto Serif TC",serif;color:var(--teal);white-space:nowrap}
+.rate span{color:var(--mute);font-size:14px}
+.dj{border-top:1px solid var(--rule);margin-top:14px;padding-top:12px;font-size:14px}
+.dj strong{font-size:20px;color:var(--blue)}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+.tags li{background:var(--tealbg);color:var(--teal);font-weight:500;font-size:14px;padding:4px 10px;border-radius:6px}
+.flag{background:#fdecea !important;color:#b42318 !important}
+h3{font-size:17px;margin:0 0 8px}
+ul.pts{margin:0 0 18px;padding-inline-start:1.2em}ul.pts li{margin-bottom:6px}
+.bars{display:grid;gap:10px;margin-bottom:18px}
+.bar{display:grid;grid-template-columns:4.2em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}
+.track{height:14px;background:var(--rule);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--teal);border-radius:4px}
+.fill.y{background:var(--blue)}.fill.n{background:var(--neg)}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.v.neg{color:var(--neg)}
+.links{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--teal);color:#fff;text-decoration:none;font-weight:500}
+.btn.alt{background:transparent;color:var(--teal);border:1px solid var(--teal)}
+h2{font:700 24px/1.2 "Noto Serif TC",serif;margin:0 0 12px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.on{background:var(--tealbg)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
+.note{font-size:13px;color:var(--mute);margin-top:16px}
+@media(max-width:760px){.cardx{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main class="band">
+  <h1>本季精選基金：選一檔，看配息與特色</h1>
+  <p class="sub">10 檔基金（摩根多重收益列出 2 個級別）分三大主軸，下拉選擇後自動帶出 MoneyDJ 最新年化配息、淨值、今年以來報酬，以及文宣特色。<br><span id="upd"></span></p>
+
+  <div class="picker">
+    <div class="f">
+      <label for="sel">選擇基金</label>
+      <select id="sel"></select>
+    </div>
+    <div class="nav">
+      <button id="prev" type="button" aria-label="上一檔">‹</button>
+      <button id="next" type="button" aria-label="下一檔">›</button>
+    </div>
+  </div>
+
+  <section id="out" aria-live="polite"></section>
+
+  <section style="margin-top:40px">
+    <h2>總覽</h2>
+    <div class="scroll">
+      <table class="stack" id="tbl">
+        <thead><tr><th>主軸</th><th>基金</th><th>MoneyDJ 年化配息</th><th>除息日</th><th>最新淨值</th><th>淨值日期</th><th>今年以來</th><th>文宣配息</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">MoneyDJ 數據每日自動更新：年化配息率為該級別最近一次除息的年化配息率（每單位配息 ÷ 除息前一日淨值 × 年配息次數），淨值與今年以來報酬取自 MoneyDJ 績效表，日期以各欄標示為準。「文宣配息」、標籤與基金特色取自本季推薦文宣。各級別配息率不同，請以實際申購級別為準。配息率不代表報酬率，配息來源可能為本金；過去績效不代表未來表現。</p>
+  </section>
+</main>
+
+<script>
+{
+const CATS_DEFAULT=[];let CATS=[],F=[];
+const sel=document.getElementById('sel'),out=document.getElementById('out'),tb=document.querySelector('#tbl tbody');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v==null?'—':(v>0?'+':'')+Number(v).toFixed(2)+'%';
+const urls=f=>f.dom?{base:'https://www.moneydj.com/funddj/yp/yp011000.djhtm?a='+f.code,perf:'https://www.moneydj.com/funddj/yp/yp012000.djhtm?a='+f.code,div:'https://m.moneydj.com/a5.aspx?a='+f.code}
+ :{base:'https://www.moneydj.com/funddj/yp/yp011001.djhtm?a='+f.code,perf:'https://www.moneydj.com/funddj/yp/yp012001.djhtm?a='+f.code,div:'https://m.moneydj.com/B5.aspx?a='+f.code.toLowerCase()};
+let MAX=1;
+const bar=(lab,v,cls)=>{if(v==null)return'';const w=Math.max(2,Math.abs(v)/MAX*100);return`<div class="bar"><span>${lab}</span><div class="track"><div class="fill ${v<0?'n':cls}" style="width:${w}%"></div></div><span class="v ${v<0?'neg':''}">${fmt(v)}</span></div>`};
+function show(i){
+  const f=F[i],d=f.dj||{},u=urls(f);sel.value=i;
+  out.innerHTML=`<div class="cardx">
+    <div class="panel">
+      <span class="cat">${f.c+1}. ${esc(CATS[f.c])}</span>
+      <p class="name">${esc(f.n)}</p>
+      <p class="cls">${esc(f.k)}　代碼 ${esc(f.code)}</p>
+      <div style="font-size:14px;color:var(--mute)">MoneyDJ 最新年化配息率</div>
+      <div class="rate"><b>${d.rate!=null?Number(d.rate).toFixed(2)+'%':'—'}</b></div>
+      <div style="font-size:14px;color:var(--mute)">除息日 ${esc(d.divDate||'—')}</div>
+      <div class="dj">最新淨值 <strong>${d.nav!=null?esc(d.nav):'—'}</strong>　<span style="color:var(--mute)">${esc(d.navDate||'')}</span><br>
+      文宣配息：${esc(f.r)}</div>
+    </div>
+    <div class="panel">
+      <ul class="tags">${f.tags.map(t=>`<li class="${t.includes('開放後收')?'flag':''}">#${esc(t)}</li>`).join('')}</ul>
+      <h3>基金特色</h3>
+      <ul class="pts">${f.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+      <h3>績效（MoneyDJ，原幣）</h3>
+      <div class="bars">${bar('2025',d.y25??f.f25,'')}${bar('今年以來',d.ytd,'y')}${d.ytdDate?`<span style="font-size:13px;color:var(--mute)">今年以來報酬資料日 ${esc(d.ytdDate)}</span>`:''}${d.y25==null&&f.f25==null&&d.ytd==null?'<span style="color:var(--mute)">尚無績效資料</span>':''}</div>
+      <div class="links">
+        <a class="btn" href="${u.base}" target="_blank" rel="noopener">MoneyDJ 基金頁 ↗</a>
+        <a class="btn alt" href="${u.perf}" target="_blank" rel="noopener">績效 ↗</a>
+        <a class="btn alt" href="${u.div}" target="_blank" rel="noopener">配息紀錄 ↗</a>
+      </div>
+    </div></div>`;
+  [...tb.rows].forEach(r=>r.classList.toggle('on',+r.dataset.i===i));
+  try{localStorage.setItem('fundPick',i)}catch(e){}
+}
+function init(data){
+  CATS=data.cats;F=data.funds;
+  document.getElementById('upd').textContent='資料更新：'+data.updated+'（台北時間）';
+  MAX=Math.max(1,...F.flatMap(f=>[Math.abs(f.dj?.y25??f.f25??0),Math.abs(f.dj?.ytd??0)]));
+  sel.innerHTML=CATS.map((c,ci)=>`<optgroup label="${ci+1}. ${esc(c)}">`+F.map((f,i)=>f.c===ci?`<option value="${i}">${esc(f.n)}（${f.dj?.rate!=null?'年化 '+Number(f.dj.rate).toFixed(2)+'%':'配息 '+esc(f.r)}）</option>`:'').join('')+'</optgroup>').join('');
+  tb.innerHTML=F.map((f,i)=>{const d=f.dj||{};return`<tr data-i="${i}"><td>${f.c+1}. ${esc(CATS[f.c].slice(0,6))}</td><td>${esc(f.n)}</td><td class="n">${d.rate!=null?Number(d.rate).toFixed(2)+'%':'—'}</td><td class="n">${esc(d.divDate||'—')}</td><td class="n">${d.nav??'—'}</td><td class="n">${esc(d.navDate||'—')}</td><td class="n">${fmt(d.ytd)}</td><td class="n">${esc(f.r)}</td></tr>`}).join('');
+  const order=[...sel.options].map(o=>+o.value);
+  const step=k=>{const j=order.indexOf(+sel.value);show(order[(j+k+order.length)%order.length])};
+  document.getElementById('prev').onclick=()=>step(-1);
+  document.getElementById('next').onclick=()=>step(1);
+  let start=2;try{const s=localStorage.getItem('fundPick');if(s!==null&&F[+s])start=+s}catch(e){}
+  show(start);
+}
+tb.addEventListener('click',e=>{const r=e.target.closest('tr');if(r){show(+r.dataset.i);window.scrollTo({top:0,behavior:'smooth'})}});
+sel.addEventListener('change',()=>show(+sel.value));
+fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(()=>{out.innerHTML='<p class="note">資料載入失敗，請重新整理頁面。</p>'});
+}
+</script>
+</body>
+</html>

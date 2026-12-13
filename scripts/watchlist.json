@@ -1,0 +1,28 @@
+{
+  "_說明": "mkt：tw 是上市、two 是上櫃、us 是美股。要加股票就照格式多加一行。",
+  "stocks": [
+    {"sym": "2330", "name": "台積電", "mkt": "tw"},
+    {"sym": "2317", "name": "鴻海", "mkt": "tw"},
+    {"sym": "2454", "name": "聯發科", "mkt": "tw"},
+    {"sym": "2308", "name": "台達電", "mkt": "tw"},
+    {"sym": "2382", "name": "廣達", "mkt": "tw"},
+    {"sym": "2881", "name": "富邦金", "mkt": "tw"},
+    {"sym": "2603", "name": "長榮", "mkt": "tw"},
+    {"sym": "0050", "name": "元大台灣50", "mkt": "tw"},
+    {"sym": "AAPL", "name": "Apple", "mkt": "us"},
+    {"sym": "NVDA", "name": "NVIDIA", "mkt": "us"},
+    {"sym": "MSFT", "name": "Microsoft", "mkt": "us"},
+    {"sym": "GOOGL", "name": "Alphabet", "mkt": "us"},
+    {"sym": "AMZN", "name": "Amazon", "mkt": "us"},
+    {"sym": "META", "name": "Meta", "mkt": "us"},
+    {"sym": "TSLA", "name": "Tesla", "mkt": "us"},
+    {"sym": "AMD", "name": "AMD", "mkt": "us"},
+    {"sym": "AVGO", "name": "Broadcom", "mkt": "us"},
+    {"sym": "TSM", "name": "台積電 ADR", "mkt": "us"},
+    {"sym": "MU", "name": "Micron", "mkt": "us"},
+    {"sym": "AAOI", "name": "Applied Optoelectronics", "mkt": "us"},
+    {"sym": "ASTS", "name": "AST SpaceMobile", "mkt": "us"},
+    {"sym": "CRDO", "name": "Credo", "mkt": "us"},
+    {"sym": "ALAB", "name": "Astera Labs", "mkt": "us"}
+  ]
+}
