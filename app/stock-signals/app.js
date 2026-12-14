@@ -204,7 +204,8 @@ function hidePop(){pop.classList.remove('on');popKey=null;clearTimeout(popTimer)
 const list=$('list');
 list.addEventListener('pointermove',e=>{
   if(e.pointerType!=='mouse')return;
-  const tr=e.target.closest('tr[data-s]');if(!tr){hidePop();return}
+  const tr=e.target.closest('tr[data-s]'),td=e.target.closest('td');
+  if(!tr||!td||td!==tr.cells[0]){hidePop();return}  // 只有游標在代號那一格才跳出
   document.querySelectorAll('tr.hov').forEach(t=>t!==tr&&t.classList.remove('hov'));tr.classList.add('hov');
   showPop(tr.dataset.s);placePop(e.clientX,e.clientY);
 });
