@@ -1,21 +1,34 @@
-"""每日更新觀察清單的股價與技術指標，寫入 app/stock-signals/data.json。
+"""每天更新股價與技術指標。
 
-GitHub Actions 依 .github/workflows/update-stocks.yml 的排程執行。
-要增減股票，改 scripts/watchlist.json 即可。
+GitHub Actions 依 .github/workflows/update-stocks.yml 的排程執行，一次更新一個市場：
+- 台股收盤後更新台股上市、上櫃全部股票與 ETF
+- 美股收盤後更新美股（NYSE、Nasdaq、NYSE American 等）全部股票與 ETF
+
+輸出：
+- app/stock-signals/data.json：自選清單（scripts/watchlist.json），含走勢資料
+- <out>/u-tw.json、<out>/u-us.json：全市場摘要表
+- <out>/d/<市場>_<代號>.json：每檔股票的走勢與指標
+<out> 的內容會由 workflow 推到 data 分支，網頁從那裡讀。
 """
+import argparse
 import json
 import math
+import re
 import sys
+import time
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 import pandas as pd
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 WATCHLIST = ROOT / "scripts" / "watchlist.json"
-OUT = ROOT / "app" / "stock-signals" / "data.json"
+WATCH_OUT = ROOT / "app" / "stock-signals" / "data.json"
 TPE = timezone(timedelta(hours=8))
-BARS_KEPT = 130  # 給頁面畫圖用的天數
+BARS_KEPT = 120  # 給頁面畫圖用的天數
+UA = {"User-Agent": "Mozilla/5.0 (compatible; stock-signals/1.0)"}
+SYM_OK = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 
 
 def yahoo_symbol(sym, mkt):
@@ -23,7 +36,107 @@ def yahoo_symbol(sym, mkt):
         return sym + ".TW"
     if mkt == "two":
         return sym + ".TWO"
-    return sym
+    return sym.replace(".", "-")
+
+
+def key_of(e):
+    return f"{e['mkt']}_{e['sym']}"
+
+
+def group_of(mkt):
+    return "us" if mkt == "us" else "tw"
+
+
+# ---------- 股票清單 ----------
+
+def get(url, timeout=60):
+    r = requests.get(url, headers=UA, timeout=timeout)
+    r.raise_for_status()
+    return r
+
+
+def tw_code_ok(code):
+    # 4 碼是一般股票（含 0050 這類 4 碼 ETF）；00 開頭 5、6 碼是 ETF（含 B、L、R 等字尾）
+    return bool(re.fullmatch(r"\d{4}", code) or re.fullmatch(r"00\d{3,4}[A-Z]?", code))
+
+
+def tw_from_isin(mode, mkt):
+    html = get(f"https://isin.twse.com.tw/isin/C_public.jsp?strMode={mode}").content.decode("cp950", "ignore")
+    out = {}
+    for code, name in re.findall(r"<td[^>]*>\s*([0-9A-Z]{4,6})\u3000([^<]+?)\s*</td>", html):
+        if tw_code_ok(code):
+            out[code] = {"sym": code, "name": name.strip(), "mkt": mkt}
+    return out
+
+
+def tw_universe():
+    found = {}
+    # 上市
+    try:
+        for it in get("https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL").json():
+            code, name = str(it.get("Code", "")).strip(), str(it.get("Name", "")).strip()
+            if tw_code_ok(code):
+                found[code] = {"sym": code, "name": name, "mkt": "tw"}
+    except Exception as ex:
+        print("上市清單（OpenAPI）失敗：", ex, file=sys.stderr)
+    if sum(1 for v in found.values() if v["mkt"] == "tw") < 500:
+        try:
+            found.update(tw_from_isin(2, "tw"))
+        except Exception as ex:
+            print("上市清單（ISIN）失敗：", ex, file=sys.stderr)
+    # 上櫃
+    two = {}
+    try:
+        for it in get("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_quotes").json():
+            code = str(it.get("SecuritiesCompanyCode") or it.get("Code") or "").strip()
+            name = str(it.get("CompanyName") or it.get("CompanyAbbreviation") or it.get("Name") or "").strip()
+            if tw_code_ok(code):
+                two[code] = {"sym": code, "name": name, "mkt": "two"}
+    except Exception as ex:
+        print("上櫃清單（OpenAPI）失敗：", ex, file=sys.stderr)
+    if len(two) < 300:
+        try:
+            two.update(tw_from_isin(4, "two"))
+        except Exception as ex:
+            print("上櫃清單（ISIN）失敗：", ex, file=sys.stderr)
+    for code, v in two.items():
+        found.setdefault(code, v)
+    for v in found.values():
+        v["etf"] = 1 if v["sym"].startswith("00") else 0
+    return list(found.values())
+
+
+US_BAD_NAME = re.compile(
+    r"\b(warrants?|rights?|units?|preferred|pfd|notes? due|debentures?|subordinated|when[- ]issued|"
+    r"perpetual|trust preferred|baby bonds?|senior notes?)\b", re.I)
+
+
+def parse_pipe(text):
+    lines = [ln for ln in text.splitlines() if ln and not ln.startswith("File Creation Time")]
+    head = lines[0].split("|")
+    return [dict(zip(head, ln.split("|"))) for ln in lines[1:]]
+
+
+def us_universe():
+    out = {}
+    src = [("https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt", "Symbol"),
+           ("https://www.nasdaqtrader.com/dynamic/SymDir/otherlisted.txt", "ACT Symbol")]
+    for url, col in src:
+        try:
+            rows = parse_pipe(get(url).text)
+        except Exception as ex:
+            print("美股清單失敗：", url, ex, file=sys.stderr)
+            continue
+        for it in rows:
+            sym = (it.get(col) or "").strip().upper()
+            name = (it.get("Security Name") or "").strip()
+            if it.get("Test Issue") == "Y" or not SYM_OK.match(sym):
+                continue
+            if re.search(r"\.(U|W|WS|R|RT|WI)$", sym) or US_BAD_NAME.search(name):
+                continue
+            short = re.split(r"\s+-\s+", name)[0].strip() or sym
+            out[sym] = {"sym": sym, "name": short, "mkt": "us", "etf": 1 if it.get("ETF") == "Y" else 0}
+    return list(out.values())
 
 
 def indicators(df):
@@ -66,7 +179,7 @@ def indicators(df):
 
 
 def signals(x):
-    """依最後兩天的指標給出訊號。每個訊號：(分數, 類別, 說明)。"""
+    """依最後兩天的指標給出訊號。每個訊號：(分數, 類別, 說明, 代碼)。"""
     t, y = x.iloc[-1], x.iloc[-2]
     s = []
 
@@ -75,40 +188,43 @@ def signals(x):
 
     if ok(t.ma20, t.ma60):
         if t.c > t.ma20 > t.ma60:
-            s.append((1, "趨勢", "均線多頭排列：收盤在月線之上，月線在季線之上"))
+            s.append((1, "趨勢", "均線多頭排列：收盤在月線之上，月線在季線之上", "bull"))
         elif t.c < t.ma20 < t.ma60:
-            s.append((-1, "趨勢", "均線空頭排列：收盤在月線之下，月線在季線之下"))
+            s.append((-1, "趨勢", "均線空頭排列：收盤在月線之下，月線在季線之下", "bear"))
     if ok(t.ma20, y.ma20):
         if y.c <= y.ma20 and t.c > t.ma20:
-            s.append((1, "均線", "今天站上月線（20 日均線）"))
+            s.append((1, "均線", "今天站上月線（20 日均線）", "up20"))
         elif y.c >= y.ma20 and t.c < t.ma20:
-            s.append((-1, "均線", "今天跌破月線（20 日均線）"))
+            s.append((-1, "均線", "今天跌破月線（20 日均線）", "dn20"))
     if y.k <= y.d and t.k > t.d:
-        s.append((1, "KD", "KD 黃金交叉" + ("，且在 30 以下的低檔" if t.k < 30 else "")))
+        low = t.k < 30
+        s.append((1, "KD", "KD 黃金交叉" + ("，且在 30 以下的低檔" if low else ""), "kdgL" if low else "kdg"))
     elif y.k >= y.d and t.k < t.d:
-        s.append((-1, "KD", "KD 死亡交叉" + ("，且在 70 以上的高檔" if t.k > 70 else "")))
+        high = t.k > 70
+        s.append((-1, "KD", "KD 死亡交叉" + ("，且在 70 以上的高檔" if high else ""), "kddH" if high else "kdd"))
     if t.k > 80:
-        s.append((0, "KD", f"K 值 {t.k:.0f}，進入 80 以上超買區，短線容易震盪"))
+        s.append((0, "KD", f"K 值 {t.k:.0f}，進入 80 以上超買區，短線容易震盪", "kob"))
     elif t.k < 20:
-        s.append((0, "KD", f"K 值 {t.k:.0f}，進入 20 以下超賣區，留意止跌訊號"))
+        s.append((0, "KD", f"K 值 {t.k:.0f}，進入 20 以下超賣區，留意止跌訊號", "kos"))
     if ok(t.osc, y.osc):
         if y.osc <= 0 < t.osc:
-            s.append((1, "MACD", "MACD 柱狀體翻正，動能轉強"))
+            s.append((1, "MACD", "MACD 柱狀體翻正，動能轉強", "macdP"))
         elif y.osc >= 0 > t.osc:
-            s.append((-1, "MACD", "MACD 柱狀體翻負，動能轉弱"))
+            s.append((-1, "MACD", "MACD 柱狀體翻負，動能轉弱", "macdN"))
     if ok(t.rsi):
         if t.rsi >= 70:
-            s.append((-1, "RSI", f"RSI {t.rsi:.0f}，70 以上偏過熱"))
+            s.append((-1, "RSI", f"RSI {t.rsi:.0f}，70 以上偏過熱", "rsiH"))
         elif t.rsi <= 30:
-            s.append((1, "RSI", f"RSI {t.rsi:.0f}，30 以下偏超賣"))
+            s.append((1, "RSI", f"RSI {t.rsi:.0f}，30 以下偏超賣", "rsiL"))
     if ok(t.bbu, t.bbl):
         if t.c > t.bbu:
-            s.append((0, "布林", "收盤突破布林上軌，走勢強但乖離大"))
+            s.append((0, "布林", "收盤突破布林上軌，走勢強但乖離大", "bbU"))
         elif t.c < t.bbl:
-            s.append((0, "布林", "收盤跌破布林下軌，走勢弱但乖離大"))
+            s.append((0, "布林", "收盤跌破布林下軌，走勢弱但乖離大", "bbL"))
     if ok(t.vr) and t.vr >= 1.5:
-        s.append((1 if t.c > y.c else -1, "量能",
-                  f"成交量是 20 日均量的 {t.vr:.1f} 倍，" + ("價漲量增" if t.c > y.c else "價跌量增")))
+        upd = t.c > y.c
+        s.append((1 if upd else -1, "量能",
+                  f"成交量是 20 日均量的 {t.vr:.1f} 倍，" + ("價漲量增" if upd else "價跌量增"), "volU" if upd else "volD"))
     return s
 
 
@@ -121,21 +237,32 @@ def verdict(score):
 
 
 def r(v, n=2):
-    return None if v is None or (isinstance(v, float) and math.isnan(v)) else round(float(v), n)
+    if v is None:
+        return None
+    v = float(v)
+    return None if math.isnan(v) or math.isinf(v) else round(v, n)
 
 
-def build_item(entry, df):
+def build(entry, df):
+    """回傳 (完整資料, 摘要列)。"""
     x = indicators(df)
     t, y = x.iloc[-1], x.iloc[-2]
     sig = signals(x)
-    score = sum(p for p, _, _ in sig)
+    score = sum(p for p, _, _, _ in sig)
     hi52 = x["h"].tail(250).max()
     lo52 = x["l"].tail(250).min()
     tail = x.tail(BARS_KEPT)
     cols = ["o", "h", "l", "c", "v", "ma20", "ma60", "k", "d", "dif", "dea", "osc"]
-    bars = [[i.strftime("%Y-%m-%d")] + [r(row[cc], 4) for cc in cols] for i, row in tail.iterrows()]
-    return {
-        "sym": entry["sym"], "name": entry.get("name", entry["sym"]), "mkt": entry["mkt"],
+    pdp = 2 if t.c >= 10 else 3 if t.c >= 1 else 4
+    dp = {"o": pdp, "h": pdp, "l": pdp, "c": pdp, "v": 0, "ma20": pdp, "ma60": pdp,
+          "k": 1, "d": 1, "dif": pdp + 1, "dea": pdp + 1, "osc": pdp + 1}
+    bars = []
+    for i, row in tail.iterrows():
+        vals = [r(row[cc], dp[cc]) for cc in cols]
+        vals[4] = None if vals[4] is None else int(vals[4])
+        bars.append([i.strftime("%Y-%m-%d")] + vals)
+    item = {
+        "sym": entry["sym"], "name": entry.get("name") or entry["sym"], "mkt": entry["mkt"],
         "date": x.index[-1].strftime("%Y-%m-%d"),
         "c": r(t.c, 4), "chg": r(t.c - y.c, 4), "pct": r((t.c / y.c - 1) * 100),
         "ma5": r(t.ma5), "ma20": r(t.ma20), "ma60": r(t.ma60), "ma120": r(t.ma120),
@@ -144,50 +271,183 @@ def build_item(entry, df):
         "bbu": r(t.bbu), "bbl": r(t.bbl), "vr": r(t.vr),
         "hi52": r(hi52), "lo52": r(lo52),
         "score": score, "verdict": verdict(score),
-        "signals": [{"p": p, "tag": g, "text": tx} for p, g, tx in sig],
+        "signals": [{"p": p, "tag": g, "text": tx, "code": cd} for p, g, tx, cd in sig],
         "cols": ["dt"] + cols, "bars": bars,
     }
+    c = x["c"]
+    back = lambda k: c.iloc[-1 - k] if len(c) > k else None
+    w = (t.c / back(5) - 1) * 100 if back(5) else None
+    m = (t.c / back(21) - 1) * 100 if back(21) else None
+    rng = (t.h - t.l) / y.c * 100 if y.c else None
+    if pd.notna(t.ma20) and pd.notna(t.ma60):
+        trend = 1 if t.c > t.ma20 > t.ma60 else -1 if t.c < t.ma20 < t.ma60 else 0
+    else:
+        trend = None
+    tv = (x["c"] * x["v"]).tail(20).mean()
+    row = [entry["sym"], item["name"], entry["mkt"], entry.get("etf", 0), item["date"],
+           item["c"], item["pct"], r(w), r(m), r(rng), trend, item["k"], item["d"], item["rsi"],
+           item["osc"], item["vr"], r(tv, 0), item["hi52"], item["lo52"], item["ma20"], item["ma60"],
+           score, [cd for _, _, _, cd in sig]]
+    return item, row
 
 
-def fetch(entries):
+ROW_COLS = ["sym", "name", "mkt", "etf", "date", "c", "pct", "w", "m", "rng", "trend", "k", "d", "rsi",
+            "osc", "vr", "tv", "hi52", "lo52", "ma20", "ma60", "score", "sig"]
+
+
+# ---------- 下載 ----------
+
+def extract(raw, ys, multi):
+    try:
+        d = raw[ys] if multi else raw
+    except KeyError:
+        return None
+    d = d.rename(columns={"Open": "o", "High": "h", "Low": "l", "Close": "c", "Volume": "v"})
+    if "c" not in d:
+        return None
+    d = d[["o", "h", "l", "c", "v"]].dropna(subset=["c"])
+    d = d[d["c"] > 0]
+    return d if len(d) >= 30 else None
+
+
+def fetch(entries, chunk=150):
     import yfinance as yf
-    syms = [yahoo_symbol(e["sym"], e["mkt"]) for e in entries]
-    raw = yf.download(syms, period="1y", interval="1d", auto_adjust=False,
-                      group_by="ticker", progress=False, threads=True)
-    frames = {}
-    for e, ys in zip(entries, syms):
-        try:
-            d = raw[ys] if len(syms) > 1 else raw
-            d = d.rename(columns={"Open": "o", "High": "h", "Low": "l", "Close": "c", "Volume": "v"})
-            d = d[["o", "h", "l", "c", "v"]].dropna(subset=["c"])
-            if len(d) >= 30:
-                frames[e["sym"]] = d
-        except KeyError:
-            pass
+    frames, todo = {}, list(entries)
+    for attempt in range(2):
+        missing = []
+        for i in range(0, len(todo), chunk):
+            part = todo[i:i + chunk]
+            syms = [yahoo_symbol(e["sym"], e["mkt"]) for e in part]
+            raw = None
+            for tries in range(3):
+                try:
+                    raw = yf.download(syms, period="1y", interval="1d", auto_adjust=False,
+                                      group_by="ticker", progress=False, threads=True)
+                    break
+                except Exception as ex:
+                    print("下載失敗，稍後重試：", ex, file=sys.stderr)
+                    time.sleep(30 * (tries + 1))
+            multi = raw is not None and isinstance(raw.columns, pd.MultiIndex)
+            for e, ys in zip(part, syms):
+                d = extract(raw, ys, multi) if raw is not None and not raw.empty else None
+                if d is None:
+                    missing.append(e)
+                else:
+                    frames[key_of(e)] = d
+            print(f"  {min(i + chunk, len(todo))}/{len(todo)}，已取得 {len(frames)} 檔", flush=True)
+            time.sleep(1)
+        if not missing or attempt == 1:
+            break
+        print(f"重試沒抓到的 {len(missing)} 檔", flush=True)
+        time.sleep(60)
+        todo, chunk = missing, 50
     return frames
 
 
+# ---------- 主程式 ----------
+
+def load_json(p):
+    try:
+        return json.loads(Path(p).read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def dump(p, obj):
+    Path(p).parent.mkdir(parents=True, exist_ok=True)
+    Path(p).write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
-    entries = json.loads(WATCHLIST.read_text(encoding="utf-8"))["stocks"]
-    frames = fetch(entries)
-    items, missing = [], []
-    for e in entries:
-        df = frames.get(e["sym"])
-        if df is None:
-            missing.append(e["sym"])
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--market", choices=["all", "tw", "us", "watch"], default="all")
+    ap.add_argument("--out", default=str(ROOT / "data-out"))
+    ap.add_argument("--limit", type=int, default=0, help="測試用：每個市場只抓前幾檔")
+    a = ap.parse_args()
+    out = Path(a.out)
+    now = datetime.now(TPE).strftime("%Y-%m-%d %H:%M")
+    watch = json.loads(WATCHLIST.read_text(encoding="utf-8"))["stocks"]
+    for e in watch:
+        e.setdefault("etf", 1 if e["mkt"] != "us" and e["sym"].startswith("00") else 0)
+    groups = {"all": ["tw", "us"], "tw": ["tw"], "us": ["us"], "watch": []}[a.market]
+
+    universes, olds = {}, {}
+    for g in groups:
+        old = load_json(out / f"u-{g}.json")
+        olds[g] = {f"{rw[2]}_{rw[0]}": rw for rw in (old or {}).get("rows", [])}
+        uni = tw_universe() if g == "tw" else us_universe()
+        need = 1000 if g == "tw" else 3000
+        if len(uni) < need:
+            print(f"{g} 清單只取得 {len(uni)} 檔，改用上次的清單", file=sys.stderr)
+            if olds[g]:
+                uni = [{"sym": rw[0], "name": rw[1], "mkt": rw[2], "etf": rw[3]} for rw in olds[g].values()]
+        # 自選清單一定要在裡面，名稱用自選清單的
+        names = {key_of(e): e for e in watch if group_of(e["mkt"]) == g}
+        uni = [names.pop(key_of(e), e) for e in uni] + list(names.values())
+        uni = [e for e in uni if SYM_OK.match(e["sym"])]
+        if a.limit:
+            uni = uni[:a.limit] + [e for e in watch if group_of(e["mkt"]) == g and e not in uni[:a.limit]]
+        universes[g] = uni
+        print(f"{g}：{len(uni)} 檔", flush=True)
+
+    todo = {key_of(e): e for g in groups for e in universes[g]}
+    for e in watch:
+        todo.setdefault(key_of(e), e)
+    t0 = time.time()
+    frames = fetch(list(todo.values()))
+    print(f"下載完成，{len(frames)}/{len(todo)} 檔，用了 {time.time() - t0:.0f} 秒", flush=True)
+
+    items = {}
+    for k, df in frames.items():
+        try:
+            items[k] = build(todo[k], df)
+        except Exception as ex:
+            print("計算失敗：", k, ex, file=sys.stderr)
+
+    for g in groups:
+        rows, missing, fresh = [], [], 0
+        keep = set()
+        for e in universes[g]:
+            k = key_of(e)
+            if k in items:
+                item, row = items[k]
+                dump(out / "d" / f"{k}.json", item)
+                rows.append(row)
+                fresh += 1
+                keep.add(k)
+            elif k in olds[g]:
+                rows.append(olds[g][k])  # 這次沒抓到，沿用上次
+                keep.add(k)
+                missing.append(e["sym"])
+            else:
+                missing.append(e["sym"])
+        if not fresh:
+            print(f"{g} 一檔都沒抓到，保留舊資料", file=sys.stderr)
             continue
-        items.append(build_item(e, df))
-    if not items:
-        print("沒有抓到任何資料，保留舊檔。", file=sys.stderr)
+        for f in (out / "d").glob("*.json"):
+            if group_of(f.stem.split("_", 1)[0]) == g and f.stem not in keep:
+                f.unlink()
+        dump(out / f"u-{g}.json", {"updated": now, "market": g, "count": len(rows), "fresh": fresh,
+                                    "missing": missing[:200], "cols": ROW_COLS, "rows": rows})
+        print(f"{g}：寫入 {len(rows)} 檔（本次更新 {fresh}，沒抓到 {len(missing)}）", flush=True)
+
+    old_watch = {key_of(i): i for i in (load_json(WATCH_OUT) or {}).get("items", [])}
+    witems, wmiss = [], []
+    for e in watch:
+        k = key_of(e)
+        if k in items:
+            witems.append(items[k][0])
+        elif k in old_watch:
+            witems.append(old_watch[k])
+            wmiss.append(e["sym"])
+        else:
+            wmiss.append(e["sym"])
+    if not witems:
+        print("自選清單沒有任何資料。", file=sys.stderr)
         sys.exit(1)
-    data = {
-        "updated": datetime.now(TPE).strftime("%Y-%m-%d %H:%M"),
-        "source": "Yahoo Finance 日線資料（經 yfinance 取得）",
-        "missing": missing,
-        "items": items,
-    }
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"更新 {len(items)} 檔，缺 {len(missing)} 檔：{missing}")
+    dump(WATCH_OUT, {"updated": now, "source": "Yahoo Finance 日線資料（經 yfinance 取得）",
+                     "missing": wmiss, "items": witems})
+    print(f"自選清單 {len(witems)} 檔，沒抓到：{wmiss}")
 
 
 if __name__ == "__main__":

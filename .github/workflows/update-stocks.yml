@@ -2,11 +2,17 @@ name: 更新股票技術指標
 
 on:
   schedule:
-    # 台股收盤後（台北時間週一到週五 14:30）
+    # 台股收盤後（台北時間週一到週五 14:30）：更新台股全部股票
     - cron: "30 6 * * 1-5"
-    # 美股收盤後（台北時間週二到週六 06:30）
+    # 美股收盤後（台北時間週二到週六 06:30）：更新美股全部股票
     - cron: "30 22 * * 1-5"
   workflow_dispatch:
+    inputs:
+      market:
+        description: "要更新的市場"
+        type: choice
+        options: [all, tw, us, watch]
+        default: all
 
 permissions:
   contents: write
@@ -18,18 +24,47 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install yfinance pandas
-      - run: python scripts/update_stocks.py
-      - name: 有變動才存檔
+      - run: pip install yfinance pandas requests
+      - name: 決定這次更新哪個市場
+        id: m
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then m="${{ inputs.market }}"
+          elif [ "${{ github.event.schedule }}" = "30 6 * * 1-5" ]; then m=tw
+          else m=us; fi
+          echo "market=$m" >> "$GITHUB_OUTPUT"
+      - name: 取出上次的全市場資料（data 分支）
+        run: |
+          mkdir -p data-out
+          if git fetch --depth=1 origin data:refs/remotes/origin/data; then
+            git archive refs/remotes/origin/data | tar -x -C data-out
+          fi
+      - run: python scripts/update_stocks.py --market ${{ steps.m.outputs.market }} --out data-out
+      - name: 全市場資料存到 data 分支（只留最新一份，不累積歷史）
+        if: steps.m.outputs.market != 'watch'
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/data.index
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git --work-tree=data-out add -A
+          tree=$(git write-tree)
+          commit=$(echo "全市場股票資料 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
+          git push -f origin "$commit:refs/heads/data"
+      - name: 自選清單有變動才存檔
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add app/stock-signals/data.json
-          git diff --cached --quiet || git commit -m "自動更新股票資料"
-          git push
+          if ! git diff --cached --quiet; then
+            git commit -m "自動更新股票資料"
+            git pull --rebase origin main
+            git push
+          fi

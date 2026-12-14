@@ -89,6 +89,13 @@ ul.sig li{padding:8px 0;border-top:1px solid var(--rule);display:flex;gap:10px;a
 details{margin-top:24px;border-top:1px solid var(--rule);padding-top:12px}
 summary{cursor:pointer;font-weight:700}
 details p{margin:6px 0;color:var(--mute);font-size:14px}
+.flt{margin-top:0}
+.flt label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.flt select{font-size:14px;min-height:40px;padding:6px 10px;color:var(--ink)}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.pager button{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.pager button:disabled{opacity:.4;cursor:default}
+.load{padding:40px 0;text-align:center;color:var(--mute);font-size:14px}
 .home{font-size:14px}
 </style>
 </head>
@@ -102,14 +109,29 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
     <a class="home" href="../../">← 回工具首頁</a>
   </div>
   <div class="bar">
-    <div class="seg" id="mkt" role="group" aria-label="市場">
-      <button type="button" data-m="all" class="on">全部</button>
-      <button type="button" data-m="tw">台股</button>
-      <button type="button" data-m="us">美股</button>
+    <div class="seg" id="mkt" role="group" aria-label="範圍">
+      <button type="button" data-m="watch" class="on">自選</button>
+      <button type="button" data-m="tw">台股全部</button>
+      <button type="button" data-m="us">美股全部</button>
     </div>
     <input type="search" id="q" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
   </div>
+  <div class="bar flt" id="flt">
+    <label>判讀<select id="fV"><option value="">全部</option><option>偏多</option><option>中性</option><option>偏空</option></select></label>
+    <label>今天的訊號<select id="fS"><option value="">不限</option>
+      <option value="kdg">KD 黃金交叉</option><option value="kdgL">KD 低檔黃金交叉</option><option value="kdd">KD 死亡交叉</option>
+      <option value="macdP">MACD 柱狀體翻正</option><option value="macdN">MACD 柱狀體翻負</option>
+      <option value="up20">站上月線</option><option value="dn20">跌破月線</option>
+      <option value="bull">均線多頭排列</option><option value="bear">均線空頭排列</option>
+      <option value="volU">價漲量增</option><option value="volD">價跌量增</option>
+      <option value="rsiL">RSI 30 以下</option><option value="rsiH">RSI 70 以上</option>
+      <option value="kos">K 值 20 以下</option><option value="kob">K 值 80 以上</option>
+      <option value="bbU">突破布林上軌</option><option value="bbL">跌破布林下軌</option></select></label>
+    <label>類型<select id="fT"><option value="">全部</option><option value="0">個股</option><option value="1">ETF</option></select></label>
+    <label>日均成交值<select id="fL"><option value="0">不限</option><option value="1">台股 1000 萬／美股 100 萬美元以上</option><option value="2">台股 1 億／美股 1000 萬美元以上</option><option value="3">台股 10 億／美股 1 億美元以上</option></select></label>
+  </div>
   <p class="hint">滑鼠移到股票上會跳出走勢圖與指標；點一下看完整分析；點代號開 TradingView 圖表。點欄位標題可排序。</p>
+  <p class="hint" id="cnt"></p>
   <div class="tbl" id="tblBox">
     <table>
       <thead><tr>
@@ -119,11 +141,13 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
         <th data-k="w">績效<span class="ar"></span><small>週／月</small></th>
         <th data-k="rng" class="hide-s">日振幅／趨勢<span class="ar"></span></th>
         <th data-k="rsi" class="hide-s">KD／RSI<span class="ar"></span></th>
+        <th data-k="tv" class="hide-s r">日均成交值<span class="ar"></span><small>近 20 日</small></th>
         <th data-k="score">技術面判讀<span class="ar"></span></th>
       </tr></thead>
       <tbody id="list"></tbody>
     </table>
   </div>
+  <div class="pager" id="pager"></div>
   <details>
     <summary>指標怎麼看</summary>
     <p><b>技術面判讀</b>：把各項訊號加總，+2 以上為「偏多」，-2 以下為「偏空」，其餘為「中性」。只看技術面，不含基本面與消息面。</p>
@@ -131,172 +155,13 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
     <p><b>趨勢</b>：收盤在月線（20 日均線）之上、月線在季線（60 日均線）之上為多頭；反過來為空頭；其他為盤整。</p>
     <p><b>KD</b>（9,3,3）：K 由下往上穿過 D 為黃金交叉；80 以上超買、20 以下超賣。<b>RSI</b>（14）：70 以上偏過熱，30 以下偏超賣。</p>
     <p><b>MACD</b>（12,26,9）：柱狀體由負翻正表示動能轉強。<b>布林通道</b>（20,2）：收盤超出上下軌，代表離均線較遠。<b>量比</b>：當天量除以 20 日均量。</p>
+    <p><b>範圍</b>：「自選」是固定追蹤的清單；「台股全部」含上市、上櫃股票與 ETF，台股收盤後更新；「美股全部」含 NYSE、Nasdaq 等交易所的股票與 ETF，美股收盤後更新。剛上市不到 30 個交易日的股票不列入。</p>
+    <p><b>日均成交值</b>：近 20 個交易日的收盤價乘成交量平均，台股單位新台幣、美股單位美元，可用來排除交易清淡的標的。</p>
     <p>本頁為個人研究工具，資料來自 Yahoo Finance，每個交易日自動更新，可能有延遲或錯誤，不構成投資建議。</p>
   </details>
 </main>
 <div id="pop" role="tooltip"></div>
 <dialog id="dlg" aria-label="完整分析"><button class="close" type="button" id="closeBtn" aria-label="關閉">×</button><div class="dlg" id="detail"></div></dialog>
-<script>
-(()=>{
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(n,dp)=>n==null||!isFinite(n)?'—':Number(n).toLocaleString('zh-TW',{minimumFractionDigits:dp,maximumFractionDigits:dp});
-const dpOf=v=>v==null?2:Math.abs(v)>=1000?1:2;
-const cls=x=>x>0?'up':x<0?'dn':'';
-const sign=x=>x>0?'+':'';
-const pct=x=>x==null?'—':`${sign(x)}${fmt(x,2)}%`;
-const vcls=v=>v==='偏多'?'b':v==='偏空'?'s':'n';
-let data=null,mkt='all',sortK='score',sortDir=-1,q='';
-
-function prep(x){
-  const ci=n=>x.cols.indexOf(n);
-  x.B=x.bars.map(r=>({d:r[0],o:r[ci('o')],h:r[ci('h')],l:r[ci('l')],c:r[ci('c')],v:r[ci('v')],ma20:r[ci('ma20')],ma60:r[ci('ma60')],k:r[ci('k')],kd:r[ci('d')],dif:r[ci('dif')],dea:r[ci('dea')],osc:r[ci('osc')]}));
-  const n=x.B.length,back=k=>n>k?x.B[n-1-k].c:null,last=x.B[n-1],prev=x.B[n-2];
-  x.w=back(5)?(last.c/back(5)-1)*100:null;
-  x.m=back(21)?(last.c/back(21)-1)*100:null;
-  x.rng=prev?(last.h-last.l)/prev.c*100:null;
-  x.trend=x.ma20==null||x.ma60==null?'—':(x.c>x.ma20&&x.ma20>x.ma60)?'多頭':(x.c<x.ma20&&x.ma20<x.ma60)?'空頭':'盤整';
-  x.tv='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x.mkt==='tw'?'TWSE:'+x.sym:x.mkt==='two'?'TPEX:'+x.sym:x.sym);
-}
-function rows(){
-  const s=q.trim().toLowerCase();
-  let a=data.items.filter(x=>(mkt==='all'||(mkt==='tw'?x.mkt!=='us':x.mkt==='us'))&&(!s||x.sym.toLowerCase().includes(s)||x.name.toLowerCase().includes(s)));
-  const val=x=>x[sortK];
-  return a.slice().sort((p,r)=>{const A=val(p),B=val(r);if(typeof A==='string'||typeof B==='string')return sortDir*String(A).localeCompare(String(B));return sortDir*((A??-1e9)-(B??-1e9))||(r.pct-p.pct)});
-}
-function renderList(){
-  document.querySelectorAll('th[data-k]').forEach(th=>th.querySelector('.ar').textContent=th.dataset.k===sortK?(sortDir>0?'↑':'↓'):'↕');
-  const a=rows();
-  $('list').innerHTML=a.length?a.map(x=>{const dp=dpOf(x.c),top=x.signals[0];return`<tr tabindex="0" data-s="${esc(x.sym)}">
-    <td><a class="tk" href="${esc(x.tv)}" target="_blank" rel="noopener" title="在 TradingView 查看 ${esc(x.sym)} K 線">${esc(x.sym)}</a></td>
-    <td class="co"><b>${esc(x.name)}</b><small>${x.mkt==='us'?'美股':'台股'} · ${esc(x.date)}</small></td>
-    <td class="r num"><b>${fmt(x.c,dp)}</b><br><span class="${cls(x.pct)}" style="font-size:14px">${pct(x.pct)}</span></td>
-    <td><div class="two"><span>週</span><b class="${cls(x.w)}">${pct(x.w)}</b><span>月</span><b class="${cls(x.m)}">${pct(x.m)}</b></div></td>
-    <td class="hide-s"><div class="two"><span>日振幅</span><b>${x.rng==null?'—':fmt(x.rng,2)+'%'}</b><span>趨勢</span><b class="${x.trend==='多頭'?'up':x.trend==='空頭'?'dn':''}">${esc(x.trend)}</b></div></td>
-    <td class="hide-s"><div class="two"><span>KD</span><b>${fmt(x.k,0)}／${fmt(x.d,0)}</b><span>RSI</span><b>${fmt(x.rsi,0)}</b></div></td>
-    <td><span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span>${top?`<span class="sig1">${esc(top.text)}</span>`:''}</td></tr>`}).join('')
-    :'<tr><td colspan="7" class="empty">沒有符合的股票。</td></tr>';
-}
-/* 圖：K 線＋均線＋成交量，完整版再加 KD 與 MACD */
-function chart(x,days,full){
-  const b=x.B.slice(-days);
-  const W=full?720:540,L=4,R=52,T=8;
-  const P1=[T,full?210:170],PV=[P1[1]+4,P1[1]+(full?44:36)];
-  const P2=full?[PV[1]+22,PV[1]+92]:null,P3=full?[P2[1]+22,P2[1]+92]:null;
-  const H=(full?P3[1]:PV[1])+18;
-  const n=b.length,cw=(W-L-R)/n,X=i=>L+cw*i+cw/2,bw=Math.max(1,cw*.62);
-  const vals=b.flatMap(d=>[d.h,d.l,d.ma20,d.ma60]).filter(v=>v!=null);
-  let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;
-  const Y=v=>P1[0]+(hi-v)/(hi-lo)*(P1[1]-P1[0]);
-  const vm=Math.max(...b.map(d=>d.v||0))||1,YV=v=>PV[1]-(v||0)/vm*(PV[1]-PV[0]);
-  let s='';
-  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${W-R+4}" y="${y+4}" font-size="11" fill="var(--mute)">${fmt(v,dpOf(v))}</text>`}
-  const step=Math.ceil(n/(full?7:5));b.forEach((d,i)=>{if(i%step===0)s+=`<text x="${i===0?L:X(i)}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="${i===0?'start':'middle'}">${esc(d.d.slice(5).replace('-','/'))}</text>`});
-  b.forEach((d,i)=>{const c=d.c>=d.o?'var(--up)':'var(--dn)',x0=X(i);
-    s+=`<rect x="${x0-bw/2}" y="${YV(d.v)}" width="${bw}" height="${PV[1]-YV(d.v)}" fill="var(--vol)" opacity=".7"/>`;
-    s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`});
-  const line=(key,f,col)=>{const p=b.map((d,i)=>d[key]==null?null:X(i).toFixed(1)+','+f(d[key]).toFixed(1)).filter(Boolean).join(' ');return p?`<polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6"/>`:''};
-  s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)');
-  const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${R-2}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
-  if(full){
-    const Yk=v=>P2[0]+(100-v)/100*(P2[1]-P2[0]);
-    const mm=Math.max(...b.flatMap(d=>[d.dif,d.dea,d.osc].filter(v=>v!=null).map(Math.abs)))||1;
-    const Ym=v=>(P3[0]+P3[1])/2-v/mm*(P3[1]-P3[0])/2;
-    [20,80].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Yk(v)}" y2="${Yk(v)}" stroke="var(--rule)" stroke-dasharray="3 3"/><text x="${W-R+4}" y="${Yk(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`});
-    s+=`<line x1="${L}" x2="${W-R}" y1="${Ym(0)}" y2="${Ym(0)}" stroke="var(--rule)"/><text x="${L}" y="${P2[0]-6}" font-size="11" fill="var(--mute)">KD</text><text x="${L}" y="${P3[0]-6}" font-size="11" fill="var(--mute)">MACD</text>`;
-    b.forEach((d,i)=>{if(d.osc!=null)s+=`<rect x="${X(i)-bw/2}" y="${Math.min(Ym(0),Ym(d.osc))}" width="${bw}" height="${Math.abs(Ym(d.osc)-Ym(0))}" fill="${d.osc>=0?'var(--up)':'var(--dn)'}" opacity=".55"/>`});
-    s+=line('k',Yk,'var(--ma20)')+line('kd',Yk,'var(--ma60)')+line('dif',Ym,'var(--ma20)')+line('dea',Ym,'var(--ma60)');
-  }
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.sym)} 近 ${n} 日走勢">${s}</svg>`;
-}
-const legend=full=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span></div>`;
-const find=s=>data.items.find(i=>i.sym===s);
-
-/* 浮動預覽 */
-const pop=$('pop');let popSym=null;
-function showPop(sym){
-  const x=find(sym);if(!x)return;
-  if(popSym!==sym){
-    popSym=sym;const dp=dpOf(x.c);
-    pop.innerHTML=`<div class="pt"><div><b>${esc(x.sym)}</b> ${esc(x.name)} <span class="small">${esc(x.date)}</span></div>
-      <div><b class="${cls(x.chg)}">${fmt(x.c,dp)}</b> <span class="${cls(x.chg)}">${pct(x.pct)}</span> <span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span></div></div>
-      ${legend(false)}${chart(x,120,false)}
-      <div class="mini">
-        <div><b>月線 MA20</b><span>${fmt(x.ma20,dp)}</span></div>
-        <div><b>季線 MA60</b><span>${fmt(x.ma60,dp)}</span></div>
-        <div><b>KD</b><span>${fmt(x.k,0)}／${fmt(x.d,0)}</span></div>
-        <div><b>RSI</b><span>${fmt(x.rsi,0)}</span></div>
-        <div><b>MACD 柱</b><span class="${cls(x.osc)}">${fmt(x.osc,2)}</span></div>
-        <div><b>量比</b><span>${fmt(x.vr,2)}</span></div>
-        <div><b>52 週高</b><span>${fmt(x.hi52,dp)}</span></div>
-        <div><b>52 週低</b><span>${fmt(x.lo52,dp)}</span></div>
-      </div>
-      ${x.signals.length?`<ul>${x.signals.slice(0,3).map(g=>`<li class="${g.p>0?'up':g.p<0?'dn':''}">・${esc(g.text)}</li>`).join('')}</ul>`:''}
-      <div class="foot">點一下看完整分析（含 KD、MACD 圖）</div>`;
-  }
-  pop.classList.add('on');
-}
-function placePop(cx,cy){
-  const w=pop.offsetWidth,h=pop.offsetHeight,vw=innerWidth,vh=innerHeight,g=18;
-  let x=cx+g;if(x+w>vw-8)x=Math.max(8,cx-g-w);
-  let y=cy-h/2;y=Math.max(8,Math.min(vh-h-8,y));
-  pop.style.left=x+'px';pop.style.top=y+'px';
-}
-function hidePop(){pop.classList.remove('on');document.querySelectorAll('tr.hov').forEach(t=>t.classList.remove('hov'))}
-const list=$('list');
-list.addEventListener('pointermove',e=>{
-  if(e.pointerType!=='mouse')return;
-  const tr=e.target.closest('tr[data-s]');if(!tr){hidePop();return}
-  document.querySelectorAll('tr.hov').forEach(t=>t!==tr&&t.classList.remove('hov'));tr.classList.add('hov');
-  showPop(tr.dataset.s);placePop(e.clientX,e.clientY);
-});
-list.addEventListener('pointerleave',hidePop);
-list.addEventListener('focusin',e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;showPop(tr.dataset.s);const r=tr.getBoundingClientRect();placePop(Math.min(r.left+260,innerWidth-40),r.top+r.height/2)});
-list.addEventListener('focusout',hidePop);
-addEventListener('scroll',hidePop,{passive:true});
-
-/* 完整分析 */
-function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
-function openDetail(sym){
-  const x=find(sym);if(!x)return;hidePop();
-  const dp=dpOf(x.c);
-  const pos52=(x.hi52!=null&&x.lo52!=null&&x.hi52>x.lo52)?Math.round((x.c-x.lo52)/(x.hi52-x.lo52)*100):null;
-  $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':'台股 TWD'}</span></h2><p class="small">${esc(x.date)} 收盤 · <a href="${esc(x.tv)}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
-    <div style="text-align:right"><div class="px ${cls(x.chg)}">${fmt(x.c,dp)}</div><div class="${cls(x.chg)}">${sign(x.chg)}${fmt(x.chg,dp)}（${pct(x.pct)}）</div></div></div>
-    <p style="margin:10px 0 0"><span class="v ${vcls(x.verdict)}">技術面${esc(x.verdict)}（${sign(x.score)}${x.score}）</span></p>
-    ${legend(true)}${chart(x,120,true)}
-    <div class="grid">
-      ${cell('績效 週／月',`<span class="${cls(x.w)}">${pct(x.w)}</span>／<span class="${cls(x.m)}">${pct(x.m)}</span>`,'')}
-      ${cell('月線 MA20',fmt(x.ma20,dp),x.ma20!=null?(x.c>=x.ma20?'在月線之上':'在月線之下'):'')}
-      ${cell('季線 MA60',fmt(x.ma60,dp),x.ma60!=null?(x.c>=x.ma60?'在季線之上':'在季線之下'):'')}
-      ${cell('KD',`${fmt(x.k,0)}／${fmt(x.d,0)}`,x.k>80?'超買區':x.k<20?'超賣區':x.k>x.d?'K 在 D 之上':'K 在 D 之下')}
-      ${cell('RSI 14',fmt(x.rsi,0),x.rsi>=70?'偏過熱':x.rsi<=30?'偏超賣':'中間區')}
-      ${cell('MACD 柱',fmt(x.osc,2),x.osc>=0?'動能偏強':'動能偏弱')}
-      ${cell('布林上／下軌',`${fmt(x.bbu,dp)}<br>${fmt(x.bbl,dp)}`,'')}
-      ${cell('量比',fmt(x.vr,2),x.vr>=1.5?'明顯放量':x.vr<.7?'量縮':'')}
-      ${cell('52 週位置',pos52==null?'—':pos52+'%',`高 ${fmt(x.hi52,dp)}／低 ${fmt(x.lo52,dp)}`)}
-    </div>
-    <b>今天的訊號</b>
-    <ul class="sig">${x.signals.length?x.signals.map(g=>`<li><span class="t">${esc(g.tag)}</span><span class="${g.p>0?'up':g.p<0?'dn':''}">${esc(g.text)}</span></li>`).join(''):'<li>今天沒有明顯的技術訊號。</li>'}</ul>`;
-  const d=$('dlg');if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','');
-}
-$('closeBtn').addEventListener('click',()=>$('dlg').close());
-$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
-list.addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-s]');if(tr)openDetail(tr.dataset.s)});
-list.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-s]');if(tr&&!e.target.closest('a')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(tr.dataset.s)}});
-
-function init(d){
-  data=d;
-  if(!d.items||!d.items.length){$('upd').textContent='第一次自動更新完成後就會出現資料。';$('tblBox').innerHTML='<div class="empty">還沒有資料。</div>';return}
-  d.items.forEach(prep);
-  $('upd').innerHTML=`<span class="live">更新 ${esc(d.updated)}（台北）</span> ${d.items.length} 檔`+(d.missing&&d.missing.length?` · 這次沒抓到：${esc(d.missing.join('、'))}`:'');
-  renderList();
-}
-$('mkt').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mkt=b.dataset.m;document.querySelectorAll('#mkt button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
-$('q').addEventListener('input',e=>{q=e.target.value;renderList()});
-document.querySelector('thead').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='sym'||k==='name')?1:-1}renderList()});
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(()=>{$('upd').textContent='資料載入失敗，請重新整理頁面。'});
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

@@ -11,8 +11,9 @@
 
 ## 股票自動更新
 
-- `.github/workflows/update-stocks.yml` 在台股收盤後（台北 14:30）和美股收盤後（台北隔天 06:30）各跑一次，也可以在 Actions 頁面按 Run workflow 手動跑。
-- 要增減股票，改 `scripts/watchlist.json`。
-- 資料來源是 Yahoo Finance，透過 yfinance 抓日線，算出均線、KD、MACD、RSI、布林通道與量比，寫進 `app/stock-signals/data.json`。
+- `.github/workflows/update-stocks.yml` 在台股收盤後（台北 14:30）更新台股上市、上櫃全部股票與 ETF，美股收盤後（台北隔天 06:30）更新美股全部股票與 ETF。也可以在 Actions 頁面按 Run workflow 手動跑，選 all、tw、us 或 watch（只更新自選）。
+- 股票清單來源：台股用證交所、櫃買中心的公開資料，美股用 Nasdaq Trader 的上市清單。股價來自 Yahoo Finance（透過 yfinance 抓日線），算出均線、KD、MACD、RSI、布林通道與量比。
+- 自選清單在 `scripts/watchlist.json`，結果寫進 `app/stock-signals/data.json`。
+- 全市場資料推到 `data` 分支（每次覆蓋，只留最新一份），網頁從 raw.githubusercontent.com 讀取：`u-tw.json`、`u-us.json` 是摘要表，`d/` 資料夾是每檔股票的走勢與指標。
 
 本站內容僅供個人研究參考，不構成任何投資建議。
