@@ -91,6 +91,13 @@ summary{cursor:pointer;font-weight:700}
 details p{margin:6px 0;color:var(--mute);font-size:14px}
 .flt{margin-top:0}
 .flt label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:2px}
+.sigs{display:flex;flex-direction:column;gap:2px}
+.sigs .sl{font-size:12px;color:var(--mute)}
+.sigrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sg{display:inline-flex;align-items:center;gap:2px}
+.sigrow button{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+.sigrow button.rm{min-width:40px;padding:6px 0;color:var(--mute)}
+.sigrow button.add{color:var(--teal);border-style:dashed}
 .flt select{font-size:14px;min-height:40px;padding:6px 10px;color:var(--ink)}
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:14px 0}
 .pager button{font:inherit;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
@@ -118,7 +125,8 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
   </div>
   <div class="bar flt" id="flt">
     <label>判讀<select id="fV"><option value="">全部</option><option>偏多</option><option>中性</option><option>偏空</option></select></label>
-    <label>今天的訊號<select id="fS"><option value="">不限</option>
+    <div class="sigs" id="sigBox"><span class="sl">今天的訊號（最多 5 個，要同時符合）</span><div class="sigrow" id="sigRow"></div></div>
+    <template id="sigTpl"><span class="sg"><select aria-label="訊號"><option value="">不限</option>
       <option value="kdg">KD 黃金交叉</option><option value="kdgL">KD 低檔黃金交叉</option><option value="kdd">KD 死亡交叉</option>
       <option value="macdP">MACD 柱狀體翻正</option><option value="macdN">MACD 柱狀體翻負</option>
       <option value="up20">站上月線</option><option value="dn20">跌破月線</option>
@@ -126,7 +134,7 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
       <option value="volU">價漲量增</option><option value="volD">價跌量增</option>
       <option value="rsiL">RSI 30 以下</option><option value="rsiH">RSI 70 以上</option>
       <option value="kos">K 值 20 以下</option><option value="kob">K 值 80 以上</option>
-      <option value="bbU">突破布林上軌</option><option value="bbL">跌破布林下軌</option></select></label>
+      <option value="bbU">突破布林上軌</option><option value="bbL">跌破布林下軌</option></select><button type="button" class="rm" aria-label="移除這個訊號">×</button></span></template>
     <label>類型<select id="fT"><option value="">全部</option><option value="0">個股</option><option value="1">ETF</option></select></label>
     <label>日均成交值<select id="fL"><option value="0">不限</option><option value="1">台股 1000 萬／美股 100 萬美元以上</option><option value="2">台股 1 億／美股 1000 萬美元以上</option><option value="3">台股 10 億／美股 1 億美元以上</option></select></label>
   </div>

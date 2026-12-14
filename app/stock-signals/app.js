@@ -27,7 +27,7 @@ const sigList=x=>(x.sig||[]).filter(c=>SIG[c]).map(c=>({p:SIG[c][0],text:SIG[c][
 const tvUrl=x=>'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x.mkt==='tw'?'TWSE:'+x.sym:x.mkt==='two'?'TPEX:'+x.sym:x.sym);
 
 let view='watch',sortK='score',sortDir=-1,q='',page=0;
-const F={v:'',s:'',t:'',l:0};
+const F={v:'',s:[],t:'',l:0};
 const sets={watch:null,tw:null,us:null};   // 每個範圍的資料：{updated,rows,note}
 const loading={};
 const details=new Map();                    // key → 完整資料（含走勢）
@@ -74,13 +74,14 @@ function load(v){
   }).catch(()=>{sets[v]={rows:[],err:true}}).finally(()=>{loading[v]=false;if(view===v)render()});
 }
 
+const hasSig=(x,c)=>{const g=x.sig||[];return g.includes(c)||(c==='kdg'&&g.includes('kdgL'))||(c==='kdd'&&g.includes('kddH'))};
 function filtered(){
   const S=sets[view];if(!S)return[];
   const s=q.trim().toLowerCase();
   const a=S.rows.filter(x=>
     (!s||x.sym.toLowerCase().includes(s)||String(x.name).toLowerCase().includes(s))&&
     (!F.v||x.verdict===F.v)&&
-    (!F.s||(x.sig||[]).includes(F.s)||(F.s==='kdg'&&(x.sig||[]).includes('kdgL'))||(F.s==='kdd'&&(x.sig||[]).includes('kddH')))&&
+    F.s.every(c=>hasSig(x,c))&&
     (F.t===''||String(x.etf)===F.t)&&
     (!F.l||(x.tv!=null&&x.tv>=LIQ[x.mkt==='us'?'us':'tw'][F.l])));
   const val=x=>sortK==='trend'?x.trend:x[sortK];
@@ -254,7 +255,27 @@ list.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-s]');if(t
 
 $('mkt').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;view=b.dataset.m;page=0;hidePop();document.querySelectorAll('#mkt button').forEach(x=>x.classList.toggle('on',x===b));render()});
 let qt=null;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;page=0;render()},150)});
-[['fV','v'],['fS','s'],['fT','t'],['fL','l']].forEach(([id,k])=>$(id).addEventListener('change',e=>{F[k]=k==='l'?+e.target.value:e.target.value;page=0;render()}));
+[['fV','v'],['fT','t'],['fL','l']].forEach(([id,k])=>$(id).addEventListener('change',e=>{F[k]=k==='l'?+e.target.value:e.target.value;page=0;render()}));
 document.querySelector('thead').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='sym'||k==='name')?1:-1}page=0;render()});
-render();
+/* 訊號篩選：最多 5 個，要同時符合 */
+const MAXSIG=5,sigRow=$('sigRow');
+function sigSync(){
+  const sel=[...sigRow.querySelectorAll('select')];
+  F.s=[...new Set(sel.map(x=>x.value).filter(Boolean))];
+  sel.forEach(x=>x.nextElementSibling.hidden=sel.length===1&&!x.value);
+  let add=sigRow.querySelector('.add');
+  if(sel.length<MAXSIG&&sel.every(x=>x.value)){if(!add){add=document.createElement('button');add.type='button';add.className='add';add.textContent='＋ 再加一個訊號';sigRow.appendChild(add)}}
+  else if(add)add.remove();
+  page=0;render();
+}
+function sigAdd(){const n=$('sigTpl').content.firstElementChild.cloneNode(true);const add=sigRow.querySelector('.add');sigRow.insertBefore(n,add);return n}
+sigRow.addEventListener('change',sigSync);
+sigRow.addEventListener('click',e=>{
+  if(e.target.closest('.add')){const n=sigAdd();sigSync();n.querySelector('select').focus();return}
+  const rm=e.target.closest('.rm');if(!rm)return;
+  const all=sigRow.querySelectorAll('.sg');
+  if(all.length>1)rm.parentElement.remove();else rm.previousElementSibling.value='';
+  sigSync();
+});
+sigAdd();sigSync();
 })();
