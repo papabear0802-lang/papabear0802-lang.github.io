@@ -134,7 +134,8 @@ def us_universe():
                 continue
             if re.search(r"\.(U|W|WS|R|RT|WI)$", sym) or US_BAD_NAME.search(name):
                 continue
-            short = re.split(r"\s+-\s+", name)[0].strip() or sym
+            short = re.split(r"\s+-\s+", name)[0].strip()
+            short = re.sub(r"\s*\b(New\s+)?(Common Stock|Common Shares|Ordinary Shares?)\b.*$", "", short, flags=re.I).strip() or sym
             out[sym] = {"sym": sym, "name": short, "mkt": "us", "etf": 1 if it.get("ETF") == "Y" else 0}
     return list(out.values())
 

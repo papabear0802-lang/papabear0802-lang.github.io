@@ -98,7 +98,7 @@ function render(){
     $('cnt').textContent='';$('list').innerHTML=`<tr><td colspan="8" class="empty">${view==='watch'?'還沒有資料。':'目前還沒有全市場資料，請先看「自選」。'}</td></tr>`;$('pager').innerHTML='';return}
   $('upd').innerHTML=`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`+
     (view==='watch'&&S.missing.length?` · 這次沒抓到：${esc(S.missing.join('、'))}`:'')+
-    (view!=='watch'&&S.missing.length?` · 這次有 ${fmt(S.missing.length,0)} 檔沒抓到，沿用前一次資料或未列入`:'');
+    (view!=='watch'&&S.missing.length?` · 另有 ${fmt(S.missing.length,0)} 檔這次沒抓到資料（多半是剛上市），沿用上次資料或暫不列入`:'');
   current=filtered();
   const pages=Math.max(1,Math.ceil(current.length/PAGE));if(page>=pages)page=pages-1;
   const a=current.slice(page*PAGE,page*PAGE+PAGE);
