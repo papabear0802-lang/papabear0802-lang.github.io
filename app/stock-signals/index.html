@@ -9,55 +9,84 @@
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6eef0);--mute:light-dark(#5b6670,#93a3a8);
---teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#e7f2f2,#13282b);--rule:light-dark(#dfe5e7,#24343a);
+--teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#eef6f6,#13282b);--rule:light-dark(#e3e8ea,#24343a);
 --card:light-dark(#f7fafa,#111d20);--up:light-dark(#c62828,#ff7a7a);--dn:light-dark(#11803a,#5fd38a);
---ma20:#e08e0b;--ma60:light-dark(#1f4e8c,#86b2f0)}
+--ma20:#e08e0b;--ma60:light-dark(#1f4e8c,#86b2f0);--vol:light-dark(#9aa7ad,#4d5f66);--link:light-dark(#c0263a,#ff7a8a)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}
-.band{padding:clamp(20px,4vw,48px) max(4vw,14px);max-width:1180px;margin:0 auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+.band{padding:clamp(18px,3vw,40px) max(3vw,12px);max-width:1280px;margin:0 auto}
 a{color:var(--teal)}
 .top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
-h1{font:700 clamp(26px,4vw,38px)/1.15 "Noto Serif TC",serif;margin:0 0 6px}
+h1{font:700 clamp(26px,4vw,36px)/1.15 "Noto Serif TC",serif;margin:0 0 6px}
 .sub,.small{color:var(--mute);margin:0}
 .small{font-size:13px}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:20px 0 12px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--link);background:light-dark(#fdecee,#3a1a1f);border-radius:999px;padding:3px 12px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px}
 .seg{display:flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
-.seg button{border:0;background:transparent;color:var(--ink);font:inherit;padding:10px 16px;min-height:44px;cursor:pointer}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;padding:9px 16px;min-height:44px;cursor:pointer}
 .seg button.on{background:var(--teal);color:#fff}
-select{font:inherit;padding:9px 12px;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
-button:focus-visible,select:focus-visible,tr:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:20px;align-items:start}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}}
-table{width:100%;border-collapse:collapse}
-th{font-size:13px;color:var(--mute);font-weight:500;text-align:left;padding:6px 8px;border-bottom:1px solid var(--rule)}
-td{padding:10px 8px;border-bottom:1px solid var(--rule);vertical-align:middle}
+select,input[type=search]{font:inherit;padding:9px 12px;min-height:44px;border-radius:10px;border:1px solid var(--rule);background:var(--bg);color:var(--ink)}
+input[type=search]{width:min(220px,100%)}
+button:focus-visible,select:focus-visible,input:focus-visible,tr:focus-visible,a:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
+.hint{font-size:13px;color:var(--mute);margin:0 0 8px}
+.tbl{overflow-x:auto;border:1px solid var(--rule);border-radius:14px}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th{font-size:15px;color:var(--ink);font-weight:700;text-align:left;padding:14px 12px;border-bottom:1px solid var(--rule);white-space:nowrap;cursor:pointer;user-select:none;background:var(--card)}
+th small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+th .ar{color:var(--mute);font-weight:400;margin-left:4px}
+td{padding:14px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
 tr[data-s]{cursor:pointer}
-tr[data-s]:hover,tr.sel{background:var(--tealbg)}
-td small{display:block;color:var(--mute);font-size:12px;line-height:1.3}
-.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+tr[data-s]:hover,tr[data-s].hov{background:var(--tealbg)}
+.tk{font-weight:700;font-size:17px;color:var(--link);text-decoration:none}
+.tk:hover{text-decoration:underline}
+.co b{display:block;font-weight:700}
+.co small{color:var(--mute);font-size:12px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.r{text-align:right}
+.two{display:grid;grid-template-columns:auto auto;gap:2px 8px;justify-content:start;white-space:nowrap;font-variant-numeric:tabular-nums}
+.two span:nth-child(odd){color:var(--mute);font-size:13px;align-self:center}
+.two b{font-weight:700}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .v{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
 .v.b{background:light-dark(#fde8e8,#3a1a1a);color:var(--up)}
 .v.s{background:light-dark(#e3f4e8,#14301f);color:var(--dn)}
 .v.n{background:var(--card);color:var(--mute);border:1px solid var(--rule)}
-.panel{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:18px;position:sticky;top:12px}
-@media (max-width:860px){.panel{position:static}}
-.ph{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
-.ph h2{margin:0;font-size:22px}
-.px{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.sig1{display:block;font-size:12px;color:var(--mute);margin-top:4px;max-width:220px}
+@media (max-width:760px){.hide-s{display:none}table{min-width:0}}
+/* 浮動預覽 */
+#pop{position:fixed;z-index:20;width:min(560px,calc(100vw - 24px));background:var(--bg);border:1px solid var(--rule);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.22);padding:12px 14px;pointer-events:none;display:none}
+#pop.on{display:block}
+#pop .pt{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+#pop .pt b{font-size:18px}
+.mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.mini div{background:var(--card);border-radius:8px;padding:5px 8px}
+.mini b{display:block;font-size:11px;color:var(--mute);font-weight:500}
+.mini span{font-weight:700;font-variant-numeric:tabular-nums;font-size:14px}
+#pop ul{list-style:none;margin:8px 0 0;padding:0;font-size:13px}
+#pop li{padding:2px 0}
+#pop .foot{font-size:12px;color:var(--mute);margin-top:6px}
 svg{display:block;width:100%;height:auto}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:6px 0 2px}
 .legend i{display:inline-block;width:14px;height:3px;vertical-align:middle;margin-right:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:14px 0}
-.cell{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
+/* 完整分析 */
+dialog{width:min(820px,calc(100vw - 16px));max-height:calc(100vh - 24px);border:1px solid var(--rule);border-radius:16px;padding:0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px 20px 22px}
+.dh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.dh h2{margin:0;font-size:22px}
+.px{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
+.close{position:sticky;top:0;float:right;border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:10px;min-width:44px;min-height:44px;font-size:20px;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:14px 0}
+.cell{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:8px 10px}
 .cell b{display:block;font-size:12px;color:var(--mute);font-weight:500}
 .cell span{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 .cell em{display:block;font-style:normal;font-size:12px;color:var(--mute);line-height:1.35}
 ul.sig{list-style:none;padding:0;margin:8px 0 0}
 ul.sig li{padding:8px 0;border-top:1px solid var(--rule);display:flex;gap:10px;align-items:baseline}
-ul.sig .t{font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;white-space:nowrap;background:var(--tealbg);color:var(--teal)}
-.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--rule);border-radius:14px}
-details{margin-top:28px;border-top:1px solid var(--rule);padding-top:12px}
+.t{font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;white-space:nowrap;background:var(--tealbg);color:var(--teal)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+details{margin-top:24px;border-top:1px solid var(--rule);padding-top:12px}
 summary{cursor:pointer;font-weight:700}
 details p{margin:6px 0;color:var(--mute);font-size:14px}
 .home{font-size:14px}
@@ -78,100 +107,167 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
       <button type="button" data-m="tw">台股</button>
       <button type="button" data-m="us">美股</button>
     </div>
-    <label>排序
-      <select id="sort">
-        <option value="score">訊號分數（偏多在前）</option>
-        <option value="pct">今日漲跌幅</option>
-        <option value="rsi">RSI 由低到高</option>
-        <option value="sym">代號</option>
-      </select>
-    </label>
+    <input type="search" id="q" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
   </div>
-  <div class="wrap">
-    <div id="listBox"><table><thead><tr><th>股票</th><th class="num">收盤</th><th class="num">漲跌</th><th>判讀</th></tr></thead><tbody id="list"></tbody></table></div>
-    <section class="panel" id="detail" aria-live="polite"></section>
+  <p class="hint">滑鼠移到股票上會跳出走勢圖與指標；點一下看完整分析；點代號開 TradingView 圖表。點欄位標題可排序。</p>
+  <div class="tbl" id="tblBox">
+    <table>
+      <thead><tr>
+        <th data-k="sym">代號<span class="ar"></span></th>
+        <th data-k="name">公司<span class="ar"></span></th>
+        <th data-k="c" class="r">價格<span class="ar"></span></th>
+        <th data-k="w">績效<span class="ar"></span><small>週／月</small></th>
+        <th data-k="rng" class="hide-s">日振幅／趨勢<span class="ar"></span></th>
+        <th data-k="rsi" class="hide-s">KD／RSI<span class="ar"></span></th>
+        <th data-k="score">技術面判讀<span class="ar"></span></th>
+      </tr></thead>
+      <tbody id="list"></tbody>
+    </table>
   </div>
   <details>
     <summary>指標怎麼看</summary>
-    <p><b>判讀</b>：把下方各項訊號加總，+2 以上為「偏多」，-2 以下為「偏空」，其餘為「中性」。只看技術面，不含基本面與消息面。</p>
-    <p><b>均線</b>：月線是 20 日均線，季線是 60 日均線。收盤在月線之上、月線在季線之上稱為多頭排列。</p>
-    <p><b>KD</b>（9,3,3）：K 由下往上穿過 D 為黃金交叉；80 以上為超買、20 以下為超賣。</p>
-    <p><b>MACD</b>（12,26,9）：柱狀體由負翻正表示動能轉強，由正翻負表示轉弱。</p>
-    <p><b>RSI</b>（14）：70 以上偏過熱，30 以下偏超賣。</p>
-    <p><b>布林通道</b>（20,2）：收盤超出上下軌，代表走勢強或弱，但離均線較遠，容易拉回或反彈。</p>
-    <p><b>量比</b>：當天成交量除以 20 日均量，1.5 倍以上算明顯放量。</p>
+    <p><b>技術面判讀</b>：把各項訊號加總，+2 以上為「偏多」，-2 以下為「偏空」，其餘為「中性」。只看技術面，不含基本面與消息面。</p>
+    <p><b>績效</b>：週是近 5 個交易日、月是近 21 個交易日的漲跌幅。<b>日振幅</b>：當天最高減最低，除以前一天收盤。</p>
+    <p><b>趨勢</b>：收盤在月線（20 日均線）之上、月線在季線（60 日均線）之上為多頭；反過來為空頭；其他為盤整。</p>
+    <p><b>KD</b>（9,3,3）：K 由下往上穿過 D 為黃金交叉；80 以上超買、20 以下超賣。<b>RSI</b>（14）：70 以上偏過熱，30 以下偏超賣。</p>
+    <p><b>MACD</b>（12,26,9）：柱狀體由負翻正表示動能轉強。<b>布林通道</b>（20,2）：收盤超出上下軌，代表離均線較遠。<b>量比</b>：當天量除以 20 日均量。</p>
     <p>本頁為個人研究工具，資料來自 Yahoo Finance，每個交易日自動更新，可能有延遲或錯誤，不構成投資建議。</p>
   </details>
 </main>
+<div id="pop" role="tooltip"></div>
+<dialog id="dlg" aria-label="完整分析"><button class="close" type="button" id="closeBtn" aria-label="關閉">×</button><div class="dlg" id="detail"></div></dialog>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(n,dp)=>n==null?'—':Number(n).toLocaleString('zh-TW',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const fmt=(n,dp)=>n==null||!isFinite(n)?'—':Number(n).toLocaleString('zh-TW',{minimumFractionDigits:dp,maximumFractionDigits:dp});
 const dpOf=v=>v==null?2:Math.abs(v)>=1000?1:2;
 const cls=x=>x>0?'up':x<0?'dn':'';
 const sign=x=>x>0?'+':'';
+const pct=x=>x==null?'—':`${sign(x)}${fmt(x,2)}%`;
 const vcls=v=>v==='偏多'?'b':v==='偏空'?'s':'n';
-let data=null,mkt='all',sel=null;
+let data=null,mkt='all',sortK='score',sortDir=-1,q='';
 
+function prep(x){
+  const ci=n=>x.cols.indexOf(n);
+  x.B=x.bars.map(r=>({d:r[0],o:r[ci('o')],h:r[ci('h')],l:r[ci('l')],c:r[ci('c')],v:r[ci('v')],ma20:r[ci('ma20')],ma60:r[ci('ma60')],k:r[ci('k')],kd:r[ci('d')],dif:r[ci('dif')],dea:r[ci('dea')],osc:r[ci('osc')]}));
+  const n=x.B.length,back=k=>n>k?x.B[n-1-k].c:null,last=x.B[n-1],prev=x.B[n-2];
+  x.w=back(5)?(last.c/back(5)-1)*100:null;
+  x.m=back(21)?(last.c/back(21)-1)*100:null;
+  x.rng=prev?(last.h-last.l)/prev.c*100:null;
+  x.trend=x.ma20==null||x.ma60==null?'—':(x.c>x.ma20&&x.ma20>x.ma60)?'多頭':(x.c<x.ma20&&x.ma20<x.ma60)?'空頭':'盤整';
+  x.tv='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x.mkt==='tw'?'TWSE:'+x.sym:x.mkt==='two'?'TPEX:'+x.sym:x.sym);
+}
 function rows(){
-  let a=data.items.filter(x=>mkt==='all'||(mkt==='tw'?x.mkt!=='us':x.mkt==='us'));
-  const k=$('sort').value;
-  a=a.slice().sort((p,q)=>k==='score'?q.score-p.score||q.pct-p.pct:k==='pct'?q.pct-p.pct:k==='rsi'?(p.rsi??999)-(q.rsi??999):p.sym.localeCompare(q.sym));
-  return a;
+  const s=q.trim().toLowerCase();
+  let a=data.items.filter(x=>(mkt==='all'||(mkt==='tw'?x.mkt!=='us':x.mkt==='us'))&&(!s||x.sym.toLowerCase().includes(s)||x.name.toLowerCase().includes(s)));
+  const val=x=>x[sortK];
+  return a.slice().sort((p,r)=>{const A=val(p),B=val(r);if(typeof A==='string'||typeof B==='string')return sortDir*String(A).localeCompare(String(B));return sortDir*((A??-1e9)-(B??-1e9))||(r.pct-p.pct)});
 }
 function renderList(){
+  document.querySelectorAll('th[data-k]').forEach(th=>th.querySelector('.ar').textContent=th.dataset.k===sortK?(sortDir>0?'↑':'↓'):'↕');
   const a=rows();
-  $('list').innerHTML=a.length?a.map(x=>`<tr tabindex="0" data-s="${esc(x.sym)}" class="${x.sym===sel?'sel':''}">
-    <td><b>${esc(x.sym)}</b><small>${esc(x.name)}</small></td>
-    <td class="num">${fmt(x.c,dpOf(x.c))}</td>
-    <td class="num ${cls(x.pct)}">${sign(x.pct)}${fmt(x.pct,2)}%</td>
-    <td><span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span></td></tr>`).join('')
-    :'<tr><td colspan="4" class="empty">這個市場沒有股票。</td></tr>';
-  if(a.length&&!a.some(x=>x.sym===sel))pick(a[0].sym,false);
+  $('list').innerHTML=a.length?a.map(x=>{const dp=dpOf(x.c),top=x.signals[0];return`<tr tabindex="0" data-s="${esc(x.sym)}">
+    <td><a class="tk" href="${esc(x.tv)}" target="_blank" rel="noopener" title="在 TradingView 查看 ${esc(x.sym)} K 線">${esc(x.sym)}</a></td>
+    <td class="co"><b>${esc(x.name)}</b><small>${x.mkt==='us'?'美股':'台股'} · ${esc(x.date)}</small></td>
+    <td class="r num"><b>${fmt(x.c,dp)}</b><br><span class="${cls(x.pct)}" style="font-size:14px">${pct(x.pct)}</span></td>
+    <td><div class="two"><span>週</span><b class="${cls(x.w)}">${pct(x.w)}</b><span>月</span><b class="${cls(x.m)}">${pct(x.m)}</b></div></td>
+    <td class="hide-s"><div class="two"><span>日振幅</span><b>${x.rng==null?'—':fmt(x.rng,2)+'%'}</b><span>趨勢</span><b class="${x.trend==='多頭'?'up':x.trend==='空頭'?'dn':''}">${esc(x.trend)}</b></div></td>
+    <td class="hide-s"><div class="two"><span>KD</span><b>${fmt(x.k,0)}／${fmt(x.d,0)}</b><span>RSI</span><b>${fmt(x.rsi,0)}</b></div></td>
+    <td><span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span>${top?`<span class="sig1">${esc(top.text)}</span>`:''}</td></tr>`}).join('')
+    :'<tr><td colspan="7" class="empty">沒有符合的股票。</td></tr>';
 }
-function pick(sym,scroll){
-  sel=sym;
-  document.querySelectorAll('#list tr[data-s]').forEach(t=>t.classList.toggle('sel',t.dataset.s===sym));
-  renderDetail();
-  if(scroll&&matchMedia('(max-width:860px)').matches)$('detail').scrollIntoView({behavior:'smooth',block:'start'});
-}
-function chart(x){
-  const ci=n=>x.cols.indexOf(n);
-  const b=x.bars.slice(-90).map(r=>({d:r[0],o:r[ci('o')],h:r[ci('h')],l:r[ci('l')],c:r[ci('c')],ma20:r[ci('ma20')],ma60:r[ci('ma60')],k:r[ci('k')],kd:r[ci('d')],dif:r[ci('dif')],dea:r[ci('dea')],osc:r[ci('osc')]}));
-  const W=640,L=6,R=52,P1=[8,200],P2=[218,288],P3=[306,376],H=398;
+/* 圖：K 線＋均線＋成交量，完整版再加 KD 與 MACD */
+function chart(x,days,full){
+  const b=x.B.slice(-days);
+  const W=full?720:540,L=4,R=52,T=8;
+  const P1=[T,full?210:170],PV=[P1[1]+4,P1[1]+(full?44:36)];
+  const P2=full?[PV[1]+22,PV[1]+92]:null,P3=full?[P2[1]+22,P2[1]+92]:null;
+  const H=(full?P3[1]:PV[1])+18;
   const n=b.length,cw=(W-L-R)/n,X=i=>L+cw*i+cw/2,bw=Math.max(1,cw*.62);
   const vals=b.flatMap(d=>[d.h,d.l,d.ma20,d.ma60]).filter(v=>v!=null);
   let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;
   const Y=v=>P1[0]+(hi-v)/(hi-lo)*(P1[1]-P1[0]);
-  const Yk=v=>P2[0]+(100-v)/100*(P2[1]-P2[0]);
-  const mm=Math.max(...b.flatMap(d=>[d.dif,d.dea,d.osc].filter(v=>v!=null).map(Math.abs)))||1;
-  const Ym=v=>(P3[0]+P3[1])/2-v/mm*(P3[1]-P3[0])/2;
+  const vm=Math.max(...b.map(d=>d.v||0))||1,YV=v=>PV[1]-(v||0)/vm*(PV[1]-PV[0]);
   let s='';
   for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${W-R+4}" y="${y+4}" font-size="11" fill="var(--mute)">${fmt(v,dpOf(v))}</text>`}
-  [20,80].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Yk(v)}" y2="${Yk(v)}" stroke="var(--rule)" stroke-dasharray="3 3"/><text x="${W-R+4}" y="${Yk(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`});
-  s+=`<line x1="${L}" x2="${W-R}" y1="${Ym(0)}" y2="${Ym(0)}" stroke="var(--rule)"/>`;
-  s+=`<text x="${L}" y="${P2[0]-4}" font-size="11" fill="var(--mute)">KD</text><text x="${L}" y="${P3[0]-4}" font-size="11" fill="var(--mute)">MACD</text>`;
-  const step=Math.ceil(n/5);b.forEach((d,i)=>{if(i%step===0)s+=`<text x="${X(i)}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="middle">${esc(d.d.slice(5).replace('-','/'))}</text>`});
+  const step=Math.ceil(n/(full?7:5));b.forEach((d,i)=>{if(i%step===0)s+=`<text x="${i===0?L:X(i)}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="${i===0?'start':'middle'}">${esc(d.d.slice(5).replace('-','/'))}</text>`});
   b.forEach((d,i)=>{const c=d.c>=d.o?'var(--up)':'var(--dn)',x0=X(i);
-    s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`;
-    if(d.osc!=null)s+=`<rect x="${x0-bw/2}" y="${Math.min(Ym(0),Ym(d.osc))}" width="${bw}" height="${Math.abs(Ym(d.osc)-Ym(0))}" fill="${d.osc>=0?'var(--up)':'var(--dn)'}" opacity=".55"/>`});
+    s+=`<rect x="${x0-bw/2}" y="${YV(d.v)}" width="${bw}" height="${PV[1]-YV(d.v)}" fill="var(--vol)" opacity=".7"/>`;
+    s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`});
   const line=(key,f,col)=>{const p=b.map((d,i)=>d[key]==null?null:X(i).toFixed(1)+','+f(d[key]).toFixed(1)).filter(Boolean).join(' ');return p?`<polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6"/>`:''};
-  s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)')+line('k',Yk,'var(--ma20)')+line('kd',Yk,'var(--ma60)')+line('dif',Ym,'var(--ma20)')+line('dea',Ym,'var(--ma60)');
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.sym)} 近 90 日 K 線、KD 與 MACD">${s}</svg>`;
+  s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)');
+  const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${R-2}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
+  if(full){
+    const Yk=v=>P2[0]+(100-v)/100*(P2[1]-P2[0]);
+    const mm=Math.max(...b.flatMap(d=>[d.dif,d.dea,d.osc].filter(v=>v!=null).map(Math.abs)))||1;
+    const Ym=v=>(P3[0]+P3[1])/2-v/mm*(P3[1]-P3[0])/2;
+    [20,80].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${Yk(v)}" y2="${Yk(v)}" stroke="var(--rule)" stroke-dasharray="3 3"/><text x="${W-R+4}" y="${Yk(v)+4}" font-size="11" fill="var(--mute)">${v}</text>`});
+    s+=`<line x1="${L}" x2="${W-R}" y1="${Ym(0)}" y2="${Ym(0)}" stroke="var(--rule)"/><text x="${L}" y="${P2[0]-6}" font-size="11" fill="var(--mute)">KD</text><text x="${L}" y="${P3[0]-6}" font-size="11" fill="var(--mute)">MACD</text>`;
+    b.forEach((d,i)=>{if(d.osc!=null)s+=`<rect x="${X(i)-bw/2}" y="${Math.min(Ym(0),Ym(d.osc))}" width="${bw}" height="${Math.abs(Ym(d.osc)-Ym(0))}" fill="${d.osc>=0?'var(--up)':'var(--dn)'}" opacity=".55"/>`});
+    s+=line('k',Yk,'var(--ma20)')+line('kd',Yk,'var(--ma60)')+line('dif',Ym,'var(--ma20)')+line('dea',Ym,'var(--ma60)');
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.sym)} 近 ${n} 日走勢">${s}</svg>`;
 }
+const legend=full=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span></div>`;
+const find=s=>data.items.find(i=>i.sym===s);
+
+/* 浮動預覽 */
+const pop=$('pop');let popSym=null;
+function showPop(sym){
+  const x=find(sym);if(!x)return;
+  if(popSym!==sym){
+    popSym=sym;const dp=dpOf(x.c);
+    pop.innerHTML=`<div class="pt"><div><b>${esc(x.sym)}</b> ${esc(x.name)} <span class="small">${esc(x.date)}</span></div>
+      <div><b class="${cls(x.chg)}">${fmt(x.c,dp)}</b> <span class="${cls(x.chg)}">${pct(x.pct)}</span> <span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span></div></div>
+      ${legend(false)}${chart(x,120,false)}
+      <div class="mini">
+        <div><b>月線 MA20</b><span>${fmt(x.ma20,dp)}</span></div>
+        <div><b>季線 MA60</b><span>${fmt(x.ma60,dp)}</span></div>
+        <div><b>KD</b><span>${fmt(x.k,0)}／${fmt(x.d,0)}</span></div>
+        <div><b>RSI</b><span>${fmt(x.rsi,0)}</span></div>
+        <div><b>MACD 柱</b><span class="${cls(x.osc)}">${fmt(x.osc,2)}</span></div>
+        <div><b>量比</b><span>${fmt(x.vr,2)}</span></div>
+        <div><b>52 週高</b><span>${fmt(x.hi52,dp)}</span></div>
+        <div><b>52 週低</b><span>${fmt(x.lo52,dp)}</span></div>
+      </div>
+      ${x.signals.length?`<ul>${x.signals.slice(0,3).map(g=>`<li class="${g.p>0?'up':g.p<0?'dn':''}">・${esc(g.text)}</li>`).join('')}</ul>`:''}
+      <div class="foot">點一下看完整分析（含 KD、MACD 圖）</div>`;
+  }
+  pop.classList.add('on');
+}
+function placePop(cx,cy){
+  const w=pop.offsetWidth,h=pop.offsetHeight,vw=innerWidth,vh=innerHeight,g=18;
+  let x=cx+g;if(x+w>vw-8)x=Math.max(8,cx-g-w);
+  let y=cy-h/2;y=Math.max(8,Math.min(vh-h-8,y));
+  pop.style.left=x+'px';pop.style.top=y+'px';
+}
+function hidePop(){pop.classList.remove('on');document.querySelectorAll('tr.hov').forEach(t=>t.classList.remove('hov'))}
+const list=$('list');
+list.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const tr=e.target.closest('tr[data-s]');if(!tr){hidePop();return}
+  document.querySelectorAll('tr.hov').forEach(t=>t!==tr&&t.classList.remove('hov'));tr.classList.add('hov');
+  showPop(tr.dataset.s);placePop(e.clientX,e.clientY);
+});
+list.addEventListener('pointerleave',hidePop);
+list.addEventListener('focusin',e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;showPop(tr.dataset.s);const r=tr.getBoundingClientRect();placePop(Math.min(r.left+260,innerWidth-40),r.top+r.height/2)});
+list.addEventListener('focusout',hidePop);
+addEventListener('scroll',hidePop,{passive:true});
+
+/* 完整分析 */
 function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
-function renderDetail(){
-  const x=data.items.find(i=>i.sym===sel);if(!x){$('detail').innerHTML='';return}
-  const dp=dpOf(x.c),pos=x.ma20!=null?(x.c>=x.ma20?'在月線之上':'在月線之下'):'';
+function openDetail(sym){
+  const x=find(sym);if(!x)return;hidePop();
+  const dp=dpOf(x.c);
   const pos52=(x.hi52!=null&&x.lo52!=null&&x.hi52>x.lo52)?Math.round((x.c-x.lo52)/(x.hi52-x.lo52)*100):null;
-  $('detail').innerHTML=`<div class="ph"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':'台股 TWD'}</span></h2><p class="small">${esc(x.date)} 收盤</p></div>
-    <div style="text-align:right"><div class="px ${cls(x.chg)}">${fmt(x.c,dp)}</div><div class="${cls(x.chg)}">${sign(x.chg)}${fmt(x.chg,dp)}（${sign(x.pct)}${fmt(x.pct,2)}%）</div></div></div>
+  $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':'台股 TWD'}</span></h2><p class="small">${esc(x.date)} 收盤 · <a href="${esc(x.tv)}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
+    <div style="text-align:right"><div class="px ${cls(x.chg)}">${fmt(x.c,dp)}</div><div class="${cls(x.chg)}">${sign(x.chg)}${fmt(x.chg,dp)}（${pct(x.pct)}）</div></div></div>
     <p style="margin:10px 0 0"><span class="v ${vcls(x.verdict)}">技術面${esc(x.verdict)}（${sign(x.score)}${x.score}）</span></p>
-    <div class="legend"><span><i style="background:var(--ma20)"></i>MA20／K／DIF</span><span><i style="background:var(--ma60)"></i>MA60／D／DEA</span></div>
-    ${chart(x)}
+    ${legend(true)}${chart(x,120,true)}
     <div class="grid">
-      ${cell('月線 MA20',fmt(x.ma20,dp),pos)}
+      ${cell('績效 週／月',`<span class="${cls(x.w)}">${pct(x.w)}</span>／<span class="${cls(x.m)}">${pct(x.m)}</span>`,'')}
+      ${cell('月線 MA20',fmt(x.ma20,dp),x.ma20!=null?(x.c>=x.ma20?'在月線之上':'在月線之下'):'')}
       ${cell('季線 MA60',fmt(x.ma60,dp),x.ma60!=null?(x.c>=x.ma60?'在季線之上':'在季線之下'):'')}
       ${cell('KD',`${fmt(x.k,0)}／${fmt(x.d,0)}`,x.k>80?'超買區':x.k<20?'超賣區':x.k>x.d?'K 在 D 之上':'K 在 D 之下')}
       ${cell('RSI 14',fmt(x.rsi,0),x.rsi>=70?'偏過熱':x.rsi<=30?'偏超賣':'中間區')}
@@ -182,17 +278,23 @@ function renderDetail(){
     </div>
     <b>今天的訊號</b>
     <ul class="sig">${x.signals.length?x.signals.map(g=>`<li><span class="t">${esc(g.tag)}</span><span class="${g.p>0?'up':g.p<0?'dn':''}">${esc(g.text)}</span></li>`).join(''):'<li>今天沒有明顯的技術訊號。</li>'}</ul>`;
+  const d=$('dlg');if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','');
 }
+$('closeBtn').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+list.addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-s]');if(tr)openDetail(tr.dataset.s)});
+list.addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-s]');if(tr&&!e.target.closest('a')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openDetail(tr.dataset.s)}});
+
 function init(d){
   data=d;
-  if(!d.items||!d.items.length){$('upd').textContent='第一次自動更新完成後就會出現資料。';$('listBox').innerHTML='<div class="empty">還沒有資料。</div>';$('detail').hidden=true;return}
-  $('upd').textContent=`更新時間 ${d.updated}（台北）· ${d.items.length} 檔`+(d.missing&&d.missing.length?` · 這次沒抓到：${d.missing.join('、')}`:'');
+  if(!d.items||!d.items.length){$('upd').textContent='第一次自動更新完成後就會出現資料。';$('tblBox').innerHTML='<div class="empty">還沒有資料。</div>';return}
+  d.items.forEach(prep);
+  $('upd').innerHTML=`<span class="live">更新 ${esc(d.updated)}（台北）</span> ${d.items.length} 檔`+(d.missing&&d.missing.length?` · 這次沒抓到：${esc(d.missing.join('、'))}`:'');
   renderList();
 }
 $('mkt').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;mkt=b.dataset.m;document.querySelectorAll('#mkt button').forEach(x=>x.classList.toggle('on',x===b));renderList()});
-$('sort').addEventListener('change',renderList);
-$('list').addEventListener('click',e=>{const t=e.target.closest('tr[data-s]');if(t)pick(t.dataset.s,true)});
-$('list').addEventListener('keydown',e=>{const t=e.target.closest('tr[data-s]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(t.dataset.s,true)}});
+$('q').addEventListener('input',e=>{q=e.target.value;renderList()});
+document.querySelector('thead').addEventListener('click',e=>{const th=e.target.closest('th[data-k]');if(!th)return;const k=th.dataset.k;if(k===sortK)sortDir=-sortDir;else{sortK=k;sortDir=(k==='sym'||k==='name')?1:-1}renderList()});
 fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(()=>{$('upd').textContent='資料載入失敗，請重新整理頁面。'});
 })();
 </script>
