@@ -1,0 +1,48 @@
+name: 更新外匯匯率
+
+# 外匯市場週一早上到週六清晨（台北時間）交易；排程用 UTC，週日到週五每 10 分鐘跑一次。
+# GitHub 的排程在忙的時候可能晚幾分鐘才開始。
+on:
+  schedule:
+    - cron: "*/10 * * * 0-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-fx
+  cancel-in-progress: false
+
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q yfinance pandas
+      - name: 取出上一份匯率（fx 分支）
+        run: |
+          mkdir -p fx-out
+          if git fetch -q --depth=1 origin +fx:refs/remotes/origin/fx; then
+            git archive refs/remotes/origin/fx | tar -x -C fx-out
+          fi
+      - run: python scripts/update_fx.py --out fx-out
+      - name: 有新報價才存到 fx 分支（只留最新一份）
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/fx.index
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git --work-tree=fx-out add -A
+          tree=$(git write-tree)
+          if [ "$(git rev-parse -q --verify 'refs/remotes/origin/fx^{tree}')" = "$tree" ]; then
+            echo "報價沒有變動，不用更新"; exit 0
+          fi
+          commit=$(echo "外匯匯率 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
+          git push -q -f origin "$commit:refs/heads/fx"
