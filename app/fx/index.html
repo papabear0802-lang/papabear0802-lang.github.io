@@ -148,7 +148,7 @@ svg{display:block;width:100%;height:auto}
   </section>
 
   <p class="note" style="margin-top:28px" id="src"></p>
-  <p class="note">交叉匯率由各幣兌美元的報價換算；非美元配對的日線最高、最低價為估算。即時報價每 2 分鐘更新一次，和線型資料來源不同，數字可能有小差異。報價為國際市場中間價，和銀行牌告的買入、賣出匯率不同，實際交易請以銀行報價為準。</p>
+  <p class="note">交叉匯率由各幣兌美元的報價換算；非美元配對的日線最高、最低價為估算。即時報價和線型資料來源不同，數字可能有小差異。報價為國際市場中間價，和銀行牌告的買入、賣出匯率不同，實際交易請以銀行報價為準。</p>
 </main>
 <script>
 (()=>{
@@ -169,7 +169,7 @@ const lab=c=>`${NM[c]||c} ${c}`;
 
 /* ---------- 換算 ---------- */
 let LIVE=null;                                         // 網頁直接抓的即時報價 {r:{TWD:..},t:毫秒}
-const LIVE_URL='https://api.coinbase.com/v2/exchange-rates?currency=USD';
+const LIVE_URL='https://tw.rter.info/capi.php';
 const LIVE_MS=2*60*1000;
 const usd=c=>c==='USD'?1:(LIVE&&LIVE.r[c])||D.last[c]?.p;   // 1 美元可換多少 c
 const rate=(a,b)=>usd(b)/usd(a);                       // 1 a 可換多少 b
@@ -375,18 +375,19 @@ let lastQ=null,liveErr=false;
 function head(){
   if(!D)return;const q=D.quote_time;
   const miss=D.missing&&D.missing.length?` 線型資料這次沒抓到：${esc(D.missing.join('、'))}`:'';
-  if(LIVE)$('upd').innerHTML=`<span class="live">即時報價 ${esc(tFmt(Math.floor(LIVE.t/1000)))}（台北）</span> 網頁開著時每 2 分鐘自動更新；線型資料到 ${q?esc(tFmt(q)):'—'}。`+miss;
+  if(LIVE)$('upd').innerHTML=`<span class="live">即時報價 ${esc(tFmt(Math.floor(LIVE.t/1000)))}（台北）</span> 網頁開著時每 2 分鐘檢查一次新報價；線型資料到 ${q?esc(tFmt(q)):'—'}。`+miss;
   else $('upd').innerHTML=`<span class="live">最新報價 ${q?esc(tFmt(q)):'—'}（台北）</span> `+(liveErr?'即時報價暫時讀不到，先顯示線型資料的最後一筆。':'即時報價讀取中…')+miss;
-  $('src').textContent='資料來源：即時報價為 Coinbase 公開匯率；線型與歷史資料為 '+(D.src||'');
+  $('src').textContent='資料來源：即時報價為即匯站（tw.rter.info）公開匯率；線型與歷史資料為 '+(D.src||'');
 }
 function loadLive(){
   return fetch(LIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-    const raw=j&&j.data&&j.data.rates;if(!raw)throw 0;const r={};
-    for(const c of (D?D.ccy:[])){if(c==='USD')continue;const v=parseFloat(raw[c]),ref=D.last[c]?.p;
-      // 和線型資料差太多（超過 5%）就不用，避免來源出錯
-      if(isFinite(v)&&v>0&&(!ref||Math.abs(v/ref-1)<0.05))r[c]=v}
+    if(!j||!D)throw 0;const r={};let t=0;
+    for(const c of D.ccy){if(c==='USD')continue;const q=j['USD'+c];if(!q)continue;
+      const v=+q.Exrate,ts=Date.parse(String(q.UTC||'').replace(' ','T')+'Z'),ref=D.last[c];
+      // 比線型資料的最後一筆新，而且差距不到 5% 才用，避免來源出錯或資料太舊
+      if(isFinite(v)&&v>0&&isFinite(ts)&&(!ref||(Math.abs(v/ref.p-1)<0.05&&ts/1000>=(ref.t||0)))){r[c]=v;t=Math.max(t,ts)}}
     if(!Object.keys(r).length)throw 0;
-    LIVE={r,t:Date.now()};liveErr=false;head();renderAll();
+    LIVE={r,t};liveErr=false;head();renderAll();
   }).catch(()=>{liveErr=true;head()});
 }
 function load(){
