@@ -212,7 +212,7 @@ function renderThree(){
     const dKI=p.ki>0?h.filter(x=>x.c<=KI).length:0;
     return {s,i,b,n,c,prev:b[n-2].c,init,K,KI,KO,perf:c/init,dKI,hlen:h.length,hi:Math.max(...h.map(x=>x.h??x.c)),lo:Math.min(...h.map(x=>x.l??x.c))}});
   const U=T.filter(Boolean);
-  const worst=U.reduce((a,x)=>x.perf<a.perf?x:a,U[0]),best=U.reduce((a,x)=>x.perf>a.perf?x:a,U[0]);
+  const worst=U.reduce((a,x)=>x.perf<a.perf?x:a,U[0]),best=U.reduce((a,x)=>x.perf>=a.perf&&x!==worst||a===worst?x:a,U[0]);
   const anyKI=U.some(x=>x.dKI>0),hasKI=p.ki>0;
   const allKO=U.every(x=>x.perf>=p.ko/100);
   const phys=worst.perf<p.k/100&&(anyKI||(hasKI&&worst.perf<=p.ki/100));
