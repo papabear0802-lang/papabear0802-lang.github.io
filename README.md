@@ -6,7 +6,6 @@
 |---|---|
 | `/` | 工具首頁 |
 | `/app/stock-signals/` | 股票技術指標速查（每個交易日自動更新） |
-| `/app/fcn-simulator/` | FCN／ELN 試算器 |
 | `/app/fx/` | 外匯交叉匯率與技術線型（11 種貨幣，約每 10 分鐘更新） |
 | `/app/fcn-dashboard/` | FCN／ELN 條件模擬儀表板（單一標的、三檔 Worst-of，股價自動更新） |
 | `/app/fund-quickref/` | 本季精選基金速查 |
