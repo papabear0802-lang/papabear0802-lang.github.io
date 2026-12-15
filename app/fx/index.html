@@ -148,7 +148,7 @@ svg{display:block;width:100%;height:auto}
   </section>
 
   <p class="note" style="margin-top:28px" id="src"></p>
-  <p class="note">交叉匯率由各幣兌美元的報價換算；非美元配對的日線最高、最低價為估算。報價為國際市場中間價，和銀行牌告的買入、賣出匯率不同，實際交易請以銀行報價為準。</p>
+  <p class="note">交叉匯率由各幣兌美元的報價換算；非美元配對的日線最高、最低價為估算。即時報價每 2 分鐘更新一次，和線型資料來源不同，數字可能有小差異。報價為國際市場中間價，和銀行牌告的買入、賣出匯率不同，實際交易請以銀行報價為準。</p>
 </main>
 <script>
 (()=>{
@@ -168,7 +168,10 @@ const save=()=>{try{localStorage.setItem('fxPage',JSON.stringify(S))}catch(e){}}
 const lab=c=>`${NM[c]||c} ${c}`;
 
 /* ---------- 換算 ---------- */
-const usd=c=>c==='USD'?1:D.last[c]?.p;               // 1 美元可換多少 c
+let LIVE=null;                                         // 網頁直接抓的即時報價 {r:{TWD:..},t:毫秒}
+const LIVE_URL='https://api.coinbase.com/v2/exchange-rates?currency=USD';
+const LIVE_MS=2*60*1000;
+const usd=c=>c==='USD'?1:(LIVE&&LIVE.r[c])||D.last[c]?.p;   // 1 美元可換多少 c
 const rate=(a,b)=>usd(b)/usd(a);                       // 1 a 可換多少 b
 function dailyOf(c){return c==='USD'?null:(D.daily[c]||[])}
 function pairDaily(a,b){
@@ -194,6 +197,11 @@ function pairIntra(a,b){
   if(!B)return A.map(r=>({t:r[0],c:1/r[1]}));
   const m=new Map(B.map(r=>[r[0],r[1]]));
   return A.filter(r=>m.has(r[0])).map(r=>({t:r[0],c:m.get(r[0])/r[1]}));
+}
+function pairIntraLive(a,b){
+  const p=pairIntra(a,b);
+  if(LIVE&&p.length){const t=Math.floor(LIVE.t/1000),v=rate(a,b);if(t>p[p.length-1].t+60&&isFinite(v))p.push({t,c:v})}
+  return p;
 }
 
 /* ---------- 指標 ---------- */
@@ -323,7 +331,7 @@ function renderChart(){
   const n=d.length-1;
   $('kv').innerHTML=`<span>近 5 日</span><span class="${cls(st.d5)}">${fp(st.d5)}</span><span>近 1 月</span><span class="${cls(st.d21)}">${fp(st.d21)}</span><span>20 日均線</span><span>${fr(xd.ma20[n])}</span><span>60 日均線</span><span>${fr(xd.ma60[n])}</span><span>布林上軌／下軌</span><span>${fr(xd.up[n])}／${fr(xd.lo[n])}</span><span>52 週低／高</span><span>${fr(st.lo)}／${fr(st.hi)}</span>`;
   let pts,x,from,intra=S.r==='i';
-  if(intra){pts=pairIntra(a,b);if(pts.length<30){intra=false;S.r='126'}}
+  if(intra){pts=pairIntraLive(a,b);if(pts.length<30){intra=false;S.r='126'}}
   document.querySelectorAll('#rng button').forEach(x=>x.classList.toggle('on',x.dataset.r===S.r));
   if(intra){x=ind(pts);from=0}else{pts=d;x=xd;from=Math.max(0,d.length-(+S.r))}
   CH={pts,x,intra,...chart(pts,x,intra,from),from};
@@ -363,20 +371,38 @@ $('cw').addEventListener('mousemove',hover);
 $('cw').addEventListener('mouseleave',()=>{$('tip').style.display='none';const xh=$('cw').querySelector('#xh');xh&&xh.setAttribute('visibility','hidden')});
 ['amt','ca','cb'].forEach(id=>$(id).addEventListener(id==='amt'?'input':'change',e=>{if(id!=='amt')S[id]=e.target.value;renderConv();save()}));
 
-let lastQ=null;
+let lastQ=null,liveErr=false;
+function head(){
+  if(!D)return;const q=D.quote_time;
+  const miss=D.missing&&D.missing.length?` 線型資料這次沒抓到：${esc(D.missing.join('、'))}`:'';
+  if(LIVE)$('upd').innerHTML=`<span class="live">即時報價 ${esc(tFmt(Math.floor(LIVE.t/1000)))}（台北）</span> 網頁開著時每 2 分鐘自動更新；線型資料到 ${q?esc(tFmt(q)):'—'}。`+miss;
+  else $('upd').innerHTML=`<span class="live">最新報價 ${q?esc(tFmt(q)):'—'}（台北）</span> `+(liveErr?'即時報價暫時讀不到，先顯示線型資料的最後一筆。':'即時報價讀取中…')+miss;
+  $('src').textContent='資料來源：即時報價為 Coinbase 公開匯率；線型與歷史資料為 '+(D.src||'');
+}
+function loadLive(){
+  return fetch(LIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const raw=j&&j.data&&j.data.rates;if(!raw)throw 0;const r={};
+    for(const c of (D?D.ccy:[])){if(c==='USD')continue;const v=parseFloat(raw[c]),ref=D.last[c]?.p;
+      // 和線型資料差太多（超過 5%）就不用，避免來源出錯
+      if(isFinite(v)&&v>0&&(!ref||Math.abs(v/ref-1)<0.05))r[c]=v}
+    if(!Object.keys(r).length)throw 0;
+    LIVE={r,t:Date.now()};liveErr=false;head();renderAll();
+  }).catch(()=>{liveErr=true;head()});
+}
 function load(){
   return fetch(RAW,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
     D=d;CC=d.ccy.filter(c=>c==='USD'||d.daily[c]);NM=d.name;
     if(!CC.includes(S.base))S.base='TWD';if(!CC.includes(S.a))S.a='USD';if(!CC.includes(S.b))S.b='TWD';
-    const q=d.quote_time;
-    $('upd').innerHTML=`<span class="live">最新報價 ${q?esc(tFmt(q)):'—'}（台北）</span> 報價約每 10 分鐘更新，休市時停在最後一筆。`+(d.missing&&d.missing.length?` 這次沒抓到：${esc(d.missing.join('、'))}`:'');
-    $('src').textContent='資料來源：'+(d.src||'');
+    const q=d.quote_time,first=lastQ===null;
+    head();
     if(q!==lastQ){lastQ=q;renderAll()}
+    if(first)loadLive();
   }).catch(()=>{if(!D){$('upd').textContent='匯率資料讀不到，請稍後重新整理。';$('list').innerHTML='<tr><td class="empty">匯率資料讀不到，請稍後重新整理。</td></tr>'}});
 }
 load();
-setInterval(load,5*60*1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+setInterval(()=>{if(!document.hidden&&D)loadLive()},LIVE_MS);
+setInterval(load,10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D){loadLive();load()}});
 })();
 </script>
 </body>
