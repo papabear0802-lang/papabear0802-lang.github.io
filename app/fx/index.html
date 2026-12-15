@@ -402,6 +402,19 @@ function load(){
 }
 load();
 setInterval(()=>{if(!document.hidden&&D)loadLive()},LIVE_MS);
+if(/[?&]probe/.test(location.search)){            // 暫時：測試哪些報價來源網頁能直接讀
+  const P=[['yahoo1','https://query1.finance.yahoo.com/v8/finance/chart/USDTWD=X?interval=1m&range=1d'],
+   ['yahoo2','https://query2.finance.yahoo.com/v8/finance/chart/USDTWD=X?interval=1m&range=1d'],
+   ['fxratesapi','https://api.fxratesapi.com/latest?base=USD&currencies=TWD,JPY'],
+   ['erapi','https://open.er-api.com/v6/latest/USD'],
+   ['stooq','https://stooq.com/q/l/?s=usdtwd&f=sd2t2c&h&e=json'],
+   ['frankfurter','https://api.frankfurter.app/latest?from=USD'],
+   ['jsdelivr','https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json']];
+  const out=document.createElement('pre');out.id='probe';document.body.prepend(out);
+  P.forEach(([n,u])=>fetch(u,{cache:'no-store'}).then(r=>r.text().then(t=>out.textContent+=n+' OK '+r.status+' '+t.slice(0,160).replace(/\s+/g,' ')+'\n'))
+   .catch(e=>out.textContent+=n+' FAIL '+(e&&e.message||e)+'\n'));
+}
+
 setInterval(load,10*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D){loadLive();load()}});
 })();
