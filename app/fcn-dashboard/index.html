@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FCN／ELN 條件模擬儀表板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6eef0);--mute:light-dark(#5b6670,#93a3a8);
+--teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#eef6f6,#13282b);--rule:light-dark(#e3e8ea,#24343a);
+--card:light-dark(#f7fafa,#111d20);--up:light-dark(#c62828,#ff7a7a);--dn:light-dark(#11803a,#5fd38a);
+--adj:light-dark(#fff6d1,#35300f);--blue:light-dark(#1f4e8c,#86b2f0);
+--k:light-dark(#b26a00,#f0b45a);--ki:light-dark(#c62828,#ff7a7a);--ko:light-dark(#11803a,#5fd38a);
+--s1:light-dark(#1f4e8c,#86b2f0);--s2:light-dark(#8e3fb0,#d39bf0);--s3:light-dark(#0b7d84,#5cc3c9)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+.band{padding:clamp(18px,3vw,40px) max(3vw,12px);max-width:1280px;margin:0 auto}
+a{color:var(--teal)}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+h1{font:700 clamp(24px,3.6vw,34px)/1.15 "Noto Serif TC",serif;margin:0 0 6px}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--up);background:light-dark(#fdecee,#3a1a1f);border-radius:999px;padding:3px 12px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:10px;overflow:hidden;margin:18px 0 6px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;padding:9px 18px;min-height:44px;cursor:pointer}
+.seg button.on{background:var(--teal);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px;margin-top:12px}
+.box{background:var(--card);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.box h2{font-size:16px;margin:0 0 10px;color:var(--teal)}
+.wide{grid-column:1/-1}
+table{width:100%;border-collapse:collapse}
+td,th{padding:6px 6px;border-bottom:1px solid var(--rule);text-align:left;vertical-align:middle;font-size:15px}
+th{font-size:13px;color:var(--mute);font-weight:500;white-space:nowrap}
+td.v,th.v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.kv td:first-child{color:var(--mute);font-size:14px}
+select,input{font:inherit;font-size:15px;padding:6px 8px;min-height:38px;border-radius:8px;border:1px solid var(--rule);background:var(--adj);color:var(--ink);width:100%;max-width:200px;text-align:right}
+select{text-align:left}
+input.blue{color:var(--blue);font-weight:700;max-width:90px;background:var(--bg)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.tag.bad{background:light-dark(#fde8e8,#3a1a1a);color:var(--up)}
+.tag.ok{background:light-dark(#e3f4e8,#14301f);color:var(--dn)}
+.tag.mid{background:light-dark(#fff1d6,#3a2d10);color:var(--k)}
+.scroll{overflow-x:auto}
+.scroll table{min-width:620px}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:0 0 4px}
+.legend i{display:inline-block;width:16px;height:3px;vertical-align:middle;margin-right:4px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.home{font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="band">
+  <div class="top">
+    <div>
+      <h1>FCN／ELN 條件模擬儀表板</h1>
+      <p class="sub" id="upd">資料載入中…</p>
+    </div>
+    <a class="home" href="../../">← 回工具首頁</a>
+  </div>
+  <div class="seg" id="tabs" role="group" aria-label="模式">
+    <button type="button" data-t="one" class="on">單一標的</button>
+    <button type="button" data-t="three">三檔連結（Worst-of）</button>
+  </div>
+  <p class="sub">黃底為可調整欄位，藍字比例可自行修改。股價每個美股交易日收盤後自動更新，用最近 250 個交易日。</p>
+  <div id="one"></div>
+  <div id="three" hidden></div>
+</main>
+<script>
+(()=>{
+const RAW='https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/data/fcn.json';
+const WIN=250,HALF=125;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(n,dp=2)=>n==null||!isFinite(n)?'—':Number(n).toLocaleString('zh-TW',{minimumFractionDigits:dp,maximumFractionDigits:dp});
+const pc=(x,dp=2)=>x==null||!isFinite(x)?'—':fmt(x*100,dp)+'%';
+const spc=x=>x==null||!isFinite(x)?'—':(x>0?'+':'')+pc(x);
+const cls=x=>x>0?'up':x<0?'dn':'';
+const range=(a,b,s)=>{const r=[];for(let v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(2));return r};
+const OPT={k:range(50,70,5).concat(range(72.5,110,2.5)),ki:[0].concat(range(40,90,5)),ko:range(90,100,5).concat(range(102.5,125,2.5)),
+  base:['最新收盤價','52週最高價','52週最低價','區間平均價'],freq:['每月','每季']};
+const SC1=[['大漲（KO 出場）',120],['小漲',110],['持平',100],['小跌',90],['中跌',80],['大跌（破 KI）',65],['崩跌',45]];
+const SC3=[['大漲（KO）',120],['小漲',110],['持平',100],['小跌',90],['中跌',80],['破 KI',65],['重挫',45]];
+const DEF={tab:'one',
+  one:{sym:'META',base:'最新收盤價',k:90,ki:65,ko:105,amt:100000,rate:18,months:6,freq:'每月',sc:SC1.map(s=>s[1])},
+  three:{syms:['NVDA','AMD','COHR'],base:'最新收盤價',k:65,ki:0,ko:107.5,amt:100000,rate:18,months:6,freq:'每月',sc:SC3.map(s=>s[1])}};
+let S;try{S=JSON.parse(localStorage.getItem('fcnDash'))}catch(e){}
+if(!S||!S.one||!S.three)S=JSON.parse(JSON.stringify(DEF));
+const save=()=>{try{localStorage.setItem('fcnDash',JSON.stringify(S))}catch(e){}};
+let D=null,MAP={};
+
+const sel=(id,opts,val,lab=o=>o)=>`<select id="${id}">${opts.map(o=>`<option value="${esc(o)}"${String(o)===String(val)?' selected':''}>${esc(lab(o))}</option>`).join('')}</select>`;
+const pctLab=o=>o+'%';
+const num=(id,val,step)=>`<input id="${id}" type="number" inputmode="decimal" step="${step}" value="${esc(val)}">`;
+
+/* 以最近 250 天計算 */
+function series(sym){const it=MAP[sym];if(!it)return null;
+  const b=it.bars.slice(-WIN).map(r=>({d:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})).filter(x=>x.c!=null);return b.length>11?b:null}
+function initOf(b,base){
+  if(base==='52週最高價')return Math.max(...b.map(x=>x.h??x.c));
+  if(base==='52週最低價')return Math.min(...b.map(x=>x.l??x.c));
+  if(base==='區間平均價')return b.reduce((s,x)=>s+x.c,0)/b.length;
+  return b[b.length-1].c;
+}
+const back=(b,k)=>b[b.length-1].c/b[b.length-1-k].c-1;
+function coupons(p){
+  const total=p.amt*p.rate/100*p.months/12,per=p.freq==='每季'?3:1,n=Math.max(1,Math.round(p.months/per));
+  return {total,each:total/n,n};
+}
+function vol(b){const r=[];for(let i=1;i<b.length;i++)r.push(b[i].c/b[i-1].c-1);
+  const m=r.reduce((s,x)=>s+x,0)/r.length;return Math.sqrt(r.reduce((s,x)=>s+(x-m)**2,0)/(r.length-1))*Math.sqrt(252)}
+
+/* 線圖：收盤價或表現（%）＋K／KI／KO 線 */
+function chart(lines,levels,isPct){
+  const W=900,H=320,L=8,R=74,T=12,B=26;
+  const n=Math.max(...lines.map(s=>s.pts.length));
+  const vals=lines.flatMap(s=>s.pts.map(p=>p.v)).concat(levels.filter(x=>x.v>0).map(x=>x.v));
+  let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.06||hi*.05||1;hi+=pad;lo-=pad;
+  const X=i=>L+(W-L-R)*i/(n-1),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+  const f=v=>isPct?fmt(v*100,1)+'%':fmt(v,v>=1000?0:2);
+  let s='';
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/><text x="${W-R+6}" y="${Y(v)+4}" font-size="12" fill="var(--mute)">${f(v)}</text>`}
+  const ref=lines[0].pts,step=Math.ceil(n/6);
+  ref.forEach((p,i)=>{if(i%step===0||i===n-1&&n-1-Math.floor((n-1)/step)*step>step/2)s+=`<text x="${X(i)}" y="${H-6}" font-size="12" fill="var(--mute)" text-anchor="${i===0?'start':i===n-1?'end':'middle'}">${esc(p.d.slice(2).replace(/-/g,'/'))}</text>`});
+  levels.forEach(l=>{if(!(l.v>0)||l.v<lo||l.v>hi)return;const y=Y(l.v);
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(${l.col})" stroke-width="1.6" stroke-dasharray="6 4"/><rect x="${W-R+2}" y="${y-9}" width="${R-4}" height="18" rx="4" fill="var(${l.col})"/><text x="${W-R+6}" y="${y+4}" font-size="11.5" fill="#fff" font-weight="700">${esc(l.lab)} ${f(l.v)}</text>`});
+  lines.forEach(ln=>{const off=n-ln.pts.length;s+=`<polyline points="${ln.pts.map((p,i)=>X(i+off).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(${ln.col})" stroke-width="2"/>`});
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="走勢與 K、KI、KO 線">${s}</svg>`;
+}
+
+/* ---------- 單一標的 ---------- */
+function renderOne(){
+  const p=S.one;if(!MAP[p.sym])p.sym=D.items[0].sym;
+  const b=series(p.sym),it=MAP[p.sym];
+  if(!b){$('one').innerHTML='<div class="empty">這檔目前沒有足夠的股價資料。</div>';return}
+  const n=b.length,last=b[n-1],prev=b[n-2],c=last.c;
+  const init=initOf(b,p.base),K=init*p.k/100,KI=init*p.ki/100,KO=init*p.ko/100,hasKI=p.ki>0;
+  const dKI=hasKI?b.filter(x=>x.c<=KI).length:0,dKO=b.filter(x=>x.c>=KO).length,dK=b.filter(x=>x.c<K).length;
+  const zone=c>=KO?'KO 以上':c>=K?'K 以上':(!hasKI||c>KI)?(hasKI?'K 與 KI 之間':'K 以下'):'KI 以下';
+  const cp=coupons(p),shares=p.amt/K,be=K*(1-cp.total/p.amt);
+  const rows=SC1.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,px=init*r,hit=hasKI&&r<=p.ki/100,phys=hit&&px<K,stock=phys?p.amt*(px/K-1):0,tot=cp.total+stock;
+    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 到期價比例">%</td><td class="v">${fmt(px)}</td><td>${hit?'是':'否'}</td><td>${phys?'<span class="tag bad">實物交割（接股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
+  $('one').innerHTML=`<div class="grid">
+  <section class="box"><h2>一、標的與最新行情</h2><table class="kv">
+    <tr><td>標的代號</td><td class="v">${sel('o_sym',D.items.map(x=>x.sym),p.sym,s=>s+'　'+(MAP[s].note||''))}</td></tr>
+    <tr><td>標的名稱</td><td class="v">${esc(it.note)}</td></tr>
+    <tr><td>最新資料日期</td><td class="v">${esc(last.d)}</td></tr>
+    <tr><td>最新收盤價</td><td class="v"><b>${fmt(c)}</b></td></tr>
+    <tr><td>前一日收盤價</td><td class="v">${fmt(prev.c)}</td></tr>
+    <tr><td>單日漲跌幅</td><td class="v ${cls(c-prev.c)}">${spc(c/prev.c-1)}</td></tr>
+    <tr><td>期間最高價</td><td class="v">${fmt(Math.max(...b.map(x=>x.h??x.c)))}</td></tr>
+    <tr><td>期間最低價</td><td class="v">${fmt(Math.min(...b.map(x=>x.l??x.c)))}</td></tr>
+    <tr><td>近 2 日漲跌幅</td><td class="v ${cls(back(b,2))}">${spc(back(b,2))}</td></tr>
+    <tr><td>近 5 日漲跌幅</td><td class="v ${cls(back(b,5))}">${spc(back(b,5))}</td></tr>
+    <tr><td>近 10 日漲跌幅</td><td class="v ${cls(back(b,10))}">${spc(back(b,10))}</td></tr></table></section>
+  <section class="box"><h2>二、參數設定</h2><table class="kv">
+    <tr><td>期初價基準</td><td class="v">${sel('o_base',OPT.base,p.base)}</td></tr>
+    <tr><td>K 履約價（% 期初）</td><td class="v">${sel('o_k',OPT.k,p.k,pctLab)}</td></tr>
+    <tr><td>KI 下檔保護（% 期初）</td><td class="v">${sel('o_ki',OPT.ki,p.ki,pctLab)}</td></tr>
+    <tr><td>KO 提前出場（% 期初）</td><td class="v">${sel('o_ko',OPT.ko,p.ko,pctLab)}</td></tr>
+    <tr><td>期初價 Initial Fixing</td><td class="v">${fmt(init)}</td></tr>
+    <tr><td>K 履約價（USD）</td><td class="v">${fmt(K)}</td></tr>
+    <tr><td>KI 觸發價（USD）</td><td class="v">${hasKI?fmt(KI):'不設 KI'}</td></tr>
+    <tr><td>KO 觸發價（USD）</td><td class="v">${fmt(KO)}</td></tr></table></section>
+  <section class="box"><h2>三、即時風險判定</h2><table class="kv">
+    <tr><td>現價 / K 履約價</td><td class="v ${cls(c/K-1)}">${spc(c/K-1)}</td></tr>
+    <tr><td>現價距 KI 緩衝</td><td class="v">${hasKI?pc(c/KI-1):'—'}</td></tr>
+    <tr><td>現價距 KO 空間</td><td class="v">${pc(KO/c-1)}</td></tr>
+    <tr><td>期間內曾觸及 KI</td><td class="v">${hasKI?(dKI?'<span class="tag bad">已觸發</span>':'<span class="tag ok">未觸發</span>'):'—'}</td></tr>
+    <tr><td>期間內曾觸及 KO</td><td class="v">${dKO?'<span class="tag ok">已觸發</span>':'<span class="tag mid">未觸發</span>'}</td></tr>
+    <tr><td>收盤 ≤ KI 天數</td><td class="v">${hasKI?dKI:'—'}</td></tr>
+    <tr><td>收盤 ≥ KO 天數</td><td class="v">${dKO}</td></tr>
+    <tr><td>收盤 &lt; K 天數</td><td class="v">${dK}</td></tr>
+    <tr><td>觀察總天數</td><td class="v">${n}</td></tr>
+    <tr><td>歷史破 KI 天數占比</td><td class="v">${hasKI?pc(dKI/n):'—'}</td></tr>
+    <tr><td>目前價位所在區間</td><td class="v"><b>${zone}</b></td></tr>
+    <tr><td>接股成本（= K）</td><td class="v">${fmt(K)}</td></tr>
+    <tr><td>現價接股帳面損益</td><td class="v ${cls(c/K-1)}">${spc(c/K-1)}</td></tr>
+    <tr><td>年化波動度（歷史）</td><td class="v">${pc(vol(b))}</td></tr></table></section>
+  <section class="box"><h2>四、FCN 條件與票息試算</h2><table class="kv">
+    <tr><td>名目本金（USD）</td><td class="v">${num('o_amt',p.amt,10000)}</td></tr>
+    <tr><td>年化票息率（%）</td><td class="v">${num('o_rate',p.rate,0.5)}</td></tr>
+    <tr><td>商品天期（月）</td><td class="v">${num('o_months',p.months,1)}</td></tr>
+    <tr><td>配息／觀察頻率</td><td class="v">${sel('o_freq',OPT.freq,p.freq)}</td></tr>
+    <tr><td>票息總額（估）</td><td class="v">${fmt(cp.total,0)}</td></tr>
+    <tr><td>每期票息（估）</td><td class="v">${fmt(cp.each,0)}</td></tr>
+    <tr><td>潛在接股股數</td><td class="v">${fmt(shares,2)}</td></tr>
+    <tr><td>含息損益兩平股價</td><td class="v">${fmt(be)}</td></tr></table></section>
+  <section class="box wide"><h2>${esc(p.sym)} 近 ${n} 個交易日收盤與 K／KI／KO</h2>
+    <div class="legend"><span><i style="background:var(--s1)"></i>收盤價</span><span><i style="background:var(--k)"></i>K 履約</span><span><i style="background:var(--ki)"></i>KI 下檔</span><span><i style="background:var(--ko)"></i>KO 出場</span></div>
+    ${chart([{col:'--s1',pts:b.map(x=>({d:x.d,v:x.c}))}],[{lab:'K',v:K,col:'--k'},{lab:'KI',v:hasKI?KI:0,col:'--ki'},{lab:'KO',v:KO,col:'--ko'}],false)}</section>
+  <section class="box wide"><h2>五、到期情境試算</h2><div class="scroll"><table>
+    <tr><th>情境</th><th class="v">到期價 / 期初價</th><th class="v">到期價（USD）</th><th>是否觸 KI</th><th>交割方式</th><th class="v">票息收入</th><th class="v">股票損益</th><th class="v">總損益</th><th class="v">投資報酬率</th></tr>${rows}</table></div>
+    <p class="note">註 1：情境表以「到期價」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立。KI 設 0% 視為不設 KI，情境一律現金交割，與原 Excel 相同。</p>
+    <p class="note">註 2：未計入 KO 後票息僅計至出場日、匯率、稅負與通路費用，僅供條件比較，非投資建議或報價。</p></section>
+  </div>`;
+}
+
+/* ---------- 三檔連結 ---------- */
+function renderThree(){
+  const p=S.three,cols=['--s1','--s2','--s3'];
+  const syms=p.syms.map(s=>s&&MAP[s]?s:'');if(!syms[0])syms[0]=D.items[0].sym;p.syms=syms;
+  const T=syms.map((s,i)=>{if(!s)return null;const b=series(s);if(!b)return null;
+    const n=b.length,c=b[n-1].c,init=initOf(b,p.base),K=init*p.k/100,KI=init*p.ki/100,KO=init*p.ko/100,h=b.slice(-HALF);
+    const dKI=p.ki>0?h.filter(x=>x.c<=KI).length:0;
+    return {s,i,b,n,c,prev:b[n-2].c,init,K,KI,KO,perf:c/init,dKI,hlen:h.length,hi:Math.max(...h.map(x=>x.h??x.c)),lo:Math.min(...h.map(x=>x.l??x.c))}});
+  const U=T.filter(Boolean);
+  const worst=U.reduce((a,x)=>x.perf<a.perf?x:a,U[0]),best=U.reduce((a,x)=>x.perf>a.perf?x:a,U[0]);
+  const anyKI=U.some(x=>x.dKI>0),hasKI=p.ki>0;
+  const allKO=U.every(x=>x.perf>=p.ko/100);
+  const phys=worst.perf<p.k/100&&(anyKI||(hasKI&&worst.perf<=p.ki/100));
+  const cp=coupons(p),be=p.k/100*(1-cp.total/p.amt);
+  const cell=(f)=>T.map(x=>`<td class="v">${x?f(x):'—'}</td>`).join('');
+  const rows=SC3.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,hit=hasKI&&r<=p.ki/100,ph=hit&&r<p.k/100,stock=ph?p.amt*(r/(p.k/100)-1):0,tot=cp.total+stock;
+    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc3="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 最弱表現">%</td><td>${hit?'是':'否'}</td><td>${ph?'<span class="tag bad">實物交割（接最弱股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
+  const opts=['',...D.items.map(x=>x.sym)],lab=s=>s?s+'　'+(MAP[s].note||''):'（不使用）';
+  $('three').innerHTML=`<div class="grid">
+  <section class="box wide"><h2>一、三檔連結標的（標的二、三可選「不使用」）</h2><div class="scroll"><table>
+    <tr><th></th><th class="v">標的一</th><th class="v">標的二</th><th class="v">標的三</th></tr>
+    <tr><td>標的代號</td>${[0,1,2].map(i=>`<td class="v">${sel('t_sym'+i,i?opts:opts.slice(1),syms[i],lab)}</td>`).join('')}</tr>
+    <tr><td>標的名稱</td>${cell(x=>esc(MAP[x.s].note))}</tr>
+    <tr><td>最新資料日期</td>${cell(x=>esc(x.b[x.n-1].d))}</tr>
+    <tr><td>最新收盤價</td>${cell(x=>'<b>'+fmt(x.c)+'</b>')}</tr>
+    <tr><td>前一日收盤價</td>${cell(x=>fmt(x.prev))}</tr>
+    <tr><td>單日漲跌幅</td>${cell(x=>`<span class="${cls(x.c-x.prev)}">${spc(x.c/x.prev-1)}</span>`)}</tr>
+    <tr><td>期初價 Initial Fixing</td>${cell(x=>fmt(x.init))}</tr>
+    <tr><td>K 履約價（USD）</td>${cell(x=>fmt(x.K))}</tr>
+    <tr><td>KI 觸發價（USD）</td>${cell(x=>hasKI?fmt(x.KI):'不設 KI')}</tr>
+    <tr><td>KO 觸發價（USD）</td>${cell(x=>fmt(x.KO))}</tr>
+    <tr><td>現價 / 期初</td>${cell(x=>`<b class="${x===worst&&U.length>1?'up':''}">${pc(x.perf)}</b>`)}</tr>
+    <tr><td>距 KI 緩衝</td>${cell(x=>hasKI?pc(x.c/x.KI-1):'—')}</tr>
+    <tr><td>近半年曾觸 KI</td>${cell(x=>hasKI?(x.dKI?'<span class="tag bad">已觸發</span>':'<span class="tag ok">未觸發</span>'):'—')}</tr>
+    <tr><td>近半年破 KI 天數占比</td>${cell(x=>hasKI?pc(x.dKI/x.hlen):'—')}</tr>
+    <tr><td>近半年最高 / 最低</td>${cell(x=>fmt(x.hi)+' / '+fmt(x.lo))}</tr>
+    <tr><td>近 2 日漲跌幅</td>${cell(x=>`<span class="${cls(back(x.b,2))}">${spc(back(x.b,2))}</span>`)}</tr>
+    <tr><td>近 5 日漲跌幅</td>${cell(x=>`<span class="${cls(back(x.b,5))}">${spc(back(x.b,5))}</span>`)}</tr>
+    <tr><td>近 10 日漲跌幅</td>${cell(x=>`<span class="${cls(back(x.b,10))}">${spc(back(x.b,10))}</span>`)}</tr></table></div></section>
+  <section class="box"><h2>二、共用條件</h2><table class="kv">
+    <tr><td>期初價基準</td><td class="v">${sel('t_base',OPT.base,p.base)}</td></tr>
+    <tr><td>K 履約價（% 期初）</td><td class="v">${sel('t_k',OPT.k,p.k,pctLab)}</td></tr>
+    <tr><td>KI 下檔保護（% 期初）</td><td class="v">${sel('t_ki',OPT.ki,p.ki,pctLab)}</td></tr>
+    <tr><td>KO 提前出場（% 期初）</td><td class="v">${sel('t_ko',OPT.ko,p.ko,pctLab)}</td></tr>
+    <tr><td>名目本金（USD）</td><td class="v">${num('t_amt',p.amt,10000)}</td></tr>
+    <tr><td>年化票息率（%）</td><td class="v">${num('t_rate',p.rate,0.5)}</td></tr>
+    <tr><td>商品天期（月）</td><td class="v">${num('t_months',p.months,1)}</td></tr>
+    <tr><td>配息／觀察頻率</td><td class="v">${sel('t_freq',OPT.freq,p.freq)}</td></tr>
+    <tr><td>票息總額（估）</td><td class="v">${fmt(cp.total,0)}</td></tr>
+    <tr><td>每期票息（估）</td><td class="v">${fmt(cp.each,0)}</td></tr></table></section>
+  <section class="box"><h2>三、Worst-of 綜合判定</h2><table class="kv">
+    <tr><td>最弱標的</td><td class="v"><b>${esc(worst.s)}</b></td></tr>
+    <tr><td>最弱表現（現價 / 期初）</td><td class="v">${pc(worst.perf)}</td></tr>
+    <tr><td>最強表現</td><td class="v">${pc(best.perf)}（${esc(best.s)}）</td></tr>
+    <tr><td>任一檔近半年曾觸 KI</td><td class="v">${hasKI?(anyKI?'<span class="tag bad">是</span>':'<span class="tag ok">否</span>'):'—'}</td></tr>
+    <tr><td>三檔皆達 KO</td><td class="v">${allKO?'<span class="tag ok">是</span>':'否'}</td></tr>
+    <tr><td>今日若到期之結果</td><td class="v">${phys?'<span class="tag bad">實物交割（接 '+esc(worst.s)+'）</span>':'<span class="tag ok">現金交割（收票息）</span>'}</td></tr>
+    <tr><td>接股標的（若交割）</td><td class="v">${phys?esc(worst.s):'—'}</td></tr>
+    <tr><td>接股帳面損益</td><td class="v ${phys?cls(worst.perf/(p.k/100)-1):''}">${phys?spc(worst.perf/(p.k/100)-1):'0%'}</td></tr>
+    <tr><td>潛在接股市值（USD）</td><td class="v">${phys?fmt(p.amt*worst.perf/(p.k/100),0):'—'}</td></tr>
+    <tr><td>含息損益兩平表現</td><td class="v">${pc(be)}</td></tr>
+    <tr><td>使用檔數</td><td class="v">${U.length}</td></tr>
+    <tr><td>觀察總天數（近半年）</td><td class="v">${Math.min(...U.map(x=>x.hlen))}</td></tr></table></section>
+  <section class="box wide"><h2>近 ${WIN} 個交易日表現（各自以期初價為 100%）</h2>
+    <div class="legend">${U.map(x=>`<span><i style="background:var(${cols[x.i]})"></i>${esc(x.s)}</span>`).join('')}<span><i style="background:var(--k)"></i>K</span><span><i style="background:var(--ki)"></i>KI</span><span><i style="background:var(--ko)"></i>KO</span></div>
+    ${chart(U.map(x=>({col:cols[x.i],pts:x.b.map(y=>({d:y.d,v:y.c/x.init}))})),[{lab:'K',v:p.k/100,col:'--k'},{lab:'KI',v:p.ki/100,col:'--ki'},{lab:'KO',v:p.ko/100,col:'--ko'}],true)}</section>
+  <section class="box wide"><h2>四、到期情境試算（以 Worst-of 表現 / 期初價之比例）</h2><div class="scroll"><table>
+    <tr><th>情境</th><th class="v">最弱表現</th><th>是否觸 KI</th><th>交割方式</th><th class="v">票息收入</th><th class="v">股票損益</th><th class="v">總損益</th><th class="v">報酬率</th></tr>${rows}</table></div>
+    <p class="note">註 1：Worst-of 情境以「到期日最弱標的表現」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立，請以條件書為準。KI 設 0% 視為不設 KI，與原 Excel 相同。</p>
+    <p class="note">註 2：KO 判定採「三檔皆須達標」的保守假設；部分商品為最弱者達標即出場，條件不同結果會有差異。</p>
+    <p class="note">註 3：未計入 KO 後票息僅計至出場日、匯率、稅負與通路費用。本表僅供條件比較，非投資建議或報價。</p></section>
+  </div>`;
+}
+
+function render(){$('one').hidden=S.tab!=='one';$('three').hidden=S.tab!=='three';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.tab));
+  if(!D)return;if(S.tab==='one')renderOne();else renderThree();save()}
+const NUMK=['amt','rate','months','k','ki','ko'];
+function onChange(e){const t=e.target;if(!t.id&&!t.dataset)return;
+  if(t.dataset.sc!=null){S.one.sc[+t.dataset.sc]=+t.value;}
+  else if(t.dataset.sc3!=null){S.three.sc[+t.dataset.sc3]=+t.value;}
+  else if(/^o_/.test(t.id)){const k=t.id.slice(2);S.one[k]=NUMK.includes(k)?+t.value:t.value}
+  else if(/^t_sym/.test(t.id)){S.three.syms[+t.id.slice(5)]=t.value}
+  else if(/^t_/.test(t.id)){const k=t.id.slice(2);S.three[k]=NUMK.includes(k)?+t.value:t.value}
+  else return;
+  const id=t.id,ds=t.dataset.sc??t.dataset.sc3;render();
+  const back=id?$(id):document.querySelector(`[data-sc${t.dataset.sc3!=null?'3':''}="${ds}"]`);if(back&&t.tagName==='INPUT')back.focus();
+}
+document.addEventListener('change',onChange);
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;S.tab=b.dataset.t;render()});
+render();
+fetch(RAW,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
+  d.items=d.items.filter(x=>x.bars&&x.bars.length>11);D=d;MAP=Object.fromEntries(d.items.map(x=>[x.sym,x]));
+  const ci=d.cols;if(ci.join()!=='dt,o,h,l,c,v')console.warn('欄位不同',ci);
+  $('upd').innerHTML=`<span class="live">股價更新 ${esc(d.updated)}（台北）</span> ${d.items.length} 檔標的`+(d.missing&&d.missing.length?` · 這次沒抓到：${esc(d.missing.join('、'))}`:'');
+  render();
+}).catch(()=>{$('upd').textContent='股價資料讀不到，請稍後重新整理。';$('one').innerHTML=$('three').innerHTML='<div class="empty">股價資料讀不到，請稍後重新整理。</div>'});
+})();
+</script>
+</body>
+</html>

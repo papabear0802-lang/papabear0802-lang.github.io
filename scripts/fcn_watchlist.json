@@ -1,0 +1,221 @@
+{
+  "_說明": "FCN／ELN 儀表板的標的清單（美股）。要加標的就照格式多加一行，note 是顯示在名稱欄的備註。",
+  "stocks": [
+    {
+      "sym": "AAOI",
+      "note": "光通訊 800G／1.6T"
+    },
+    {
+      "sym": "NVDA",
+      "note": "AI 加速器"
+    },
+    {
+      "sym": "AMD",
+      "note": "AI 加速器／CPU"
+    },
+    {
+      "sym": "MU",
+      "note": "HBM／記憶體"
+    },
+    {
+      "sym": "AXTI",
+      "note": "化合物半導體基板"
+    },
+    {
+      "sym": "AMZN",
+      "note": "雲端／電商"
+    },
+    {
+      "sym": "AAPL",
+      "note": "消費電子"
+    },
+    {
+      "sym": "TSM",
+      "note": "晶圓代工（ADR）"
+    },
+    {
+      "sym": "GOOGL",
+      "note": "網路搜尋／雲端"
+    },
+    {
+      "sym": "AVGO",
+      "note": "ASIC／網通晶片"
+    },
+    {
+      "sym": "META",
+      "note": "社群平台／AI"
+    },
+    {
+      "sym": "MRVL",
+      "note": "客製化晶片／光通訊 DSP"
+    },
+    {
+      "sym": "COHR",
+      "note": "光通訊元件"
+    },
+    {
+      "sym": "ALAB",
+      "note": "AI 互連晶片"
+    },
+    {
+      "sym": "AMAT",
+      "note": "半導體設備"
+    },
+    {
+      "sym": "VST",
+      "note": "電力／資料中心供電"
+    },
+    {
+      "sym": "ASML",
+      "note": "曝光機（ADR）"
+    },
+    {
+      "sym": "INTC",
+      "note": "IDM／晶圓代工"
+    },
+    {
+      "sym": "GS",
+      "note": "投資銀行"
+    },
+    {
+      "sym": "ETN",
+      "note": "電力管理設備"
+    },
+    {
+      "sym": "AAL",
+      "note": "航空"
+    },
+    {
+      "sym": "ARM",
+      "note": "IP 授權（ADR）"
+    },
+    {
+      "sym": "TSLA",
+      "note": "電動車／自駕"
+    },
+    {
+      "sym": "GLW",
+      "note": "光纖／玻璃基板"
+    },
+    {
+      "sym": "BE",
+      "note": "燃料電池"
+    },
+    {
+      "sym": "SNDK",
+      "note": "NAND 快閃記憶體"
+    },
+    {
+      "sym": "LITE",
+      "note": "光通訊模組"
+    },
+    {
+      "sym": "STX",
+      "note": "硬碟／儲存"
+    },
+    {
+      "sym": "CRDO",
+      "note": "高速連接晶片"
+    },
+    {
+      "sym": "SPCX",
+      "note": "太空／衛星通訊"
+    },
+    {
+      "sym": "QCOM",
+      "note": "行動晶片"
+    },
+    {
+      "sym": "SOXX",
+      "note": "半導體 ETF"
+    },
+    {
+      "sym": "MSFT",
+      "note": "雲端／軟體"
+    },
+    {
+      "sym": "TXN",
+      "note": "類比晶片"
+    },
+    {
+      "sym": "QQQ",
+      "note": "那斯達克100 ETF"
+    },
+    {
+      "sym": "SPY",
+      "note": "標普500 ETF"
+    },
+    {
+      "sym": "DELL",
+      "note": "AI 伺服器"
+    },
+    {
+      "sym": "IBM",
+      "note": "企業 IT／量子"
+    },
+    {
+      "sym": "ASTS",
+      "note": "衛星直連手機"
+    },
+    {
+      "sym": "ORCL",
+      "note": "雲端／資料庫"
+    },
+    {
+      "sym": "PFE",
+      "note": "製藥"
+    },
+    {
+      "sym": "PLTR",
+      "note": "AI 軟體平台"
+    },
+    {
+      "sym": "NBIS",
+      "note": "AI 雲端算力"
+    },
+    {
+      "sym": "UAL",
+      "note": "航空"
+    },
+    {
+      "sym": "CCL",
+      "note": "郵輪"
+    },
+    {
+      "sym": "SMH",
+      "note": "半導體 ETF"
+    },
+    {
+      "sym": "LLY",
+      "note": "製藥"
+    },
+    {
+      "sym": "VOO",
+      "note": "標普500 ETF"
+    },
+    {
+      "sym": "GLD",
+      "note": "黃金 ETF"
+    },
+    {
+      "sym": "COIN",
+      "note": "加密貨幣交易所"
+    },
+    {
+      "sym": "SOXL",
+      "note": "半導體 3倍槓桿 ETF"
+    },
+    {
+      "sym": "WDC",
+      "note": "硬碟／儲存"
+    },
+    {
+      "sym": "CRWV",
+      "note": "AI 雲端算力（GPU）"
+    },
+    {
+      "sym": "IREN",
+      "note": "比特幣挖礦／AI 資料中心"
+    }
+  ]
+}

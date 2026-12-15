@@ -41,12 +41,11 @@ jobs:
       - name: 取出上次的全市場資料（data 分支）
         run: |
           mkdir -p data-out
-          if git fetch --depth=1 origin data:refs/remotes/origin/data; then
+          if git fetch --depth=1 origin +data:refs/remotes/origin/data; then
             git archive refs/remotes/origin/data | tar -x -C data-out
           fi
       - run: python scripts/update_stocks.py --market ${{ steps.m.outputs.market }} --out data-out
       - name: 全市場資料存到 data 分支（只留最新一份，不累積歷史）
-        if: steps.m.outputs.market != 'watch'
         env:
           GIT_INDEX_FILE: ${{ runner.temp }}/data.index
           GIT_AUTHOR_NAME: github-actions[bot]
@@ -54,6 +53,9 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
+          if [ ! -f data-out/u-tw.json ] || [ ! -f data-out/u-us.json ]; then
+            echo "data-out 少了台股或美股摘要，這次不覆蓋 data 分支"; exit 0
+          fi
           git --work-tree=data-out add -A
           tree=$(git write-tree)
           commit=$(echo "全市場股票資料 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")

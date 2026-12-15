@@ -25,6 +25,8 @@ import requests
 ROOT = Path(__file__).resolve().parent.parent
 WATCHLIST = ROOT / "scripts" / "watchlist.json"
 WATCH_OUT = ROOT / "app" / "stock-signals" / "data.json"
+FCN_LIST = ROOT / "scripts" / "fcn_watchlist.json"
+FCN_BARS = 300  # FCN 儀表板用的日線天數（顯示 250 天，多留一些算 52 週）
 TPE = timezone(timedelta(hours=8))
 BARS_KEPT = 120  # 給頁面畫圖用的天數
 UA = {"User-Agent": "Mozilla/5.0 (compatible; stock-signals/1.0)"}
@@ -311,7 +313,7 @@ def extract(raw, ys, multi):
     return d if len(d) >= 30 else None
 
 
-def fetch(entries, chunk=150):
+def fetch(entries, chunk=150, period="1y"):
     import yfinance as yf
     frames, todo = {}, list(entries)
     for attempt in range(2):
@@ -322,7 +324,7 @@ def fetch(entries, chunk=150):
             raw = None
             for tries in range(3):
                 try:
-                    raw = yf.download(syms, period="1y", interval="1d", auto_adjust=False,
+                    raw = yf.download(syms, period=period, interval="1d", auto_adjust=False,
                                       group_by="ticker", progress=False, threads=True)
                     break
                 except Exception as ex:
@@ -449,6 +451,34 @@ def main():
     dump(WATCH_OUT, {"updated": now, "source": "Yahoo Finance 日線資料（經 yfinance 取得）",
                      "missing": wmiss, "items": witems})
     print(f"自選清單 {len(witems)} 檔，沒抓到：{wmiss}")
+    build_fcn(out, now)
+
+
+def build_fcn(out, now):
+    """FCN／ELN 儀表板用：清單裡每檔最近 300 個交易日的日線。"""
+    lst = json.loads(FCN_LIST.read_text(encoding="utf-8"))["stocks"]
+    entries = [{"sym": e["sym"], "mkt": "us", "note": e.get("note", "")} for e in lst]
+    frames = fetch(entries, chunk=60, period="2y")
+    old = {i["sym"]: i for i in (load_json(out / "fcn.json") or {}).get("items", [])}
+    items, miss = [], []
+    for e in entries:
+        df = frames.get(key_of(e))
+        if df is None:
+            if e["sym"] in old:
+                items.append({**old[e["sym"]], "note": e["note"]})
+            miss.append(e["sym"])
+            continue
+        df = df.tail(FCN_BARS)
+        c = float(df["c"].iloc[-1])
+        dp = 2 if c >= 10 else 3 if c >= 1 else 4
+        bars = [[i.strftime("%Y-%m-%d"), r(row.o, dp), r(row.h, dp), r(row.l, dp), r(row.c, dp),
+                 None if pd.isna(row.v) else int(row.v)] for i, row in df.iterrows()]
+        items.append({"sym": e["sym"], "note": e["note"], "bars": bars})
+    if not items:
+        print("FCN 清單沒有任何資料。", file=sys.stderr)
+        return
+    dump(out / "fcn.json", {"updated": now, "cols": ["dt", "o", "h", "l", "c", "v"], "missing": miss, "items": items})
+    print(f"FCN 清單 {len(items)} 檔，沒抓到：{miss}")
 
 
 if __name__ == "__main__":
