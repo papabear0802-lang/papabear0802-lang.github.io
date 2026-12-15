@@ -145,8 +145,8 @@ function renderOne(){
   const dKI=hasKI?b.filter(x=>x.c<=KI).length:0,dKO=b.filter(x=>x.c>=KO).length,dK=b.filter(x=>x.c<K).length;
   const zone=c>=KO?'KO 以上':c>=K?'K 以上':(!hasKI||c>KI)?(hasKI?'K 與 KI 之間':'K 以下'):'KI 以下';
   const cp=coupons(p),shares=p.amt/K,be=K*(1-cp.total/p.amt);
-  const rows=SC1.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,px=init*r,hit=hasKI&&r<=p.ki/100,phys=hit&&px<K,stock=phys?p.amt*(px/K-1):0,tot=cp.total+stock;
-    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 到期價比例">%</td><td class="v">${fmt(px)}</td><td>${hit?'是':'否'}</td><td>${phys?'<span class="tag bad">實物交割（接股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
+  const rows=SC1.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,px=init*r,hit=hasKI&&r<=p.ki/100,phys=(!hasKI||hit)&&px<K,stock=phys?p.amt*(px/K-1):0,tot=cp.total+stock;
+    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 到期價比例">%</td><td class="v">${fmt(px)}</td><td>${hasKI?(hit?'是':'否'):'不設 KI'}</td><td>${phys?'<span class="tag bad">實物交割（接股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
   $('one').innerHTML=`<div class="grid">
   <section class="box"><h2>一、標的與最新行情</h2><table class="kv">
     <tr><td>標的代號</td><td class="v">${sel('o_sym',D.items.map(x=>x.sym),p.sym,s=>s+'　'+(MAP[s].note||''))}</td></tr>
@@ -198,7 +198,7 @@ function renderOne(){
     ${chart([{col:'--s1',pts:b.map(x=>({d:x.d,v:x.c}))}],[{lab:'K',v:K,col:'--k'},{lab:'KI',v:hasKI?KI:0,col:'--ki'},{lab:'KO',v:KO,col:'--ko'}],false)}</section>
   <section class="box wide"><h2>五、到期情境試算</h2><div class="scroll"><table>
     <tr><th>情境</th><th class="v">到期價 / 期初價</th><th class="v">到期價（USD）</th><th>是否觸 KI</th><th>交割方式</th><th class="v">票息收入</th><th class="v">股票損益</th><th class="v">總損益</th><th class="v">投資報酬率</th></tr>${rows}</table></div>
-    <p class="note">註 1：情境表以「到期價」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立。KI 設 0% 視為不設 KI，情境一律現金交割，與原 Excel 相同。</p>
+    <p class="note">註 1：情境表以「到期價」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立。KI 設 0% 代表沒有 KI 保護：到期價低於 K 就實物交割（接股），不低於 K 才現金交割。</p>
     <p class="note">註 2：未計入 KO 後票息僅計至出場日、匯率、稅負與通路費用，僅供條件比較，非投資建議或報價。</p></section>
   </div>`;
 }
@@ -215,11 +215,11 @@ function renderThree(){
   const worst=U.reduce((a,x)=>x.perf<a.perf?x:a,U[0]),best=U.reduce((a,x)=>x.perf>=a.perf&&x!==worst||a===worst?x:a,U[0]);
   const anyKI=U.some(x=>x.dKI>0),hasKI=p.ki>0;
   const allKO=U.every(x=>x.perf>=p.ko/100);
-  const phys=worst.perf<p.k/100&&(anyKI||(hasKI&&worst.perf<=p.ki/100));
+  const phys=worst.perf<p.k/100&&(!hasKI||anyKI||worst.perf<=p.ki/100);
   const cp=coupons(p),be=p.k/100*(1-cp.total/p.amt);
   const cell=(f)=>T.map(x=>`<td class="v">${x?f(x):'—'}</td>`).join('');
-  const rows=SC3.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,hit=hasKI&&r<=p.ki/100,ph=hit&&r<p.k/100,stock=ph?p.amt*(r/(p.k/100)-1):0,tot=cp.total+stock;
-    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc3="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 最弱表現">%</td><td>${hit?'是':'否'}</td><td>${ph?'<span class="tag bad">實物交割（接最弱股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
+  const rows=SC3.map(([lab],i)=>{const r=(+p.sc[i]||0)/100,hit=hasKI&&r<=p.ki/100,ph=(!hasKI||hit)&&r<p.k/100,stock=ph?p.amt*(r/(p.k/100)-1):0,tot=cp.total+stock;
+    return `<tr><td>${esc(lab)}</td><td class="v"><input class="blue" data-sc3="${i}" type="number" step="5" value="${esc(p.sc[i])}" aria-label="${esc(lab)} 最弱表現">%</td><td>${hasKI?(hit?'是':'否'):'不設 KI'}</td><td>${ph?'<span class="tag bad">實物交割（接最弱股）</span>':'<span class="tag ok">現金交割</span>'}</td><td class="v">${fmt(cp.total,0)}</td><td class="v ${cls(stock)}">${fmt(stock,0)}</td><td class="v ${cls(tot)}">${fmt(tot,0)}</td><td class="v ${cls(tot)}">${pc(tot/p.amt)}</td></tr>`}).join('');
   const opts=['',...D.items.map(x=>x.sym)],lab=s=>s?s+'　'+(MAP[s].note||''):'（不使用）';
   $('three').innerHTML=`<div class="grid">
   <section class="box wide"><h2>一、三檔連結標的（標的二、三可選「不使用」）</h2><div class="scroll"><table>
@@ -271,7 +271,7 @@ function renderThree(){
     ${chart(U.map(x=>({col:cols[x.i],pts:x.b.map(y=>({d:y.d,v:y.c/x.init}))})),[{lab:'K',v:p.k/100,col:'--k'},{lab:'KI',v:p.ki/100,col:'--ki'},{lab:'KO',v:p.ko/100,col:'--ko'}],true)}</section>
   <section class="box wide"><h2>四、到期情境試算（以 Worst-of 表現 / 期初價之比例）</h2><div class="scroll"><table>
     <tr><th>情境</th><th class="v">最弱表現</th><th>是否觸 KI</th><th>交割方式</th><th class="v">票息收入</th><th class="v">股票損益</th><th class="v">總損益</th><th class="v">報酬率</th></tr>${rows}</table></div>
-    <p class="note">註 1：Worst-of 情境以「到期日最弱標的表現」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立，請以條件書為準。KI 設 0% 視為不設 KI，與原 Excel 相同。</p>
+    <p class="note">註 1：Worst-of 情境以「到期日最弱標的表現」單點判斷是否觸 KI，屬簡化模型；實際商品多為期間任一觀察日觸及即成立，請以條件書為準。KI 設 0% 代表沒有 KI 保護：到期時最弱標的低於 K 就接最弱股。</p>
     <p class="note">註 2：KO 判定採「三檔皆須達標」的保守假設；部分商品為最弱者達標即出場，條件不同結果會有差異。</p>
     <p class="note">註 3：未計入 KO 後票息僅計至出場日、匯率、稅負與通路費用。本表僅供條件比較，非投資建議或報價。</p></section>
   </div>`;
