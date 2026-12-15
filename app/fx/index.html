@@ -380,15 +380,15 @@ function head(){
   $('src').textContent='資料來源：即時報價為即匯站（tw.rter.info）公開匯率；線型與歷史資料為 '+(D.src||'');
 }
 function loadLive(){
-  return fetch(LIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
-    if(!j||!D)throw 0;const r={};let t=0;
+  return fetch(LIVE_URL,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{
+    if(!j||!D)throw new Error('無資料');const r={};let t=0;
     for(const c of D.ccy){if(c==='USD')continue;const q=j['USD'+c];if(!q)continue;
       const v=+q.Exrate,ts=Date.parse(String(q.UTC||'').replace(' ','T')+'Z'),ref=D.last[c];
       // 比線型資料的最後一筆新，而且差距不到 5% 才用，避免來源出錯或資料太舊
       if(isFinite(v)&&v>0&&isFinite(ts)&&(!ref||(Math.abs(v/ref.p-1)<0.05&&ts/1000>=(ref.t||0)))){r[c]=v;t=Math.max(t,ts)}}
-    if(!Object.keys(r).length)throw 0;
+    if(!Object.keys(r).length)throw new Error('沒有比線型新的報價');
     LIVE={r,t};liveErr=false;head();renderAll();
-  }).catch(()=>{liveErr=true;head()});
+  }).catch(e=>{liveErr=true;head();if(/[?&]debug/.test(location.search))$('upd').insertAdjacentText('beforeend',' ［除錯：'+(e&&e.message||e)+'］')});
 }
 function load(){
   return fetch(RAW,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
