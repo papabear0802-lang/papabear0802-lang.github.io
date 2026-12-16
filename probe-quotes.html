@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>probe</title><pre id="o">running…</pre>
+<script>
+const TK=['SP:SPX','NASDAQ:IXIC','TVC:IXIC','DJ:DJI','TVC:DJI','NASDAQ:SOX','TVC:SOX','CBOE:VIX','TVC:VIX','TWSE:TAIEX','TPEX:IX0043','TVC:NI225','TSE:TOPIX','TVC:TOPIX','SSE:000001','SZSE:399001','SSE:000300','TVC:HSI','HSI:HSI','TVC:US02Y','TVC:US10Y','TVC:US30Y','TVC:JP10Y','TVC:CN10Y','TVC:TW10Y','TVC:DE10Y','TVC:DXY','TVC:GOLD','TVC:USOIL','TVC:SHCOMP'];
+const T=[
+['tv_global',()=>fetch('https://scanner.tradingview.com/global/scan',{method:'POST',body:JSON.stringify({symbols:{tickers:TK},columns:['name','description','close','change','change_abs','time','update_mode']})})],
+['tv_cfd',()=>fetch('https://scanner.tradingview.com/cfd/scan',{method:'POST',body:JSON.stringify({symbols:{tickers:TK},columns:['name','description','close','change','change_abs','time']})})],
+['cnyes_head',()=>fetch('https://api.cnyes.com/media/api/v1/newslist/category/headline?limit=3')],
+['cnyes_wd',()=>fetch('https://api.cnyes.com/media/api/v1/newslist/category/wd_stock?limit=3')],
+['tv_news',()=>fetch('https://news-headlines.tradingview.com/v2/headlines?client=web&lang=zh-Hant&streaming=false')],
+['yahoo_tw_rss',()=>fetch('https://tw.stock.yahoo.com/rss?category=news')],
+['cnbc_rss',()=>fetch('https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114')],
+['gnews',()=>fetch('https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-TW&gl=TW&ceid=TW:zh-Hant')],
+];
+const o=document.getElementById('o');const out=[];
+(async()=>{for(const [k,f] of T){const t=Date.now();try{const r=await f();const x=await r.text();out.push(k+' '+r.status+' '+(Date.now()-t)+'ms len='+x.length+' :: '+x.slice(0,k.startsWith('tv_g')||k.startsWith('tv_c')?4000:600))}catch(e){out.push(k+' FAIL '+e)}}o.textContent=out.join('\n\n')})();
+</script>
