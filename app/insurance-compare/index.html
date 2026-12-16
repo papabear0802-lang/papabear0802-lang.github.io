@@ -169,7 +169,7 @@ function chart(A,B){
   var xmax=Math.min(st.r,Math.max(sa.length,sb.length));
   var pts=sa.concat(sb).filter(function(d){return d[0]<=xmax&&d[1]!=null});
   var ymin=Math.min(0,Math.min.apply(null,pts.map(function(d){return d[1]}))),ymax=Math.max.apply(null,pts.map(function(d){return d[1]}));
-  if(st.m==='irr'){ymin=Math.max(ymin,-0.5)}
+  if(st.m==='irr'){ymin=Math.max(ymin,-0.1)}
   if(ymax<=ymin)ymax=ymin+1;
   var X=function(v){return ml+(v-1)/(Math.max(xmax-1,1))*(W-ml-mr)},Y=function(v){return mt+(1-(Math.max(v,ymin)-ymin)/(ymax-ymin))*(H-mt-mb)};
   var g='',nt=5,css=getComputedStyle(document.body);
