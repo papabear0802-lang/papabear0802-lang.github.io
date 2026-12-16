@@ -41,11 +41,8 @@ CNYES = [
     ("tw_stock", "tw"),
     ("cn_stock", "asia"),
     ("hk_stock", "asia"),
-    ("jp_stock", "asia"),
     ("forex", "bond"),
-    ("bond", "bond"),
     ("future", "cmd"),
-    ("commodity", "cmd"),
 ]
 
 
@@ -118,9 +115,15 @@ def from_rss(src, url, cat, log):
             continue
         s_el = it.find("source")
         who = clean(s_el.text) if s_el is not None and s_el.text else src
+        full = who
+        who = re.split(r"\s[-|｜]\s", who)[0].strip()[:20] or src  # 來源名稱太長就只留前段
+        if who.replace(" ", "") == "Yahoo股市":
+            who = "Yahoo 股市"
         # Google 新聞標題後面會接「 - 來源」
-        if who and t.endswith(" - " + who):
-            t = t[: -len(who) - 3].strip()
+        for w in (full, who):
+            if w and t.endswith(" - " + w):
+                t = t[: -len(w) - 3].strip()
+                break
         desc = "" if src == "Google 新聞" else clean(it.findtext("description"), 120)
         out.append({"t": t, "u": link, "src": who, "ts": ts, "s": desc, "c": cat})
     log.append(f"{src} {cat}: {len(out)}")

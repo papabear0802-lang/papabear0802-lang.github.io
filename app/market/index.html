@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全球市場行情與財經重點</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6eef0);--mute:light-dark(#5b6670,#93a3a8);
+--teal:light-dark(#0b5d63,#5cc3c9);--tealbg:light-dark(#eef6f6,#13282b);--rule:light-dark(#e3e8ea,#24343a);
+--card:light-dark(#f7fafa,#111d20);--up:light-dark(#c62828,#ff7a7a);--dn:light-dark(#11803a,#5fd38a);
+--link:light-dark(#c0263a,#ff7a8a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif}
+.band{padding:clamp(18px,3vw,40px) max(3vw,12px);max-width:1280px;margin:0 auto}
+a{color:var(--teal)}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+h1{font:700 clamp(24px,3.6vw,34px)/1.15 "Noto Serif TC",serif;margin:0 0 6px}
+h2{font-size:20px;margin:0}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.back{font-size:14px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;color:var(--link);background:light-dark(#fdecee,#3a1a1f);border-radius:999px;padding:3px 12px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.live.off{color:var(--mute);background:var(--card)}
+section{margin-top:28px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+button{font:inherit;cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--mute)}
+/* 重點磚 */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:18px}
+.tile{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
+.tile .n{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .p{font:700 20px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.tile .c{font-size:14px;font-variant-numeric:tabular-nums}
+/* 行情表 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,560px),1fr));gap:18px}
+.box{border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.box h3{margin:0;font-size:16px;padding:10px 12px;background:var(--card);border-bottom:1px solid var(--rule);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.box h3 small{font-weight:400;color:var(--mute);font-size:12px}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+th.num{text-align:right}
+td.nm a{color:inherit;text-decoration:none;font-weight:500}
+td.nm a:hover{text-decoration:underline}
+td.nm small{display:block;color:var(--mute);font-size:12px}
+td.big{font-weight:700}
+@media (max-width:640px){.hm{display:none}}
+/* 新聞 */
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button{border:1px solid var(--rule);background:var(--bg);border-radius:999px;padding:6px 14px;min-height:40px;font-size:15px}
+.tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.news{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:14px}
+.news li{padding:11px 14px;border-bottom:1px solid var(--rule);display:grid;grid-template-columns:64px 1fr;gap:4px 12px}
+.news li:last-child{border-bottom:0}
+.news time{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;padding-top:2px}
+.news a{color:var(--ink);text-decoration:none;font-weight:500}
+.news a:hover{color:var(--teal);text-decoration:underline}
+.news .meta{grid-column:2;color:var(--mute);font-size:13px}
+.news .meta .tag{display:inline-block;border:1px solid var(--rule);border-radius:999px;padding:0 8px;margin-right:6px;font-size:12px}
+.news .sum{grid-column:2;color:var(--mute);font-size:14px}
+.more{margin-top:10px;border:1px solid var(--rule);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px}
+.msg{padding:14px;color:var(--mute)}
+details{margin-top:28px;color:var(--mute);font-size:14px}
+details summary{cursor:pointer;color:var(--ink);font-weight:500}
+footer{margin-top:28px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<div class="band">
+  <a class="back" href="../../">← 回工具首頁</a>
+  <div class="top">
+    <div>
+      <h1>全球市場行情與財經重點</h1>
+      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 分鐘自動更新；財經新聞每小時整理一次。</p>
+    </div>
+    <span class="live off" id="liveTag">載入中</span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+
+  <section>
+    <div class="head"><h2>行情</h2><p class="sub" id="mktNote"></p></div>
+    <div class="grid" id="boxes"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div><h2>全球財經重點新聞</h2><p class="sub" id="newsNote">載入中…</p></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="新聞分類"></div>
+    </div>
+    <ul class="news" id="news"><li class="msg">載入中…</li></ul>
+    <button class="more" id="more" hidden>顯示更多</button>
+  </section>
+
+  <details>
+    <summary>資料來源與說明</summary>
+    <p>行情來自 TradingView，網頁直接抓取。台股加權指數、美股指數、日本 TOPIX、上證與滬深 300 交易所報價約延遲 10–20 分鐘；期貨（銅、天然氣、穀物）約延遲 10 分鐘；黃金、白銀、原油現貨與各國公債殖利率為即時或接近即時。休市時顯示最後一筆。</p>
+    <p>「漲跌」是和前一個交易日收盤比；公債殖利率的漲跌以基點（bp，0.01 個百分點）表示。「週、月、今年」是近一週、近一個月與今年以來的漲跌幅。點名稱可到 TradingView 看完整走勢圖。</p>
+    <p>新聞由 GitHub 每小時整理一次（GitHub 排程忙時可能晚十幾分鐘），來源包括鉅亨網、Google 新聞與 Yahoo 股市，只收最近 48 小時的標題與連結，點標題會開原文。</p>
+  </details>
+  <footer>本站內容僅供個人研究參考，不構成任何投資建議。</footer>
+</div>
+
+<script>
+const TVS='https://scanner.tradingview.com/global/scan';
+const NEWS='https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/news/news.json';
+const LIVE_MS=10*60*1000;
+// [代號, 名稱, 小字, 種類]  種類：y = 殖利率
+const GROUPS=[
+  ['美股',[['SP:SPX','S&P 500','標普 500'],['TVC:IXIC','那斯達克','綜合指數'],['TVC:DJI','道瓊工業',''],['TVC:SOX','費城半導體',''],['TVC:VIX','VIX 恐慌指數','']]],
+  ['台股',[['TWSE:IX0001','加權指數','上市'],['TPEX:IX0043','櫃買指數','上櫃']]],
+  ['日股',[['TVC:NI225','日經 225',''],['TSE:TOPIX','東證 TOPIX','']]],
+  ['陸港股',[['SSE:000001','上證指數',''],['SZSE:399001','深證成指',''],['SSE:000300','滬深 300',''],['HSI:HSI','恆生指數','香港']]],
+  ['歐韓股市',[['TVC:DEU40','德國 DAX',''],['TVC:UKX','英國富時 100',''],['EURONEXT:PX1','法國 CAC 40',''],['TVC:KOSPI','韓國 KOSPI','']]],
+  ['債市（殖利率 %）',[['TVC:US03MY','美債 3 個月','','y'],['TVC:US02Y','美債 2 年','','y'],['TVC:US05Y','美債 5 年','','y'],['TVC:US10Y','美債 10 年','','y'],['TVC:US30Y','美債 30 年','','y'],['SPREAD','美債 10 年減 2 年','利差，負值為倒掛','s'],['TVC:JP10Y','日本 10 年','','y'],['TVC:DE10Y','德國 10 年','','y'],['TVC:GB10Y','英國 10 年','','y'],['TVC:CN10Y','中國 10 年','','y'],['TVC:TW10Y','台灣 10 年','','y'],['TVC:DXY','美元指數','DXY']]],
+  ['貴金屬',[['TVC:GOLD','黃金','美元／盎司'],['TVC:SILVER','白銀','美元／盎司'],['TVC:PLATINUM','白金','美元／盎司'],['TVC:PALLADIUM','鈀金','美元／盎司']]],
+  ['原物料',[['TVC:USOIL','WTI 原油','美元／桶'],['TVC:UKOIL','布蘭特原油','美元／桶'],['NYMEX:NG1!','天然氣','期貨，美元／百萬英熱'],['COMEX:HG1!','銅','期貨，美元／磅'],['CBOT:ZS1!','黃豆','期貨，美分／英斗'],['CBOT:ZC1!','玉米','期貨，美分／英斗'],['CBOT:ZW1!','小麥','期貨，美分／英斗']]],
+];
+const TILES=['TWSE:IX0001','SP:SPX','TVC:IXIC','TVC:NI225','SSE:000001','HSI:HSI','TVC:US10Y','TVC:DXY','TVC:GOLD','TVC:USOIL'];
+const TILE_NAME={'TWSE:IX0001':'台股加權','SP:SPX':'S&P 500','TVC:IXIC':'那斯達克','TVC:NI225':'日經 225','SSE:000001':'上證','HSI:HSI':'恆生','TVC:US10Y':'美債 10 年','TVC:DXY':'美元指數','TVC:GOLD':'黃金','TVC:USOIL':'WTI 原油'};
+const COLS=['close','change','change_abs','Perf.W','Perf.1M','Perf.YTD','close[1]'];
+const ALL=[...new Set(GROUPS.flatMap(g=>g[1].map(r=>r[0])).filter(s=>s!=='SPREAD'))];
+const KIND={};GROUPS.forEach(g=>g[1].forEach(r=>KIND[r[0]]=r[3]||''));
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const twTime=ms=>{const d=new Date(ms+8*3600e3);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const twDay=ms=>{const d=new Date(ms+8*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
+const ok=v=>typeof v==='number'&&isFinite(v);
+const cls=v=>!ok(v)||Math.abs(v)<1e-9?'flat':v>0?'up':'dn';
+const sgn=v=>v>0?'+':v<0?'−':'';
+function fmtP(v,s){if(!ok(v))return'—';const a=Math.abs(v);const d=KIND[s]==='y'?3:a>=1000?2:a>=10?2:a>=1?3:4;return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function fmtPct(v){return ok(v)?sgn(v)+Math.abs(v).toFixed(2)+'%':'—'}
+function fmtChg(v,s){if(!ok(v))return'—';if(KIND[s]==='y'||KIND[s]==='s')return sgn(v)+Math.abs(v*100).toFixed(1)+' bp';return sgn(v)+fmtP(Math.abs(v),s)}
+function tvUrl(s){return 'https://tw.tradingview.com/symbols/'+s.replace(':','-')+'/'}
+
+let Q={},qAt=0,qErr='',busy=false;
+async function loadQuotes(){
+  if(busy)return;busy=true;
+  try{
+    const r=await fetch(TVS,{method:'POST',body:JSON.stringify({symbols:{tickers:ALL},columns:COLS})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();const q={};
+    for(const x of j.data||[]){const o={};COLS.forEach((c,i)=>o[c]=x.d[i]);q[x.s]=o}
+    if(!Object.keys(q).length)throw new Error('沒有資料');
+    const a=q['TVC:US10Y'],b=q['TVC:US02Y'];
+    if(a&&b&&ok(a.close)&&ok(b.close)){const p1=ok(a['close[1]'])&&ok(b['close[1]'])?a['close[1]']-b['close[1]']:null;const c=a.close-b.close;q.SPREAD={close:c,change_abs:p1==null?null:c-p1}}
+    Q=q;qAt=Date.now();qErr='';
+  }catch(e){qErr=String(e&&e.message||e)}
+  finally{busy=false;renderQuotes()}
+}
+function renderQuotes(){
+  const has=Object.keys(Q).length>0;
+  const tag=$('liveTag');
+  if(has&&!qErr){tag.className='live';tag.textContent='行情 '+twTime(qAt)+' 更新'}
+  else if(has){tag.className='live off';tag.textContent='行情暫時抓不到，顯示 '+twTime(qAt)+' 的資料'}
+  else if(qErr){tag.className='live off';tag.textContent='行情暫時抓不到'}
+  $('mktNote').textContent=qErr&&!has?'行情暫時抓不到，稍後會自動再試'+(location.search.includes('debug')?'（'+qErr+'）':''):'紅漲綠跌；部分交易所報價延遲 10–20 分鐘，詳見頁尾說明';
+  $('tiles').innerHTML=TILES.map(s=>{const x=Q[s]||{};const ch=KIND[s]==='y'?x.change_abs:x.change;
+    return `<a class="tile" href="${tvUrl(s)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><div class="n">${esc(TILE_NAME[s])}</div><div class="p">${fmtP(x.close,s)}</div><div class="c ${cls(ch)}">${KIND[s]==='y'?fmtChg(x.change_abs,s):fmtPct(x.change)}</div></a>`}).join('');
+  $('boxes').innerHTML=GROUPS.map(([g,rows])=>{
+    const isY=rows.some(r=>r[3]==='y');
+    const body=rows.map(([s,n,sm,k])=>{const x=Q[s]||{};const y=k==='y'||k==='s';
+      const ch=y?x.change_abs:x.change;
+      const name=s==='SPREAD'?`${esc(n)}<small>${esc(sm)}</small>`:`<a href="${tvUrl(s)}" target="_blank" rel="noopener">${esc(n)}</a>${sm?`<small>${esc(sm)}</small>`:''}`;
+      return `<tr><td class="nm">${name}</td><td class="num big">${s==='SPREAD'?(ok(x.close)?(x.close*100).toFixed(1)+' bp':'—'):fmtP(x.close,s)}</td>`+
+        `<td class="num ${cls(ch)}">${fmtChg(x.change_abs,s)}</td>`+
+        `<td class="num ${cls(ch)}">${y?'':fmtPct(x.change)}</td>`+
+        `<td class="num hm ${cls(x['Perf.W'])}">${fmtPct(x['Perf.W'])}</td><td class="num hm ${cls(x['Perf.1M'])}">${fmtPct(x['Perf.1M'])}</td><td class="num hm ${cls(x['Perf.YTD'])}">${fmtPct(x['Perf.YTD'])}</td></tr>`}).join('');
+    return `<div class="box"><h3>${esc(g)}${isY?'<small>漲跌以 bp 表示；週、月、今年為殖利率本身的變動幅度</small>':''}</h3><div class="tbl"><table><thead><tr><th>名稱</th><th class="num">最新</th><th class="num">漲跌</th><th class="num">${isY?'':'漲跌%'}</th><th class="num hm">週</th><th class="num hm">月</th><th class="num hm">今年</th></tr></thead><tbody>${body}</tbody></table></div></div>`}).join('');
+}
+
+// 新聞
+let N=null,nErr='',cat='all',shown=40;
+async function loadNews(){
+  try{
+    const r=await fetch(NEWS+'?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();if(!d||!Array.isArray(d.items))throw new Error('格式不對');
+    N=d;nErr='';
+  }catch(e){nErr=String(e&&e.message||e)}
+  renderNews();
+}
+function renderTabs(){
+  const cats=Object.assign({all:'全部'},N&&N.cats||{});
+  $('tabs').innerHTML=Object.entries(cats).map(([k,v])=>`<button role="tab" aria-selected="${k===cat}" class="${k===cat?'on':''}" data-k="${esc(k)}">${esc(v)}</button>`).join('');
+}
+function whenText(ts){const ms=ts*1000;const today=twDay(Date.now());const d=twDay(ms);
+  if(d===today)return twTime(ms);const dt=new Date(ms+8*3600e3);return (d===twDay(Date.now()-864e5)?'昨天 ':(dt.getUTCMonth()+1)+'/'+dt.getUTCDate()+' ')+twTime(ms)}
+function safeHref(u){return /^https?:\/\//i.test(u||'')?u:'#'}
+function renderNews(){
+  renderTabs();
+  if(!N){$('newsNote').textContent=nErr?'新聞暫時抓不到，稍後會自動再試':'載入中…';$('news').innerHTML=`<li class="msg">${nErr?'新聞暫時抓不到':'載入中…'}</li>`;$('more').hidden=true;return}
+  const age=Date.now()/1000-N.updated;
+  $('newsNote').textContent='整理於 '+whenText(N.updated)+'，每小時更新'+(age>3*3600?'（這份已超過 3 小時，GitHub 排程可能延遲）':'');
+  const cats=N.cats||{};
+  const list=N.items.filter(x=>cat==='all'||x.c===cat);
+  $('news').innerHTML=list.slice(0,shown).map(x=>`<li><time>${esc(whenText(x.ts))}</time><a href="${esc(safeHref(x.u))}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a>`+
+    (x.s?`<div class="sum">${esc(x.s)}</div>`:'')+`<div class="meta">${cat==='all'&&cats[x.c]?`<span class="tag">${esc(cats[x.c])}</span>`:''}${esc(x.src)}</div></li>`).join('')||'<li class="msg">這個分類目前沒有新聞</li>';
+  $('more').hidden=list.length<=shown;
+}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;cat=b.dataset.k;shown=40;renderNews()});
+$('more').addEventListener('click',()=>{shown+=40;renderNews()});
+
+renderQuotes();loadQuotes();loadNews();
+setInterval(()=>{if(!document.hidden)loadQuotes()},LIVE_MS);
+setInterval(()=>{if(!document.hidden)loadNews()},LIVE_MS);
+setInterval(()=>{if(!document.hidden&&N)renderNews()},60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews()}});
+</script>
+</body>
+</html>
