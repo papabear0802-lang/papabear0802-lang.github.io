@@ -109,7 +109,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <div>
       <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
       <h1>全球市場行情與財經重點</h1>
-      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；財經新聞每小時整理一次。</p>
+      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；財經新聞每 30 分鐘整理一次。</p>
     </div>
     <span class="live off" id="liveTag">載入中</span>
   </div>
@@ -134,7 +134,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <summary>資料來源與說明</summary>
     <p>行情來自 TradingView，網頁直接抓取。台股加權指數、美股指數、日本 TOPIX、上證與滬深 300 交易所報價約延遲 10–20 分鐘；期貨（銅、天然氣、穀物）約延遲 10 分鐘；黃金、白銀、原油現貨與各國公債殖利率為即時或接近即時。休市時顯示最後一筆。</p>
     <p>「漲跌」是和前一個交易日收盤比；公債殖利率的漲跌以基點（bp，0.01 個百分點）表示。「週、月、今年」是近一週、近一個月與今年以來的漲跌幅。點名稱可到 TradingView 看完整走勢圖。</p>
-    <p>新聞由 GitHub 每小時整理一次（GitHub 排程忙時可能晚十幾分鐘），來源包括鉅亨網、Google 新聞與 Yahoo 股市，只收最近 48 小時的標題與連結，點標題會開原文。</p>
+    <p>新聞由 GitHub 每 30 分鐘整理一次，來源包括鉅亨網、Google 新聞與 Yahoo 股市，只收最近 48 小時的標題與連結，點標題會開原文。</p>
   </details>
   <footer>本站內容僅供個人研究參考，不構成任何投資建議。</footer>
 </div>
@@ -233,7 +233,7 @@ function renderNews(){
   renderTabs();
   if(!N){$('newsNote').textContent=nErr?'新聞暫時抓不到，稍後會自動再試':'載入中…';$('news').innerHTML=`<li class="msg">${nErr?'新聞暫時抓不到':'載入中…'}</li>`;$('more').hidden=true;return}
   const age=Date.now()/1000-N.updated;
-  $('newsNote').textContent='整理於 '+whenText(N.updated)+'，每小時更新'+(age>3*3600?'（這份已超過 3 小時，GitHub 排程可能延遲）':'');
+  $('newsNote').textContent='整理於 '+whenText(N.updated)+'，每 30 分鐘更新'+(age>90*60?'（這份已超過 1.5 小時，更新可能延遲）':'');
   const cats=N.cats||{};
   const list=N.items.filter(x=>cat==='all'||x.c===cat);
   $('news').innerHTML=list.slice(0,shown).map(x=>`<li><time>${esc(whenText(x.ts))}</time><a href="${esc(safeHref(x.u))}" target="_blank" rel="noopener noreferrer">${esc(x.t)}</a>`+

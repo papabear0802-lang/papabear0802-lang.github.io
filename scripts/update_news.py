@@ -1,4 +1,4 @@
-"""每小時整理全球財經重點新聞。
+"""每 30 分鐘整理全球財經重點新聞。
 
 GitHub Actions 依 .github/workflows/update-news.yml 執行。
 從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，

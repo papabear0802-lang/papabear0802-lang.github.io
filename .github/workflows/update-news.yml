@@ -1,13 +1,22 @@
 name: 更新財經新聞
 
-# 每小時整理一次全球財經重點新聞（GitHub 排程忙時可能晚幾分鐘到十幾分鐘才開始）。
+# 每 30 分鐘整理一次全球財經重點新聞。
+# GitHub 的排程（schedule）常常晚好幾個小時或整個沒跑，所以改成「接力」：
+# 手動或接力啟動的那一次會連續跑約 5 小時 20 分，每 30 分鐘整理一次，
+# 結束前再自己啟動下一棒。排程只當備援，接力斷掉時也能補上。
+# 要停止接力：在 Actions 頁取消正在跑的這個工作即可（取消時不會交棒）。
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
+    inputs:
+      relay:
+        description: "連續每 30 分鐘更新並接力（true）或只更新一次（false）"
+        default: "true"
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: update-news
@@ -16,14 +25,15 @@ concurrency:
 jobs:
   news:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 350
+    env:
+      RELAY: ${{ github.event_name == 'workflow_dispatch' && inputs.relay != 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python scripts/update_news.py --out news-out
-      - name: 存到 news 分支（只留最新一份）
+      - name: 整理新聞（接力時每 30 分鐘一次）
         env:
           GIT_INDEX_FILE: ${{ runner.temp }}/news.index
           GIT_AUTHOR_NAME: github-actions[bot]
@@ -31,11 +41,30 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         run: |
-          git fetch -q --depth=1 origin +news:refs/remotes/origin/news || true
-          git --work-tree=news-out add -A
-          tree=$(git write-tree)
-          if [ "$(git rev-parse -q --verify 'refs/remotes/origin/news^{tree}')" = "$tree" ]; then
-            echo "新聞沒有變動，不用更新"; exit 0
-          fi
-          commit=$(echo "財經新聞 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
-          git push -q -f origin "$commit:refs/heads/news"
+          once() {
+            rm -rf news-out
+            if ! python scripts/update_news.py --out news-out; then echo "這次整理失敗，下次再試"; return 0; fi
+            git fetch -q --depth=1 origin +news:refs/remotes/origin/news || true
+            git --work-tree=news-out add -A
+            tree=$(git write-tree)
+            if [ "$(git rev-parse -q --verify 'refs/remotes/origin/news^{tree}')" = "$tree" ]; then
+              echo "新聞沒有變動，不用更新"; return 0
+            fi
+            commit=$(echo "財經新聞 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
+            git push -q -f origin "$commit:refs/heads/news" || echo "推送失敗，下次再試"
+          }
+          start=$(date +%s)
+          while true; do
+            t0=$(date +%s)
+            once
+            [ "$RELAY" = "true" ] || break
+            # 跑滿約 5 小時 20 分就交棒，避開 6 小時上限
+            [ $(( $(date +%s) - start )) -lt 19200 ] || break
+            left=$(( 1800 - ($(date +%s) - t0) ))
+            if [ $left -gt 0 ]; then sleep $left; fi
+          done
+      - name: 交棒給下一次
+        if: (success() || failure()) && env.RELAY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update-news.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f relay=true
