@@ -72,17 +72,47 @@ td.num small{display:block;font-size:12px;opacity:.85}
 details{margin-top:28px;color:var(--mute);font-size:14px}
 details summary{cursor:pointer;color:var(--ink);font-weight:500}
 footer{margin-top:28px;color:var(--mute);font-size:13px}
+/* 耶誕主題 */
+:root{--pine:light-dark(#0f4d34,#1d6b4a);--pine2:light-dark(#0a3a27,#123d2b);--gold:light-dark(#b8860b,#f2c14e);--cream:#fff8e7;--berry:light-dark(#b3122e,#ff5d73);
+--teal:light-dark(#0f5e3f,#6fd3a0);--tealbg:light-dark(#eef7f1,#13281f)}
+body{background:radial-gradient(circle at 10% 0,light-dark(#f3f8f5,#0f1a17),transparent 60%),var(--bg)}
+.hero{position:relative;margin-top:10px;border-radius:18px;padding:30px clamp(16px,3vw,28px) 22px;color:var(--cream);
+background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40%),linear-gradient(135deg,var(--pine),var(--pine2));overflow:hidden;box-shadow:0 6px 20px rgba(10,58,39,.25)}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 14px repeat-x;opacity:.9}
+.hero h1{color:var(--cream)}
+.hero .sub{color:#e3efe8}
+.hero .greet{display:inline-block;margin:0 0 8px;font:700 15px/1.3 "Noto Serif TC",serif;color:#f2c14e;letter-spacing:.04em}
+.hero .live{background:rgba(255,255,255,.92);color:#b3122e}
+.hero .live.off{background:rgba(255,255,255,.2);color:#e3efe8}
+.lights{position:absolute;top:0;left:0;right:0;height:26px;display:flex;justify-content:space-around;pointer-events:none}
+.lights::before{content:"";position:absolute;top:6px;left:0;right:0;height:10px;border-bottom:2px solid rgba(255,255,255,.35);border-radius:0 0 50% 50%}
+.lights i{position:relative;top:10px;width:9px;height:13px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:#ff4d4d;box-shadow:0 0 10px 2px currentColor;color:#ff4d4d;animation:blink 1.6s infinite}
+.lights i:nth-child(4n+2){background:#f2c14e;color:#f2c14e;animation-delay:.4s}
+.lights i:nth-child(4n+3){background:#4dd88a;color:#4dd88a;animation-delay:.8s}
+.lights i:nth-child(4n){background:#6ab8ff;color:#6ab8ff;animation-delay:1.2s}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.tile{border-top:3px solid var(--gold)}
+.box h3{border-top:4px solid transparent;border-image:repeating-linear-gradient(135deg,#c62828 0 10px,#fff 10px 20px) 4}
+.tabs button.on{background:var(--pine);border-color:var(--pine)}
+.snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.snow b{position:absolute;top:-12px;color:light-dark(#b9d3e6,#fff);font-weight:400;opacity:.8;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
 </style>
 </head>
 <body>
 <div class="band">
   <a class="back" href="../../">← 回工具首頁</a>
+  <div class="hero">
+  <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="top">
     <div>
+      <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
       <h1>全球市場行情與財經重點</h1>
       <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 分鐘自動更新；財經新聞每小時整理一次。</p>
     </div>
     <span class="live off" id="liveTag">載入中</span>
+  </div>
   </div>
   <div class="tiles" id="tiles"></div>
 
@@ -217,6 +247,14 @@ setInterval(()=>{if(!document.hidden)loadQuotes()},LIVE_MS);
 setInterval(()=>{if(!document.hidden)loadNews()},LIVE_MS);
 setInterval(()=>{if(!document.hidden&&N)renderNews()},60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews()}});
+</script>
+<div class="snow" aria-hidden="true" id="snow"></div>
+<script>
+(function(){var w=document.getElementById('snow');if(!w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var f=['❄','❅','❆','•'];for(var i=0;i<36;i++){var b=document.createElement('b');b.textContent=f[i%4];
+b.style.left=(Math.random()*100)+'%';b.style.fontSize=(8+Math.random()*12)+'px';
+b.style.animationDuration=(9+Math.random()*12)+'s';b.style.animationDelay=(-Math.random()*20)+'s';
+b.style.setProperty('--dx',(Math.random()*80-40)+'px');w.appendChild(b)}})();
 </script>
 </body>
 </html>
