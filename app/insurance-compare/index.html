@@ -60,10 +60,10 @@ table.det{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeri
 .warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;font-size:13px;background:light-dark(#fdecea,#3a1418);color:light-dark(#8a1020,#ffb3bd)}
 .ok{margin:10px 0 0;font-size:13px;color:var(--mute)}
 .sides{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:18px 0}
-.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:14px;border:1px solid var(--rule);border-top:6px solid var(--a);border-radius:12px;background:var(--card)}
+.side{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:0;padding:14px;border:1px solid var(--rule);border-top:6px solid var(--a);border-radius:12px;background:var(--card)}
 .side.b{border-top-color:var(--b)}
 .side legend{font-weight:700;padding:0 6px;color:var(--a)}.side.b legend{color:var(--b)}
-.side .full2{grid-column:1/-1}
+.side .full2{grid-column:1/-1}.side>div{grid-column:span 2}.side>div.half{grid-column:span 3}.side>div.full2{grid-column:1/-1}
 .side label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
 .side input,.side select{width:100%;font:500 16px/1.3 inherit;font-family:inherit;padding:10px;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
 @media(max-width:760px){.sides{grid-template-columns:1fr}#swap{justify-self:center}}
@@ -84,18 +84,20 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <div class="sides">
   <fieldset class="side a"><legend>商品 A</legend>
     <div class="full2"><label for="selA">商品</label><select id="selA"></select></div>
+    <div><label for="payA">繳費年期</label><select id="payA"></select></div>
     <div><label for="sexA">被保險人性別</label><select id="sexA"><option value="男">男</option><option value="女">女</option></select></div>
     <div><label for="ageA">保險年齡</label><input id="ageA" type="number" min="0" max="90" inputmode="numeric"></div>
-    <div><label for="saA" id="saAL">保額</label><input id="saA" type="number" min="0" step="any" inputmode="decimal"></div>
-    <div><label for="prA" id="prAL">年繳保費</label><input id="prA" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="half"><label for="saA" id="saAL">保額</label><input id="saA" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="half"><label for="prA" id="prAL">年繳保費</label><input id="prA" type="number" min="0" step="any" inputmode="decimal"></div>
   </fieldset>
   <button id="swap" type="button" aria-label="交換 A 與 B" title="交換 A 與 B">⇄</button>
   <fieldset class="side b"><legend>商品 B</legend>
     <div class="full2"><label for="selB">商品</label><select id="selB"></select></div>
+    <div><label for="payB">繳費年期</label><select id="payB"></select></div>
     <div><label for="sexB">被保險人性別</label><select id="sexB"><option value="男">男</option><option value="女">女</option></select></div>
     <div><label for="ageB">保險年齡</label><input id="ageB" type="number" min="0" max="90" inputmode="numeric"></div>
-    <div><label for="saB" id="saBL">保額</label><input id="saB" type="number" min="0" step="any" inputmode="decimal"></div>
-    <div><label for="prB" id="prBL">年繳保費</label><input id="prB" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="half"><label for="saB" id="saBL">保額</label><input id="saB" type="number" min="0" step="any" inputmode="decimal"></div>
+    <div class="half"><label for="prB" id="prBL">年繳保費</label><input id="prB" type="number" min="0" step="any" inputmode="decimal"></div>
   </fieldset>
 </div>
 <div class="cases" id="cases"></div>
@@ -151,7 +153,10 @@ function series(p,m){return p.rows.map(function(x,i){var y;
   else y=irrAt(p,i+1);
   return [x[0],y]})}
 function breakeven(p,col){for(var i=0;i<p.rows.length;i++){var x=p.rows[i];if(x[3]&&(x[col]+(col===6?(x[8]||0):0))>=x[3])return x[0]}return null}
-function label(p){return p.name+'｜'+p.pay+'年期・'+(p.cur==='USD'?'美元':'台幣')+'（有試算：'+p.cases.map(function(c){return c.sex+c.age+'歲'}).join('、')+'）'}
+function names(){var a=[];P.forEach(function(p){if(a.indexOf(p.name)<0)a.push(p.name)});return a}
+function idxOf(name,pay){for(var i=0;i<P.length;i++)if(P[i].name===name&&(pay==null||P[i].pay===pay))return i;return -1}
+function fillPay(K){var sd=st[K],nm=P[sd.p].name,s=$('pay'+K);s.innerHTML='';
+  P.forEach(function(p){if(p.name===nm){var o=document.createElement('option');o.value=p.pay;o.textContent=p.pay+' 年期';s.appendChild(o)}});s.value=P[sd.p].pay}
 function pickCase(p,sd){var best=null,bs=1e9;p.cases.forEach(function(c){var sc=(c.sex===sd.sex?0:1000)+Math.abs(c.age-sd.age);if(sc<bs){bs=sc;best=c}});return best}
 function curName(c){return c==='USD'?'美元':'台幣'}
 function view(sd){var p=P[sd.p],c=pickCase(p,sd),base=c.rows[0][2],k=sd.prem>0&&base?sd.prem/base:1;
@@ -160,14 +165,15 @@ function view(sd){var p=P[sd.p],c=pickCase(p,sd),base=c.rows[0][2],k=sd.prem>0&&
 function resetSide(K,keepPerson){var sd=st[K],p=P[sd.p];if(!keepPerson){sd.sex=p.cases[0].sex;sd.age=p.cases[0].age}
   sd.prem=pickCase(p,sd).rows[0][2]}
 function syncSide(K){var sd=st[K],p=P[sd.p],c=pickCase(p,sd),k=sd.prem/c.rows[0][2],u='（'+curName(p.cur)+'）';
-  $('sel'+K).value=sd.p;$('sex'+K).value=sd.sex;$('age'+K).value=sd.age;
+  $('sel'+K).value=P[sd.p].name;fillPay(K);$('sex'+K).value=sd.sex;$('age'+K).value=sd.age;
   $('sa'+K+'L').textContent='保額'+u;$('pr'+K+'L').textContent='年繳保費'+u;
   if(document.activeElement!==$('sa'+K))$('sa'+K).value=Math.round(c.sa*k);
   if(document.activeElement!==$('pr'+K))$('pr'+K).value=Math.round(sd.prem)}
 function build(){
   ['A','B'].forEach(function(K){var s=$('sel'+K);s.innerHTML='';
-    P.forEach(function(p,i){var o=document.createElement('option');o.value=i;o.textContent=label(p);s.appendChild(o)});
-    s.onchange=function(){st[K].p=+s.value;resetSide(K,false);syncSide(K);render()};
+    names().forEach(function(n){var p=P[idxOf(n)],o=document.createElement('option');o.value=n;o.textContent=n+'（'+curName(p.cur)+'）';s.appendChild(o)});
+    s.onchange=function(){st[K].p=idxOf(s.value);resetSide(K,true);syncSide(K);render()};
+    $('pay'+K).onchange=function(){st[K].p=idxOf(P[st[K].p].name,+$('pay'+K).value);resetSide(K,true);syncSide(K);render()};
     $('sex'+K).onchange=function(){st[K].sex=$('sex'+K).value;syncSide(K);render()};
     $('age'+K).oninput=function(){var v=parseInt($('age'+K).value,10);if(!isNaN(v)){st[K].age=v;syncSide(K);render()}};
     $('pr'+K).oninput=function(){var v=parseFloat($('pr'+K).value);if(v>0){st[K].prem=v;syncSide(K);render()}};
