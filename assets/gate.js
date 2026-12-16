@@ -2,6 +2,7 @@
    注意：這是前端擋門，用來擋一般訪客；網站原始碼與資料在 GitHub 仍是公開的。 */
 (function(){
   var H='9dd4baf673c08c38500735b00462e027a98470f22d939da598b650bb4a884c1c', K='pb_gate', SALT='papabear-tools:';
+  var P=location.pathname.replace(/index\.html$/,'');if(P!=='/'&&P!=='')return; /* 只有首頁要密碼 */
   try{localStorage.removeItem(K)}catch(e){}
   try{if(sessionStorage.getItem(K)===H)return}catch(e){}
   var st=document.createElement('style');st.id='gate-hide';
