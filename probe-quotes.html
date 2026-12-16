@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><title>probe</title><pre id="o">running…</pre>
+<script>
+const T=[
+['mis','https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_2330.tw%7Cotc_6488.tw&json=1&delay=0'],
+['twse_open','https://openapi.twse.com.tw/v1/exchangeReport/STOCK_DAY_ALL'],
+['tpex_open','https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes'],
+['stooq','https://stooq.com/q/l/?s=aapl.us+msft.us&f=sd2t2ohlcv&h&e=json'],
+['nasdaq','https://api.nasdaq.com/api/quote/AAPL/info?assetclass=stocks'],
+['cnbc','https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=AAPL%7CMSFT&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json'],
+['y_q1','https://query1.finance.yahoo.com/v7/finance/spark?symbols=AAPL,2330.TW&range=1d&interval=5m'],
+['tv_us','https://scanner.tradingview.com/america/scan',{method:'POST',body:JSON.stringify({columns:['name','close','change','update_mode'],range:[0,3]})}],
+['tv_tw','https://scanner.tradingview.com/taiwan/scan',{method:'POST',body:JSON.stringify({columns:['name','close','change','update_mode'],range:[0,3]})}],
+];
+const o=document.getElementById('o');const out=[];
+Promise.all(T.map(([k,u,opt])=>{const t=Date.now();return fetch(u,opt||{}).then(r=>r.text().then(x=>out.push(k+' OK '+r.status+' '+(Date.now()-t)+'ms len='+x.length+' :: '+x.slice(0,160).replace(/\s+/g,' ')))).catch(e=>out.push(k+' FAIL '+e))})).then(()=>{o.textContent=out.sort().join('\n')});
+</script>
