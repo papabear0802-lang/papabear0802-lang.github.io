@@ -92,7 +92,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 .lights i:nth-child(4n){background:#6ab8ff;color:#6ab8ff;animation-delay:1.2s}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 .tile{border-top:3px solid var(--gold)}
-.box h3{border-top:4px solid transparent;border-image:repeating-linear-gradient(135deg,#c62828 0 10px,#fff 10px 20px) 4}
+.box::before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#c62828 0 10px,#fff 10px 20px)}
 .tabs button.on{background:var(--pine);border-color:var(--pine)}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 .snow b{position:absolute;top:-12px;color:light-dark(#b9d3e6,#fff);font-weight:400;opacity:.8;animation:fall linear infinite}
