@@ -71,7 +71,67 @@ function load(v){
     }else{
       sets[v]={updated:d.updated,rows:d.rows.map(a=>rowFromArr(d.cols,a)),missing:d.missing||[],fresh:d.fresh};
     }
-  }).catch(()=>{sets[v]={rows:[],err:true}}).finally(()=>{loading[v]=false;if(view===v)render()});
+      applyLive(v);
+  }).catch(()=>{sets[v]={rows:[],err:true}}).finally(()=>{loading[v]=false;if(view===v)render();if(sets[v]&&!sets[v].err)fetchLive(v)});
+}
+
+/* 即時報價：網頁直接向 TradingView 抓，每 10 分鐘更新；技術指標仍依每日收盤 */
+const TVS='https://scanner.tradingview.com/',LIVE_MS=10*60*1000,TVCOLS=['name','close','change_abs','time'];
+const USEX={left:'exchange',operation:'in_range',right:['NASDAQ','NYSE','AMEX','CBOE']};
+const live={watch:null,tw:null,us:null},liveBusy={};
+const tvName=s=>String(s).replace(/-/g,'.');
+const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
+function tvScan(m,body){return fetch(TVS+m+'/scan',{method:'POST',body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{if(!j||!Array.isArray(j.data))throw new Error('格式不符');return[m,j.data]})}
+function liveKeyOf(m,r){const ex=String(r.s).split(':')[0],n=r.d[0];
+  if(m==='taiwan')return ex==='TWSE'?'tw_'+n:ex==='TPEX'?'two_'+n:null;
+  return 'us_'+n}
+function applyLive(v){
+  const S=sets[v],L=live[v];if(!S||!S.rows||!L||!L.map)return;
+  let n=0;
+  S.rows.forEach(x=>{
+    if(!x.d0)x.d0={c:x.c,pct:x.pct,date:x.date};
+    const q=L.map.get(x.mkt==='us'?'us_'+tvName(x.sym):x.key);
+    const base=x.d0;x.c=base.c;x.pct=base.pct;x.date=base.date;x.chg=null;x.live=false;
+    if(!q)return;
+    const [,c,chg,t]=q;
+    if(!(c>0)||!isFinite(chg)||!t||!(base.c>0))return;
+    if(c/base.c>1.5||c/base.c<0.5)return;                    // 差太多多半是對錯標的，不採用
+    const qd=new Date((t+(x.mkt==='us'?-5:8)*3600)*1000).toISOString().slice(0,10);
+    if(base.date&&qd<base.date)return;                        // 比每日資料舊，不採用
+    x.c=c;x.chg=chg;x.pct=c-chg>0?chg/(c-chg)*100:base.pct;x.date=qd;x.live=true;n++;
+  });
+  L.n=n;
+}
+function fetchLive(v,force){
+  if(liveBusy[v])return;
+  const L=live[v];if(!force&&L&&Date.now()-L.at<LIVE_MS-5000)return;
+  let jobs;
+  if(v==='tw')jobs=[tvScan('taiwan',{columns:TVCOLS,range:[0,6000]})];
+  else if(v==='us')jobs=[tvScan('america',{filter:[USEX],columns:TVCOLS,range:[0,30000]})];
+  else{
+    const S=sets.watch;if(!S||!S.rows||!S.rows.length)return;
+    const tw=S.rows.filter(x=>x.mkt!=='us').map(x=>x.sym),us=S.rows.filter(x=>x.mkt==='us').map(x=>tvName(x.sym));
+    jobs=[];
+    if(tw.length)jobs.push(tvScan('taiwan',{filter:[{left:'name',operation:'in_range',right:tw}],columns:TVCOLS,range:[0,500]}));
+    if(us.length)jobs.push(tvScan('america',{filter:[USEX,{left:'name',operation:'in_range',right:us}],columns:TVCOLS,range:[0,500]}));
+  }
+  liveBusy[v]=true;if(view===v)render();
+  Promise.all(jobs).then(rs=>{
+    const map=new Map();
+    rs.forEach(([m,data])=>data.forEach(r=>{const k=r&&r.d&&liveKeyOf(m,r);if(k&&!map.has(k))map.set(k,r.d)}));
+    live[v]={at:Date.now(),map};applyLive(v);
+  }).catch(e=>{live[v]={at:Date.now(),map:null,err:String(e&&e.message||e)};const S=sets[v];if(S&&S.rows)S.rows.forEach(x=>{if(x.d0){x.c=x.d0.c;x.pct=x.d0.pct;x.date=x.d0.date;x.live=false}})})
+  .finally(()=>{liveBusy[v]=false;if(view===v)render()});
+}
+setInterval(()=>{if(!document.hidden)fetchLive(view)},60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const L=live[view];if(!L||Date.now()-L.at>2*60*1000)fetchLive(view,true)}});
+const liveNote=v=>v==='us'?'美股延遲約 15 分鐘':v==='tw'?'上市延遲約 15 分鐘、上櫃即時':'上市與美股延遲約 15 分鐘、上櫃即時';
+function liveText(v,S){
+  const L=live[v],dbg=/[?&]debug/.test(location.search);
+  if(L&&L.map)return`<span class="live">報價 ${hhmm(L.at)} 更新</span> 網頁開著時每 10 分鐘自動更新（${liveNote(v)}）· 技術指標依每日收盤，資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
+  if(liveBusy[v])return`抓取最新報價中… · 每日收盤資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
+  if(L&&L.err)return`<span class="live">更新 ${esc(S.updated)}（台北）</span> 最新報價暫時抓不到，先顯示每日收盤${dbg?'（'+esc(L.err)+'）':''} · ${fmt(S.rows.length,0)} 檔`;
+  return`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`;
 }
 
 const hasSig=(x,c)=>{const g=x.sig||[];return g.includes(c)||(c==='kdg'&&g.includes('kdgL'))||(c==='kdd'&&g.includes('kddH'))};
@@ -97,7 +157,8 @@ function render(){
   if(S.err||!S.rows.length){
     $('upd').textContent=view==='watch'?'資料載入失敗，請重新整理頁面。':'全市場資料還沒產生，第一次更新完成後就會出現。';
     $('cnt').textContent='';$('list').innerHTML=`<tr><td colspan="8" class="empty">${view==='watch'?'還沒有資料。':'目前還沒有全市場資料，請先看「自選」。'}</td></tr>`;$('pager').innerHTML='';return}
-  $('upd').innerHTML=`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`+
+  fetchLive(view);
+  $('upd').innerHTML=liveText(view,S)+
     (view==='watch'&&S.missing.length?` · 這次沒抓到：${esc(S.missing.join('、'))}`:'')+
     (view!=='watch'&&S.missing.length?` · 另有 ${fmt(S.missing.length,0)} 檔這次沒抓到資料（多半是剛上市），沿用上次資料或暫不列入`:'');
   current=filtered();
@@ -226,10 +287,10 @@ function openDetail(key){
     getDetail(key).then(()=>{if($('dlg').open)openDetail(key)}).catch(()=>{$('detail').innerHTML=`<h2>${esc(r.name)} <span class="small">${esc(r.sym)}</span></h2><div class="load">走勢資料暫時讀不到，請稍後再試。</div>`});
     return;
   }
-  const x=det,dp=dpOf(x.c);
+  const x=det,dp=dpOf(x.c),L=r.live?r:null,pc=L?L.c:x.c,pchg=L?L.chg:x.chg,ppct=L?L.pct:x.pct;
   const pos52=(x.hi52!=null&&x.lo52!=null&&x.hi52>x.lo52)?Math.round((x.c-x.lo52)/(x.hi52-x.lo52)*100):null;
-  $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':(MKT[x.mkt]||'台股')+' TWD'}</span></h2><p class="small">${esc(x.date)} 收盤 · <a href="${esc(tvUrl(x))}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
-    <div style="text-align:right"><div class="px ${cls(x.chg)}">${fmt(x.c,dp)}</div><div class="${cls(x.chg)}">${sign(x.chg)}${fmt(x.chg,dp)}（${pct(x.pct)}）</div></div></div>
+  $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':(MKT[x.mkt]||'台股')+' TWD'}</span></h2><p class="small">${L?`${esc(L.date)} 最新報價（${hhmm(live[view]?.at||Date.now())} 抓取）；圖與指標依 ${esc(x.date)} 收盤`:`${esc(x.date)} 收盤`} · <a href="${esc(tvUrl(x))}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
+    <div style="text-align:right"><div class="px ${cls(pchg)}">${fmt(pc,dp)}</div><div class="${cls(pchg)}">${sign(pchg)}${fmt(pchg,dp)}（${pct(ppct)}）</div></div></div>
     <p style="margin:10px 0 0"><span class="v ${vcls(x.verdict)}">技術面${esc(x.verdict)}（${sign(x.score)}${x.score}）</span></p>
     ${legend(true)}${chart(x,120,true)}
     <div class="grid">
