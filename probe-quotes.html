@@ -1,8 +1,7 @@
 <!doctype html><meta charset="utf-8"><title>probe</title><pre id="o">running…</pre>
 <script>
-const TK=['TWSE:TAIEX','TWSE:IX0001','TVC:TAIEX','TVC:SILVER','TVC:UKOIL','TVC:PLATINUM','TVC:PALLADIUM','TVC:COPPER','COMEX:HG1!','COMEX:GC1!','COMEX:SI1!','NYMEX:CL1!','NYMEX:NG1!','ICEEUR:BRN1!','OANDA:XAUUSD','OANDA:XAGUSD','CAPITALCOM:COPPER','TVC:NATURALGAS','CBOT:ZS1!','CBOT:ZC1!','CBOT:ZW1!','TVC:UKX','XETR:DAX','TVC:DEU40','EURONEXT:PX1','TVC:KOSPI','KRX:KOSPI','TVC:TOPIX','TSE:TOPIX','TVC:SHCOMP','TVC:GB10Y','TVC:US05Y','TVC:TW02Y','TVC:JP02Y','TVC:CN02Y','BITSTAMP:BTCUSD','TVC:US03MY'];
-const body=c=>JSON.stringify({symbols:{tickers:TK},columns:['name','description','close','change','time','update_mode']});
-const T=['global','taiwan','futures','cfd','forex','crypto'].map(m=>['tv_'+m,()=>fetch('https://scanner.tradingview.com/'+m+'/scan',{method:'POST',body:body()})]);
+const TK=['SP:SPX','TVC:US10Y','TVC:GOLD','COMEX:HG1!','TWSE:IX0001'];
+const cols=['Perf.W','Perf.1M','Perf.3M','Perf.YTD','Perf.Y','high','low','open','change_abs','close[1]','prev_close_price','currency','pricescale','minmov'];
 const o=document.getElementById('o');const out=[];
-(async()=>{for(const [k,f] of T){try{const r=await f();const j=await r.json();out.push(k+' '+r.status+' n='+(j.data||[]).length+'\n'+(j.data||[]).map(x=>x.s+' | '+x.d.join(' | ')).join('\n'))}catch(e){out.push(k+' FAIL '+e)}}o.textContent=out.join('\n\n')})();
+(async()=>{for(const c of cols){try{const r=await fetch('https://scanner.tradingview.com/global/scan',{method:'POST',body:JSON.stringify({symbols:{tickers:TK},columns:['name',c]})});const x=await r.text();out.push(c+' '+r.status+' '+x.slice(0,400))}catch(e){out.push(c+' FAIL '+e)}}o.textContent=out.join('\n')})();
 </script>
