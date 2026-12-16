@@ -71,7 +71,7 @@ svg{display:block;width:100%;height:auto}
     <button type="button" data-t="one" class="on">單一標的</button>
     <button type="button" data-t="three">三檔連結（Worst-of）</button>
   </div>
-  <p class="sub">黃底為可調整欄位，藍字比例可自行修改。股價每個美股交易日收盤後自動更新，用最近 250 個交易日。</p>
+  <p class="sub">黃底為可調整欄位，藍字比例可自行修改。現價網頁開著時每分鐘向 TradingView 更新（美股延遲約 15 分鐘）；歷史股價每個美股交易日收盤後更新，用最近 250 個交易日。</p>
   <div id="one"></div>
   <div id="three" hidden></div>
 </main>
@@ -104,7 +104,32 @@ const num=(id,val,step)=>`<input id="${id}" type="number" inputmode="decimal" st
 
 /* 以最近 250 天計算 */
 function series(sym){const it=MAP[sym];if(!it)return null;
-  const b=it.bars.slice(-WIN).map(r=>({d:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})).filter(x=>x.c!=null);return b.length>11?b:null}
+  let b=it.bars.slice(-WIN).map(r=>({d:r[0],o:r[1],h:r[2],l:r[3],c:r[4],v:r[5]})).filter(x=>x.c!=null);
+  const q=LIVE&&LIVE.m[tvName(sym)],last=b[b.length-1];
+  if(q&&last){const [,c,chg,t]=q;
+    if(c>0&&isFinite(chg)&&t&&c/last.c<1.5&&c/last.c>0.5){
+      const qd=new Date((t-5*3600)*1000).toISOString().slice(0,10);   // 美東日期
+      if(qd===last.d)b[b.length-1]={...last,c,h:Math.max(last.h??c,c),l:Math.min(last.l??c,c),live:true};
+      else if(qd>last.d){const pc=c-chg;b.push({d:qd,o:pc,h:Math.max(c,pc),l:Math.min(c,pc),c,v:null,live:true});b=b.slice(-WIN)}}}
+  return b.length>11?b:null}
+/* 現價：網頁直接向 TradingView 抓，每分鐘更新 */
+const TVS='https://scanner.tradingview.com/america/scan',LIVE_MS=60*1000;
+const tvName=s=>String(s).replace(/-/g,'.');
+const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
+let LIVE=null,liveBusy=false;
+function head(){if(!D)return;
+  const miss=D.missing&&D.missing.length?` · 這次沒抓到：${esc(D.missing.join('、'))}`:'';
+  $('upd').innerHTML=(LIVE?`<span class="live">現價 ${hhmm(LIVE.at)} 更新</span> 網頁開著時每分鐘自動更新（美股延遲約 15 分鐘）· 歷史股價 ${esc(D.updated)}（台北）`:`<span class="live">股價更新 ${esc(D.updated)}（台北）</span>`)+` · ${D.items.length} 檔標的`+miss}
+function fetchLive(){
+  if(!D||liveBusy)return;liveBusy=true;
+  const body={filter:[{left:'exchange',operation:'in_range',right:['NASDAQ','NYSE','AMEX','CBOE']},{left:'name',operation:'in_range',right:D.items.map(x=>tvName(x.sym))}],columns:['name','close','change_abs','time'],range:[0,500]};
+  fetch(TVS,{method:'POST',body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{
+    const m={};(j&&j.data||[]).forEach(r=>{const n=r&&r.d&&r.d[0];if(n&&!m[n])m[n]=r.d});
+    if(Object.keys(m).length){LIVE={at:Date.now(),m};head();const a=document.activeElement;if(!(a&&/^(INPUT|SELECT)$/.test(a.tagName)))render()}
+  }).catch(()=>{}).finally(()=>{liveBusy=false});
+}
+setInterval(()=>{if(!document.hidden)fetchLive()},LIVE_MS);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!LIVE||Date.now()-LIVE.at>LIVE_MS))fetchLive()});
 function initOf(b,base){
   if(base==='52週最高價')return Math.max(...b.map(x=>x.h??x.c));
   if(base==='52週最低價')return Math.min(...b.map(x=>x.l??x.c));
@@ -154,7 +179,7 @@ function renderOne(){
     <tr><td>標的代號</td><td class="v">${sel('o_sym',D.items.map(x=>x.sym),p.sym,s=>s+'　'+(MAP[s].note||''))}</td></tr>
     <tr><td>標的名稱</td><td class="v">${esc(it.note)}</td></tr>
     <tr><td>最新資料日期</td><td class="v">${esc(last.d)}</td></tr>
-    <tr><td>最新收盤價</td><td class="v"><b>${fmt(c)}</b></td></tr>
+    <tr><td>${last.live?'最新價':'最新收盤價'}</td><td class="v"><b>${fmt(c)}</b></td></tr>
     <tr><td>前一日收盤價</td><td class="v">${fmt(prev.c)}</td></tr>
     <tr><td>單日漲跌幅</td><td class="v ${cls(c-prev.c)}">${spc(c/prev.c-1)}</td></tr>
     <tr><td>期間最高價</td><td class="v">${fmt(Math.max(...b.map(x=>x.h??x.c)))}</td></tr>
@@ -229,7 +254,7 @@ function renderThree(){
     <tr><td>標的代號</td>${[0,1,2].map(i=>`<td class="v">${sel('t_sym'+i,i?opts:opts.slice(1),syms[i],lab)}</td>`).join('')}</tr>
     <tr><td>標的名稱</td>${cell(x=>esc(MAP[x.s].note))}</tr>
     <tr><td>最新資料日期</td>${cell(x=>esc(x.b[x.n-1].d))}</tr>
-    <tr><td>最新收盤價</td>${cell(x=>'<b>'+fmt(x.c)+'</b>')}</tr>
+    <tr><td>${T.some(x=>x&&x.b[x.n-1].live)?'最新價':'最新收盤價'}</td>${cell(x=>'<b>'+fmt(x.c)+'</b>')}</tr>
     <tr><td>前一日收盤價</td>${cell(x=>fmt(x.prev))}</tr>
     <tr><td>單日漲跌幅</td>${cell(x=>`<span class="${cls(x.c-x.prev)}">${spc(x.c/x.prev-1)}</span>`)}</tr>
     <tr><td>期初價 Initial Fixing</td>${cell(x=>fmt(x.init))}</tr>
@@ -299,8 +324,7 @@ render();
 fetch(RAW,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{
   d.items=d.items.filter(x=>x.bars&&x.bars.length>11);D=d;MAP=Object.fromEntries(d.items.map(x=>[x.sym,x]));
   const ci=d.cols;if(ci.join()!=='dt,o,h,l,c,v')console.warn('欄位不同',ci);
-  $('upd').innerHTML=`<span class="live">股價更新 ${esc(d.updated)}（台北）</span> ${d.items.length} 檔標的`+(d.missing&&d.missing.length?` · 這次沒抓到：${esc(d.missing.join('、'))}`:'');
-  render();
+  head();render();fetchLive();
 }).catch(()=>{$('upd').textContent='股價資料讀不到，請稍後重新整理。';$('one').innerHTML=$('three').innerHTML='<div class="empty">股價資料讀不到，請稍後重新整理。</div>'});
 })();
 </script>

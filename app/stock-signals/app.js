@@ -75,8 +75,8 @@ function load(v){
   }).catch(()=>{sets[v]={rows:[],err:true}}).finally(()=>{loading[v]=false;if(view===v)render();if(sets[v]&&!sets[v].err)fetchLive(v)});
 }
 
-/* 即時報價：網頁直接向 TradingView 抓，每 10 分鐘更新；技術指標仍依每日收盤 */
-const TVS='https://scanner.tradingview.com/',LIVE_MS=10*60*1000,TVCOLS=['name','close','change_abs','time'];
+/* 即時報價：網頁直接向 TradingView 抓，每分鐘更新；技術指標仍依每日收盤 */
+const TVS='https://scanner.tradingview.com/',LIVE_MS=60*1000,TVCOLS=['name','close','change_abs','time'];
 const USEX={left:'exchange',operation:'in_range',right:['NASDAQ','NYSE','AMEX','CBOE']};
 const live={watch:null,tw:null,us:null},liveBusy={};
 const tvName=s=>String(s).replace(/-/g,'.');
@@ -128,7 +128,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){const L=l
 const liveNote=v=>v==='us'?'美股延遲約 15 分鐘':v==='tw'?'上市延遲約 15 分鐘、上櫃即時':'上市與美股延遲約 15 分鐘、上櫃即時';
 function liveText(v,S){
   const L=live[v],dbg=/[?&]debug/.test(location.search);
-  if(L&&L.map)return`<span class="live">報價 ${hhmm(L.at)} 更新</span> 網頁開著時每 10 分鐘自動更新（${liveNote(v)}）· 技術指標依每日收盤，資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
+  if(L&&L.map)return`<span class="live">報價 ${hhmm(L.at)} 更新</span> 網頁開著時每分鐘自動更新（${liveNote(v)}）· 技術指標依每日收盤，資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
   if(liveBusy[v])return`抓取最新報價中… · 每日收盤資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
   if(L&&L.err)return`<span class="live">更新 ${esc(S.updated)}（台北）</span> 最新報價暫時抓不到，先顯示每日收盤${dbg?'（'+esc(L.err)+'）':''} · ${fmt(S.rows.length,0)} 檔`;
   return`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`;

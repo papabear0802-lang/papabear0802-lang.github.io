@@ -167,12 +167,12 @@ details p{margin:6px 0;color:var(--mute);font-size:14px}
     <p><b>MACD</b>（12,26,9）：柱狀體由負翻正表示動能轉強。<b>布林通道</b>（20,2）：收盤超出上下軌，代表離均線較遠。<b>量比</b>：當天量除以 20 日均量。</p>
     <p><b>範圍</b>：「自選」是固定追蹤的清單；「台股全部」含上市、上櫃股票與 ETF，台股收盤後更新；「美股全部」含 NYSE、Nasdaq 等交易所的股票與 ETF，美股收盤後更新。剛上市不到 30 個交易日的股票不列入。</p>
     <p><b>日均成交值</b>：近 20 個交易日的收盤價乘成交量平均，台股單位新台幣、美股單位美元，可用來排除交易清淡的標的。</p>
-    <p><b>報價</b>：股價與漲跌幅由網頁直接向 TradingView 抓取，網頁開著時每 10 分鐘自動更新；上市股票與美股約延遲 15 分鐘，上櫃股票為即時。抓不到時改顯示每日收盤。週、月績效、技術指標、訊號與走勢圖仍依每日收盤計算。</p>
+    <p><b>報價</b>：股價與漲跌幅由網頁直接向 TradingView 抓取，網頁開著時每分鐘自動更新；上市股票與美股約延遲 15 分鐘，上櫃股票為即時。抓不到時改顯示每日收盤。週、月績效、技術指標、訊號與走勢圖仍依每日收盤計算。</p>
     <p>本頁為個人研究工具，每日收盤與技術指標資料來自 Yahoo Finance，即時報價來自 TradingView，可能有延遲或錯誤，不構成投資建議。</p>
   </details>
 </main>
 <div id="pop" role="tooltip"></div>
 <dialog id="dlg" aria-label="完整分析"><button class="close" type="button" id="closeBtn" aria-label="關閉">×</button><div class="dlg" id="detail"></div></dialog>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
