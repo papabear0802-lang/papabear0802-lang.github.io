@@ -17,8 +17,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC"
 h1{font:700 clamp(28px,4vw,40px)/1.15 "Noto Serif TC",serif;margin:0 0 8px}
 .sub{color:var(--mute);margin:0}
 .back{display:inline-block;margin-bottom:12px;color:var(--a);text-decoration:none;font-weight:500}
-.picker{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:end;margin:18px 0}
-.picker label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.pick2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:end;margin:18px 0}
+.pick2 label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
 .pa label{color:var(--a)}.pb label{color:var(--b)}
 select{width:100%;font:500 16px/1.3 inherit;font-family:inherit;padding:12px;min-height:48px;border-radius:10px;border:2px solid var(--rule);background:var(--card);color:var(--ink)}
 .pa select{border-color:var(--a)}.pb select{border-color:var(--b)}
@@ -58,7 +58,7 @@ table.det{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeri
 .det tr.hl td{background:light-dark(#fff8e1,#2a2410)}
 .neg{color:var(--b)}
 footer{margin-top:28px;font-size:13px;color:var(--mute)}
-@media(max-width:760px){.picker{grid-template-columns:1fr}#swap{justify-self:center}.cases{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.pick2{grid-template-columns:1fr}#swap{justify-self:center}.cases{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <link rel="stylesheet" href="../../assets/xmas.css?v=1">
 <script src="../../assets/xmas.js?v=1" defer></script>
@@ -71,7 +71,7 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <p class="sub">選兩張國泰人壽的試算案例並排比較：解約金、身故保障、回本年度與預估年化報酬。</p>
 </div>
 
-<div class="picker">
+<div class="pick2">
   <div class="pa"><label for="selA">商品 A</label><select id="selA"></select></div>
   <button id="swap" type="button" aria-label="交換 A 與 B" title="交換 A 與 B">⇄</button>
   <div class="pb"><label for="selB">商品 B</label><select id="selB"></select></div>
@@ -159,7 +159,7 @@ function scoreTable(A,B){
   add('最高身故保障倍數',function(p){var m=0;p.rows.forEach(function(x){if(x[3]&&x[7]/x[3]>m)m=x[7]/x[3]});return m},null,'high');
   var h='<thead><tr><th>項目</th><th class="ca">A｜'+A.name+'</th><th class="cb">B｜'+B.name+'</th></tr></thead><tbody>';
   L.forEach(function(l){var a=l[1],b=l[2],ca='',cb='';
-    if(a!=null&&b!=null&&a!==b){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
+    var tol=/年度/.test(l[0])?0.5:/報酬/.test(l[0])?0.00005:0.005;if(a!=null&&b!=null&&Math.abs(a-b)>tol){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
     var f=/年度/.test(l[0])?function(v){return v==null?'未回本':'第 '+v+' 年'}:/報酬/.test(l[0])?pct:mult;
     h+='<tr><td>'+l[0]+'</td><td class="'+ca+'">'+f(a)+'</td><td class="'+cb+'">'+f(b)+'</td></tr>'});
   $('score').innerHTML=h+'</tbody>'}
