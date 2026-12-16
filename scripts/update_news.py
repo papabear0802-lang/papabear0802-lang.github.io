@@ -1,4 +1,4 @@
-"""每 30 分鐘整理全球財經重點新聞。
+"""每 30 分鐘整理全球財經重點新聞（含稅務保險，國泰人壽相關新聞另外標記）。
 
 GitHub Actions 依 .github/workflows/update-news.yml 執行。
 從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，
@@ -31,7 +31,11 @@ CATS = {
     "asia": "日股陸港",
     "bond": "債市匯市",
     "cmd": "原物料貴金屬",
+    "tax": "稅務保險",
 }
+
+# 國泰人壽相關新聞：標記 k=1，網頁會特別標出並排在前面
+CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
 CNYES = [
@@ -58,6 +62,9 @@ RSS = [
     ("Google 新聞", gnews_search("日股 OR 日經 OR 陸股 OR 港股 OR 上證"), "asia"),
     ("Google 新聞", gnews_search("美債 OR 殖利率 OR 債市 OR 美元指數 OR 匯率"), "bond"),
     ("Google 新聞", gnews_search("油價 OR 金價 OR 黃金 OR 原物料 OR 銅價"), "cmd"),
+    ("Google 新聞", gnews_search("國泰人壽 OR 國壽 OR 國泰金控"), "tax"),
+    ("Google 新聞", gnews_search("壽險 OR 保險業 OR 保險局 OR 保單 OR 保費"), "tax"),
+    ("Google 新聞", gnews_search("稅務 OR 國稅局 OR 財政部 稅 OR 所得稅 OR 遺產稅 OR 贈與稅 OR 房地合一 OR 最低稅負"), "tax"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=intl-markets", "us"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=tw-market", "tw"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=news", "top"),
@@ -172,7 +179,10 @@ def main():
         k = norm(x["t"])
         if not k or k in seen:
             continue
-        if per.get(x["c"], 0) >= MAX_PER_CAT:
+        cathay = bool(CATHAY.search(x["t"] + " " + (x.get("s") or "")))
+        if cathay:
+            x["k"] = 1
+        elif per.get(x["c"], 0) >= MAX_PER_CAT:
             continue
         seen.add(k)
         per[x["c"]] = per.get(x["c"], 0) + 1
@@ -180,6 +190,7 @@ def main():
 
     doc = {"updated": now, "cats": CATS, "items": final}
     (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"國泰人壽相關 {sum(1 for x in final if x.get('k'))} 則")
     print(f"寫入 {len(final)} 則：" + ", ".join(f"{CATS[k]} {v}" for k, v in per.items()))
     return 0
 
