@@ -1,0 +1,24 @@
+/* 耶誕主題（工具頁共用）。節後要拿掉：刪除各頁引用 assets/xmas.css 與 assets/xmas.js 的兩行即可 */
+:root{--x-pine:light-dark(#0f4d34,#1d6b4a);--x-pine2:light-dark(#0a3a27,#123d2b);--x-gold:light-dark(#b8860b,#f2c14e)}
+body{background:radial-gradient(circle at 10% 0,light-dark(#f3f8f5,#0f1a17),transparent 60%),var(--bg)}
+.xhero{position:relative;border-radius:18px;padding:34px clamp(16px,3vw,28px) 26px!important;margin-bottom:18px;color:#fff8e7;
+background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40%),linear-gradient(135deg,var(--x-pine),var(--x-pine2));overflow:hidden;box-shadow:0 6px 20px rgba(10,58,39,.25)}
+.xhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 14px repeat-x;opacity:.9;pointer-events:none}
+.xhero h1{color:#fff8e7}
+.xhero .sub{color:#e3efe8}
+.xhero a{color:#f2c14e}
+.xhero .live{background:rgba(255,255,255,.92);color:#b3122e}
+.xgreet{display:block;margin:0 0 8px;font:700 15px/1.3 "Noto Serif TC",serif;color:#f2c14e;letter-spacing:.04em}
+.xlights{position:absolute;top:0;left:0;right:0;height:26px;display:flex;justify-content:space-around;pointer-events:none}
+.xlights::before{content:"";position:absolute;top:6px;left:0;right:0;height:10px;border-bottom:2px solid rgba(255,255,255,.35);border-radius:0 0 50% 50%}
+.xlights i{position:relative;top:10px;width:9px;height:13px;border-radius:50% 50% 50% 50%/40% 40% 60% 60%;background:#ff4d4d;box-shadow:0 0 10px 2px currentColor;color:#ff4d4d;animation:xblink 1.6s infinite}
+.xlights i:nth-child(4n+2){background:#f2c14e;color:#f2c14e;animation-delay:.4s}
+.xlights i:nth-child(4n+3){background:#4dd88a;color:#4dd88a;animation-delay:.8s}
+.xlights i:nth-child(4n){background:#6ab8ff;color:#6ab8ff;animation-delay:1.2s}
+@keyframes xblink{0%,100%{opacity:1}50%{opacity:.35}}
+.xsnow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.xsnow b{position:absolute;top:-12px;color:light-dark(#b9d3e6,#fff);font-weight:400;opacity:.8;animation:xfall linear infinite}
+@keyframes xfall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.xsnow{display:none}.xlights i{animation:none}}
+/* 基金頁的選單底色改成松綠 */
+.picker{background:linear-gradient(135deg,var(--x-pine),var(--x-pine2))!important}
