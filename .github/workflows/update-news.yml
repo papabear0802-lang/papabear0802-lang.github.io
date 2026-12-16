@@ -45,6 +45,10 @@ jobs:
             rm -rf news-out
             if ! python scripts/update_news.py --out news-out; then echo "這次整理失敗，下次再試"; return 0; fi
             git fetch -q --depth=1 origin +news:refs/remotes/origin/news || true
+            # 本週經濟數據行事曆；抓不到就沿用上一份
+            if ! python scripts/update_calendar.py --out news-out; then
+              git show refs/remotes/origin/news:calendar.json > news-out/calendar.json 2>/dev/null || rm -f news-out/calendar.json
+            fi
             git --work-tree=news-out add -A
             tree=$(git write-tree)
             if [ "$(git rev-parse -q --verify 'refs/remotes/origin/news^{tree}')" = "$tree" ]; then

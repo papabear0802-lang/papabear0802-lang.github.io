@@ -69,6 +69,19 @@ td.num small{display:block;font-size:12px;opacity:.85}
 .news .sum{grid-column:2;color:var(--mute);font-size:14px}
 .more{margin-top:10px;border:1px solid var(--rule);background:var(--card);border-radius:10px;padding:8px 14px;min-height:44px}
 .msg{padding:14px;color:var(--mute)}
+/* 經濟數據與財報 */
+.cal{border:1px solid var(--rule);border-radius:14px;overflow:hidden}
+.cal .day{background:var(--card);font-weight:700;font-size:14px;padding:7px 12px;border-bottom:1px solid var(--rule);border-top:1px solid var(--rule)}
+.cal .day:first-child{border-top:0}
+.cal .day small{font-weight:400;color:var(--mute);margin-left:6px}
+.cal table td{font-size:14px;padding:7px 8px}
+.cal tr.past{opacity:.55}
+.cal td.tm{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute);width:58px}
+.cal td.rg{white-space:nowrap;width:64px}
+.cal td.it small{display:block;color:var(--mute);font-size:12px}
+.cal .star{color:var(--berry);letter-spacing:-2px;font-size:12px;margin-right:4px}
+.cal .now td{border-bottom:2px solid var(--berry)}
+.wl{color:var(--gold);margin-left:4px}
 details{margin-top:28px;color:var(--mute);font-size:14px}
 details summary{cursor:pointer;color:var(--ink);font-weight:500}
 footer{margin-top:28px;color:var(--mute);font-size:13px}
@@ -109,7 +122,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <div>
       <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
       <h1>全球市場行情與財經重點</h1>
-      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；財經新聞每 30 分鐘整理一次。</p>
+      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；本週經濟數據與財經新聞每 30 分鐘整理一次，本週公司財報每 10 分鐘更新。</p>
     </div>
     <span class="live off" id="liveTag">載入中</span>
   </div>
@@ -119,6 +132,21 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
   <section>
     <div class="head"><h2>行情</h2><p class="sub" id="mktNote"></p></div>
     <div class="grid" id="boxes"></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div><h2>本週重要經濟數據</h2><p class="sub" id="calNote">載入中…</p></div>
+      <div class="tabs" id="calTabs" role="tablist" aria-label="經濟數據篩選"></div>
+    </div>
+    <div class="cal" id="cal"><p class="msg">載入中…</p></div>
+  </section>
+
+  <section>
+    <div class="head">
+      <div><h2>本週公司財報</h2><p class="sub" id="ernNote">載入中…</p></div>
+    </div>
+    <div class="cal" id="ern"><p class="msg">載入中…</p></div>
   </section>
 
   <section>
@@ -134,6 +162,8 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <summary>資料來源與說明</summary>
     <p>行情來自 TradingView，網頁直接抓取。台股加權指數、美股指數、日本 TOPIX、上證與滬深 300 交易所報價約延遲 10–20 分鐘；期貨（銅、天然氣、穀物）約延遲 10 分鐘；黃金、白銀、原油現貨與各國公債殖利率為即時或接近即時。休市時顯示最後一筆。</p>
     <p>「漲跌」是和前一個交易日收盤比；公債殖利率的漲跌以基點（bp，0.01 個百分點）表示。「週、月、今年」是近一週、近一個月與今年以來的漲跌幅。點名稱可到 TradingView 看完整走勢圖。</p>
+    <p>「本週重要經濟數據」來自 Forex Factory 的本週行事曆，由 GitHub 每 30 分鐘整理一次，時間已換成台北時間。來源只提供市場預測值和前值，數字公布後不會在這裡顯示實際值，已公布的項目會變淡。★★★ 是高度重要（通常會影響市場），★★ 是中度重要；預設只列這兩種，按「全部」可看其餘項目與假日。</p>
+    <p>「本週公司財報」來自 TradingView，列出本週公布財報、市值 20 億美元以上的美股（依市值排序，最多 60 家），★ 是你自選清單裡的股票。日期以美東時間為準；美股多在開盤前或收盤後公布，收盤後公布的換算台北時間是隔天早上。EPS 和營收預估是分析師平均預估，已公布的公司會列出實際 EPS。</p>
     <p>新聞由 GitHub 每 30 分鐘整理一次，來源包括鉅亨網、Google 新聞與 Yahoo 股市，只收最近 48 小時的標題與連結，點標題會開原文。</p>
   </details>
   <footer>本站內容僅供個人研究參考，不構成任何投資建議。</footer>
@@ -240,14 +270,94 @@ function renderNews(){
     (x.s?`<div class="sum">${esc(x.s)}</div>`:'')+`<div class="meta">${cat==='all'&&cats[x.c]?`<span class="tag">${esc(cats[x.c])}</span>`:''}${esc(x.src)}</div></li>`).join('')||'<li class="msg">這個分類目前沒有新聞</li>';
   $('more').hidden=list.length<=shown;
 }
+// 本週經濟數據
+const CAL='https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/news/calendar.json';
+const WK=['日','一','二','三','四','五','六'];
+let C=null,cErr='',calF='imp';
+async function loadCal(){
+  try{
+    const r=await fetch(CAL+'?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const d=await r.json();if(!d||!Array.isArray(d.events))throw new Error('格式不對');
+    C=d;cErr='';
+  }catch(e){cErr=String(e&&e.message||e)}
+  renderCal();
+}
+function dayLabel(ms){const d=new Date(ms+8*3600e3);return (d.getUTCMonth()+1)+'/'+d.getUTCDate()+'（'+WK[d.getUTCDay()]+'）'}
+function renderCal(){
+  const F={imp:'重要',us:'只看美國',all:'全部'};
+  $('calTabs').innerHTML=Object.entries(F).map(([k,v])=>`<button role="tab" aria-selected="${k===calF}" class="${k===calF?'on':''}" data-k="${k}">${v}</button>`).join('');
+  if(!C){$('calNote').textContent=cErr?'經濟數據暫時抓不到，稍後會自動再試'+(location.search.includes('debug')?'（'+cErr+'）':''):'載入中…';$('cal').innerHTML=`<p class="msg">${cErr?'經濟數據整理中，稍後會自動再試':'載入中…'}</p>`;return}
+  $('calNote').textContent='台北時間；整理於 '+whenText(C.updated)+'。來源只有預測值和前值，已公布的項目會變淡';
+  const now=Date.now(),today=twDay(now);
+  const list=C.events.filter(e=>calF==='all'?true:calF==='us'?(e.c==='USD'&&e.imp>=1):e.imp>=2);
+  if(!list.length){$('cal').innerHTML='<p class="msg">本週沒有符合的項目</p>';return}
+  let html='',cur=null,rows='';
+  const flush=()=>{if(cur!==null)html+=`<div class="day">${cur}</div><div class="tbl"><table><thead><tr><th>時間</th><th>地區</th><th>項目</th><th class="num">預測</th><th class="num">前值</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+  for(const e of list){const ms=e.t*1000;const lab=dayLabel(ms)+(twDay(ms)===today?' <small>今天</small>':'');
+    if(lab!==cur){flush();cur=lab;rows=''}
+    const st=e.imp>=3?'★★★':e.imp===2?'★★':e.imp===1?'★':'';
+    rows+=`<tr class="${ms<now-60e3?'past':''}"><td class="tm">${twTime(ms)}</td><td class="rg">${esc(e.r)}</td><td class="it">${st?`<span class="star" aria-label="重要度 ${e.imp}">${st}</span>`:''}${esc(e.zh||e.en)}${e.zh?`<small>${esc(e.en)}</small>`:''}</td><td class="num">${esc(e.f)||'—'}</td><td class="num">${esc(e.p)||'—'}</td></tr>`}
+  flush();$('cal').innerHTML=html;
+}
+$('calTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;calF=b.dataset.k;renderCal()});
+
+// 本週公司財報（美股）
+const TVA='https://scanner.tradingview.com/america/scan';
+const ECOLS_FULL=['name','description','market_cap_basic','earnings_release_next_date','earnings_release_date','earnings_per_share_forecast_next_fq','revenue_forecast_next_fq','earnings_per_share_fq','earnings_per_share_forecast_fq'];
+const ECOLS_MIN=['name','description','market_cap_basic','earnings_release_next_date','earnings_release_date'];
+let E=null,eErr='',eAt=0,WL=new Set();
+fetch('../../scripts/watchlist.json').then(r=>r.json()).then(j=>{WL=new Set((j.stocks||[]).filter(x=>x.mkt==='us').map(x=>x.sym));if(E)renderErn()}).catch(()=>{});
+function etWeek(){ // 美東本週一 00:00 起七天（以美東標準時間計）
+  const d=new Date(Date.now()-5*3600e3);const dow=(d.getUTCDay()+6)%7;
+  const s=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-dow)/1000+5*3600;return [s,s+7*86400]}
+async function scanE(cols,field,rg){
+  const body={markets:['america'],columns:cols,filter:[{left:field,operation:'in_range',right:rg},{left:'market_cap_basic',operation:'egreater',right:2e9},{left:'type',operation:'in_range',right:['stock','dr']},{left:'is_primary',operation:'equal',right:true}],sort:{sortBy:'market_cap_basic',sortOrder:'desc'},range:[0,60]};
+  const r=await fetch(TVA,{method:'POST',body:JSON.stringify(body)});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();return (j.data||[]).map(x=>{const o={s:x.s};cols.forEach((c,i)=>o[c]=x.d[i]);return o});
+}
+async function loadErn(){
+  const rg=etWeek();
+  for(const cols of [ECOLS_FULL,ECOLS_MIN]){
+    try{
+      const [a,b]=await Promise.all([scanE(cols,'earnings_release_next_date',rg),scanE(cols,'earnings_release_date',rg)]);
+      const m=new Map();
+      for(const x of b){x.done=true;x.at=x.earnings_release_date;m.set(x.s,x)}
+      for(const x of a){if(!m.has(x.s)){x.at=x.earnings_release_next_date;m.set(x.s,x)}}
+      E=[...m.values()].filter(x=>ok(x.at)).sort((p,q)=>p.at-q.at||(q.market_cap_basic||0)-(p.market_cap_basic||0)).slice(0,60);
+      eErr='';eAt=Date.now();renderErn();return;
+    }catch(e){eErr=String(e&&e.message||e)}
+  }
+  renderErn();
+}
+function etDay(sec){const d=new Date(sec*1000-5*3600e3);return {k:d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate(),l:(d.getUTCMonth()+1)+'/'+d.getUTCDate()+'（'+WK[d.getUTCDay()]+'）'}}
+function cap(v){return ok(v)?(v>=1e12?(v/1e12).toFixed(2)+' 兆':(v/1e8).toFixed(0)+' 億'):'—'}
+function bn(v){return ok(v)?(v>=1e9?(v/1e9).toFixed(2)+'B':(v/1e6).toFixed(0)+'M'):'—'}
+function eps(v){return ok(v)?v.toFixed(2):'—'}
+function renderErn(){
+  if(!E){$('ernNote').textContent=eErr?'財報日程暫時抓不到，稍後會自動再試'+(location.search.includes('debug')?'（'+eErr+'）':''):'載入中…';$('ern').innerHTML=`<p class="msg">${eErr?'財報日程暫時抓不到':'載入中…'}</p>`;return}
+  $('ernNote').textContent='美東日期；市值 20 億美元以上的美股，★ 為自選股'+(eErr?'（最新一次抓取失敗，顯示 '+twTime(eAt)+' 的資料）':'');
+  if(!E.length){$('ern').innerHTML='<p class="msg">本週沒有大型美股公布財報</p>';return}
+  let html='',cur=null,rows='';
+  const flush=()=>{if(cur!==null)html+=`<div class="day">${cur}</div><div class="tbl"><table><thead><tr><th>公司</th><th class="num">市值（美元）</th><th class="num">EPS 預估</th><th class="num hm">營收預估</th><th class="num">實際 EPS</th></tr></thead><tbody>${rows}</tbody></table></div>`};
+  for(const x of E){const d=etDay(x.at);if(d.l!==cur){flush();cur=d.l;rows=''}
+    const tk=x.name||x.s.split(':')[1];
+    const fe=x.done?x.earnings_per_share_forecast_fq:x.earnings_per_share_forecast_next_fq;
+    const act=x.done&&ok(x.earnings_per_share_fq)?`<span class="${ok(fe)?cls(x.earnings_per_share_fq-fe):''}">${eps(x.earnings_per_share_fq)}</span>`:(x.done?'已公布':'—');
+    rows+=`<tr class="${x.done?'past':''}"><td class="nm"><a href="${tvUrl(x.s)}" target="_blank" rel="noopener">${esc(tk)}</a>${WL.has(tk)?'<span class="wl" title="自選股">★</span>':''}<small>${esc(x.description||'')}</small></td><td class="num">${cap(x.market_cap_basic)}</td><td class="num">${eps(fe)}</td><td class="num hm">${x.done?'—':bn(x.revenue_forecast_next_fq)}</td><td class="num">${act}</td></tr>`}
+  flush();$('ern').innerHTML=html;
+}
+
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;cat=b.dataset.k;shown=40;renderNews()});
 $('more').addEventListener('click',()=>{shown+=40;renderNews()});
 
-renderQuotes();loadQuotes();loadNews();
+renderQuotes();loadQuotes();loadNews();loadCal();loadErn();
 setInterval(()=>{if(!document.hidden)loadQuotes()},LIVE_MS);
-setInterval(()=>{if(!document.hidden)loadNews()},60*1000);
+setInterval(()=>{if(!document.hidden){loadNews();loadCal()}},60*1000);
+setInterval(()=>{if(!document.hidden)loadErn()},10*60*1000);
 setInterval(()=>{if(!document.hidden&&N)renderNews()},60*1000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews();loadCal()}});
 </script>
 <div class="snow" aria-hidden="true" id="snow"></div>
 <script>
