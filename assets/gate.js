@@ -1,8 +1,9 @@
-/* 進站密碼：只存加鹽後的 SHA-256，不存明碼。通過後記在這台裝置的瀏覽器，下次不用再輸入。
+/* 進站密碼：只存加鹽後的 SHA-256，不存明碼。通過後只記在這次瀏覽（sessionStorage），關掉瀏覽器或分頁後再開要重新輸入。
    注意：這是前端擋門，用來擋一般訪客；網站原始碼與資料在 GitHub 仍是公開的。 */
 (function(){
   var H='9dd4baf673c08c38500735b00462e027a98470f22d939da598b650bb4a884c1c', K='pb_gate', SALT='papabear-tools:';
-  try{if(localStorage.getItem(K)===H)return}catch(e){}
+  try{localStorage.removeItem(K)}catch(e){}
+  try{if(sessionStorage.getItem(K)===H)return}catch(e){}
   var st=document.createElement('style');st.id='gate-hide';
   st.textContent='body>*:not(#gate){display:none!important}'+
   '#gate{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:16px;background:radial-gradient(circle at 20% 0,#1d6b4a,#0a3a27 70%);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}'+
@@ -19,7 +20,7 @@
   function show(){
     if(document.getElementById('gate'))return;
     var g=document.createElement('div');g.id='gate';
-    g.innerHTML='<form autocomplete="off"><h1>🎄 投資工具中心</h1><p>請輸入密碼進入。這台裝置通過一次後，下次就不用再輸入。</p>'+
+    g.innerHTML='<form autocomplete="off"><h1>🎄 投資工具中心</h1><p>請輸入密碼進入。每次重新打開網站都需要輸入。</p>'+
       '<label for="gpw">密碼</label><input id="gpw" type="password" required autofocus>'+
       '<button type="submit">進入</button><p class="err" id="gerr" role="alert"></p></form>';
     document.body.appendChild(g);
@@ -29,7 +30,7 @@
       e.preventDefault();
       if(!(window.crypto&&crypto.subtle)){er.textContent='這個瀏覽器無法驗證密碼，請改用其他瀏覽器。';return}
       crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+pw.value)).then(function(b){
-        if(hex(b)===H){try{localStorage.setItem(K,H)}catch(x){}g.remove();st.remove();}
+        if(hex(b)===H){try{sessionStorage.setItem(K,H)}catch(x){}g.remove();st.remove();}
         else{er.textContent='密碼不對，請再試一次。';pw.select();}
       });
     });
