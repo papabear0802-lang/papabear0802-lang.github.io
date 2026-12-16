@@ -109,7 +109,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <div>
       <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
       <h1>全球市場行情與財經重點</h1>
-      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 30 秒自動更新；財經新聞每小時整理一次。</p>
+      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；財經新聞每小時整理一次。</p>
     </div>
     <span class="live off" id="liveTag">載入中</span>
   </div>
@@ -142,7 +142,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 <script>
 const TVS='https://scanner.tradingview.com/global/scan';
 const NEWS='https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/news/news.json';
-const LIVE_MS=30*1000;
+const LIVE_MS=10*1000;
 // [代號, 名稱, 小字, 種類]  種類：y = 殖利率
 const GROUPS=[
   ['美股',[['SP:SPX','S&P 500','標普 500'],['TVC:IXIC','那斯達克','綜合指數'],['TVC:DJI','道瓊工業',''],['TVC:SOX','費城半導體',''],['TVC:VIX','VIX 恐慌指數','']]],

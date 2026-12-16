@@ -172,7 +172,7 @@ const lab=c=>`${NM[c]||c} ${c}`;
 /* ---------- 換算 ---------- */
 let LIVE=null;                                         // 網頁直接抓的即時報價 {r:{TWD:..},t:毫秒}
 const LIVE_URL='https://api.fxratesapi.com/latest?base=USD&places=6&currencies=';
-const LIVE_MS=30*1000;
+const LIVE_MS=10*1000;
 const usd=c=>c==='USD'?1:(LIVE&&LIVE.r[c])||D.last[c]?.p;   // 1 美元可換多少 c
 const rate=(a,b)=>usd(b)/usd(a);                       // 1 a 可換多少 b
 function dailyOf(c){return c==='USD'?null:(D.daily[c]||[])}
@@ -377,7 +377,7 @@ let lastQ=null,liveErr=false,liveAt=0;
 function head(){
   if(!D)return;const q=D.quote_time;
   const miss=D.missing&&D.missing.length?` 線型資料這次沒抓到：${esc(D.missing.join('、'))}`:'';
-  if(LIVE)$('upd').innerHTML=`<span class="live">即時報價 ${esc(tFmt(Math.floor(LIVE.t/1000)))}（台北）</span> 網頁開著時每 30 秒自動更新；線型資料到 ${q?esc(tFmt(q)):'—'}。`+miss;
+  if(LIVE)$('upd').innerHTML=`<span class="live">即時報價 ${esc(tFmt(Math.floor(LIVE.t/1000)))}（台北）</span> 網頁開著時每 10 秒自動更新；線型資料到 ${q?esc(tFmt(q)):'—'}。`+miss;
   else $('upd').innerHTML=`<span class="live">最新報價 ${q?esc(tFmt(q)):'—'}（台北）</span> `+(liveErr?'即時報價暫時讀不到，先顯示線型資料的最後一筆。':'即時報價讀取中…')+miss;
   $('src').textContent='資料來源：即時報價為 FXRatesAPI 公開匯率；線型與歷史資料為 '+(D.src||'');
 }
