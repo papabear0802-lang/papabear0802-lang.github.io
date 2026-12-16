@@ -75,12 +75,12 @@ function load(v){
   }).catch(()=>{sets[v]={rows:[],err:true}}).finally(()=>{loading[v]=false;if(view===v)render();if(sets[v]&&!sets[v].err)fetchLive(v)});
 }
 
-/* 即時報價：網頁直接向 TradingView 抓，每分鐘更新；技術指標仍依每日收盤 */
-const TVS='https://scanner.tradingview.com/',LIVE_MS=60*1000,TVCOLS=['name','close','change_abs','time'];
+/* 即時報價：網頁直接向 TradingView 抓，每 30 秒更新；技術指標仍依每日收盤 */
+const TVS='https://scanner.tradingview.com/',LIVE_MS=30*1000,TVCOLS=['name','close','change_abs','time'];
 const USEX={left:'exchange',operation:'in_range',right:['NASDAQ','NYSE','AMEX','CBOE']};
 const live={watch:null,tw:null,us:null},liveBusy={};
 const tvName=s=>String(s).replace(/-/g,'.');
-const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
+const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
 function tvScan(m,body){return fetch(TVS+m+'/scan',{method:'POST',body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{if(!j||!Array.isArray(j.data))throw new Error('格式不符');return[m,j.data]})}
 function liveKeyOf(m,r){const ex=String(r.s).split(':')[0],n=r.d[0];
   if(m==='taiwan')return ex==='TWSE'?'tw_'+n:ex==='TPEX'?'two_'+n:null;
@@ -123,12 +123,12 @@ function fetchLive(v,force){
   }).catch(e=>{live[v]={at:Date.now(),map:null,err:String(e&&e.message||e)};const S=sets[v];if(S&&S.rows)S.rows.forEach(x=>{if(x.d0){x.c=x.d0.c;x.pct=x.d0.pct;x.date=x.d0.date;x.live=false}})})
   .finally(()=>{liveBusy[v]=false;if(view===v)render()});
 }
-setInterval(()=>{if(!document.hidden)fetchLive(view)},60*1000);
+setInterval(()=>{if(!document.hidden)fetchLive(view)},LIVE_MS);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const L=live[view];if(!L||Date.now()-L.at>2*60*1000)fetchLive(view,true)}});
 const liveNote=v=>v==='us'?'美股延遲約 15 分鐘':v==='tw'?'上市延遲約 15 分鐘、上櫃即時':'上市與美股延遲約 15 分鐘、上櫃即時';
 function liveText(v,S){
   const L=live[v],dbg=/[?&]debug/.test(location.search);
-  if(L&&L.map)return`<span class="live">報價 ${hhmm(L.at)} 更新</span> 網頁開著時每分鐘自動更新（${liveNote(v)}）· 技術指標依每日收盤，資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
+  if(L&&L.map)return`<span class="live">報價 ${hhmm(L.at)} 更新</span> 網頁開著時每 30 秒自動更新（${liveNote(v)}）· 技術指標依每日收盤，資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
   if(liveBusy[v])return`抓取最新報價中… · 每日收盤資料 ${esc(S.updated)} · ${fmt(S.rows.length,0)} 檔`;
   if(L&&L.err)return`<span class="live">更新 ${esc(S.updated)}（台北）</span> 最新報價暫時抓不到，先顯示每日收盤${dbg?'（'+esc(L.err)+'）':''} · ${fmt(S.rows.length,0)} 檔`;
   return`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`;

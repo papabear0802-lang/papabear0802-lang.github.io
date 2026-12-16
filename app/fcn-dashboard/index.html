@@ -71,7 +71,7 @@ svg{display:block;width:100%;height:auto}
     <button type="button" data-t="one" class="on">單一標的</button>
     <button type="button" data-t="three">三檔連結（Worst-of）</button>
   </div>
-  <p class="sub">黃底為可調整欄位，藍字比例可自行修改。現價網頁開著時每分鐘向 TradingView 更新（美股延遲約 15 分鐘）；歷史股價每個美股交易日收盤後更新，用最近 250 個交易日。</p>
+  <p class="sub">黃底為可調整欄位，藍字比例可自行修改。現價網頁開著時每 30 秒向 TradingView 更新（美股延遲約 15 分鐘）；歷史股價每個美股交易日收盤後更新，用最近 250 個交易日。</p>
   <div id="one"></div>
   <div id="three" hidden></div>
 </main>
@@ -112,14 +112,14 @@ function series(sym){const it=MAP[sym];if(!it)return null;
       if(qd===last.d)b[b.length-1]={...last,c,h:Math.max(last.h??c,c),l:Math.min(last.l??c,c),live:true};
       else if(qd>last.d){const pc=c-chg;b.push({d:qd,o:pc,h:Math.max(c,pc),l:Math.min(c,pc),c,v:null,live:true});b=b.slice(-WIN)}}}
   return b.length>11?b:null}
-/* 現價：網頁直接向 TradingView 抓，每分鐘更新 */
-const TVS='https://scanner.tradingview.com/america/scan',LIVE_MS=60*1000;
+/* 現價：網頁直接向 TradingView 抓，每 30 秒更新 */
+const TVS='https://scanner.tradingview.com/america/scan',LIVE_MS=30*1000;
 const tvName=s=>String(s).replace(/-/g,'.');
-const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
+const hhmm=t=>new Date(t).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false,timeZone:'Asia/Taipei'});
 let LIVE=null,liveBusy=false;
 function head(){if(!D)return;
   const miss=D.missing&&D.missing.length?` · 這次沒抓到：${esc(D.missing.join('、'))}`:'';
-  $('upd').innerHTML=(LIVE?`<span class="live">現價 ${hhmm(LIVE.at)} 更新</span> 網頁開著時每分鐘自動更新（美股延遲約 15 分鐘）· 歷史股價 ${esc(D.updated)}（台北）`:`<span class="live">股價更新 ${esc(D.updated)}（台北）</span>`)+` · ${D.items.length} 檔標的`+miss}
+  $('upd').innerHTML=(LIVE?`<span class="live">現價 ${hhmm(LIVE.at)} 更新</span> 網頁開著時每 30 秒自動更新（美股延遲約 15 分鐘）· 歷史股價 ${esc(D.updated)}（台北）`:`<span class="live">股價更新 ${esc(D.updated)}（台北）</span>`)+` · ${D.items.length} 檔標的`+miss}
 function fetchLive(){
   if(!D||liveBusy)return;liveBusy=true;
   const body={filter:[{left:'exchange',operation:'in_range',right:['NASDAQ','NYSE','AMEX','CBOE']},{left:'name',operation:'in_range',right:D.items.map(x=>tvName(x.sym))}],columns:['name','close','change_abs','time'],range:[0,500]};

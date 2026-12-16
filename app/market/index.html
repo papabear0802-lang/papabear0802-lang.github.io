@@ -109,7 +109,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
     <div>
       <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
       <h1>全球市場行情與財經重點</h1>
-      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每分鐘自動更新；財經新聞每小時整理一次。</p>
+      <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 30 秒自動更新；財經新聞每小時整理一次。</p>
     </div>
     <span class="live off" id="liveTag">載入中</span>
   </div>
@@ -142,7 +142,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 <script>
 const TVS='https://scanner.tradingview.com/global/scan';
 const NEWS='https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/news/news.json';
-const LIVE_MS=60*1000;
+const LIVE_MS=30*1000;
 // [代號, 名稱, 小字, 種類]  種類：y = 殖利率
 const GROUPS=[
   ['美股',[['SP:SPX','S&P 500','標普 500'],['TVC:IXIC','那斯達克','綜合指數'],['TVC:DJI','道瓊工業',''],['TVC:SOX','費城半導體',''],['TVC:VIX','VIX 恐慌指數','']]],
@@ -164,6 +164,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const twTime=ms=>{const d=new Date(ms+8*3600e3);return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())};
+const twTimeS=ms=>{const d=new Date(ms+8*3600e3);return twTime(ms)+':'+pad(d.getUTCSeconds())};
 const twDay=ms=>{const d=new Date(ms+8*3600e3);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate()};
 const ok=v=>typeof v==='number'&&isFinite(v);
 const cls=v=>!ok(v)||Math.abs(v)<1e-9?'flat':v>0?'up':'dn';
@@ -193,7 +194,7 @@ async function loadQuotes(){
 function renderQuotes(){
   const has=Object.keys(Q).length>0;
   const tag=$('liveTag');
-  if(has&&!qErr){tag.className='live';tag.textContent='行情 '+twTime(qAt)+' 更新'}
+  if(has&&!qErr){tag.className='live';tag.textContent='行情 '+twTimeS(qAt)+' 更新'}
   else if(has){tag.className='live off';tag.textContent='行情暫時抓不到，顯示 '+twTime(qAt)+' 的資料'}
   else if(qErr){tag.className='live off';tag.textContent='行情暫時抓不到'}
   $('mktNote').textContent=qErr&&!has?'行情暫時抓不到，稍後會自動再試'+(location.search.includes('debug')?'（'+qErr+'）':''):'紅漲綠跌；部分交易所報價延遲 10–20 分鐘，詳見頁尾說明';
@@ -244,7 +245,7 @@ $('more').addEventListener('click',()=>{shown+=40;renderNews()});
 
 renderQuotes();loadQuotes();loadNews();
 setInterval(()=>{if(!document.hidden)loadQuotes()},LIVE_MS);
-setInterval(()=>{if(!document.hidden)loadNews()},LIVE_MS);
+setInterval(()=>{if(!document.hidden)loadNews()},60*1000);
 setInterval(()=>{if(!document.hidden&&N)renderNews()},60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews()}});
 </script>
