@@ -198,7 +198,7 @@ function scoreTable(A,B){
   add('最高身故保障倍數',function(p){var m=0;p.rows.forEach(function(x){if(x[3]&&x[7]/x[3]>m)m=x[7]/x[3]});return m},null,'high');
   var h='<thead><tr><th>項目</th><th class="ca">A｜'+A.name+'</th><th class="cb">B｜'+B.name+'</th></tr></thead><tbody>';
   L.forEach(function(l){var a=l[1],b=l[2],ca='',cb='';
-    var money=l[3]==='high$',tol=money?0.5:/年度（/.test(l[0])?0.5:/報酬/.test(l[0])?0.00005:0.005;if(a!=null&&b!=null&&Math.abs(a-b)>tol){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
+    var money=l[3]==='high$',tol=money?Math.max(Math.abs(a||0),Math.abs(b||0))*0.001:/年度（/.test(l[0])?0.5:/報酬/.test(l[0])?0.00005:0.005;if(a!=null&&b!=null&&Math.abs(a-b)>tol){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
     var f=money?function(v){return fmt(v,A.cur)}:/年度（/.test(l[0])?function(v){return v==null?'未回本':'第 '+v+' 年'}:/報酬/.test(l[0])?pct:mult;
     h+='<tr><td>'+l[0]+'</td><td class="'+ca+'">'+f(a)+'</td><td class="'+cb+'">'+f(b)+'</td></tr>'});
   $('score').innerHTML=h+'</tbody>'}
