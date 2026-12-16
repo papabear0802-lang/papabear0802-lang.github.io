@@ -57,6 +57,13 @@ table.det{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeri
 .det td.sa{border-left:2px solid var(--a)}.det td.sb{border-left:2px solid var(--b)}
 .det tr.hl td{background:light-dark(#fff8e1,#2a2410)}
 .neg{color:var(--b)}
+.cond{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 0 18px;padding:14px;border:1px solid var(--rule);border-radius:12px;background:var(--card)}
+.cond label{display:block;font-size:13px;font-weight:700;margin-bottom:4px}
+.cond input{width:100%;font:500 16px/1.3 inherit;font-family:inherit;padding:10px;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.cond .pa input{border-color:var(--a)}.cond .pb input{border-color:var(--b)}
+.warn{margin:10px 0 0;padding:8px 10px;border-radius:8px;font-size:13px;background:light-dark(#fdecea,#3a1418);color:light-dark(#8a1020,#ffb3bd)}
+.ok{margin:10px 0 0;font-size:13px;color:var(--mute)}
+@media(max-width:760px){.cond{grid-template-columns:repeat(2,minmax(0,1fr))}}
 footer{margin-top:28px;font-size:13px;color:var(--mute)}
 @media(max-width:760px){.pick2{grid-template-columns:1fr}#swap{justify-self:center}.cases{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -68,7 +75,7 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 <a class="back" href="../../">← 回首頁</a>
 <div class="top">
 <h1>保險商品比較</h1>
-<p class="sub">選兩張國泰人壽的試算案例並排比較：解約金、身故保障、回本年度與預估年化報酬。</p>
+<p class="sub">選兩個國泰人壽商品，輸入被保險人性別、年齡與保費或保額，並排比較解約金、身故保障、回本年度與預估年化報酬。</p>
 </div>
 
 <div class="pick2">
@@ -77,9 +84,16 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
   <div class="pb"><label for="selB">商品 B</label><select id="selB"></select></div>
 </div>
 
+<div class="cond" id="cond">
+  <div><label for="sex">被保險人性別</label><select id="sex"><option value="男">男</option><option value="女">女</option></select></div>
+  <div><label for="age">保險年齡</label><input id="age" type="number" min="0" max="90" inputmode="numeric"></div>
+  <div><label for="basis">金額依據</label><select id="basis"><option value="prem">年繳保費</option><option value="total">總繳保費</option><option value="sa">保額</option></select></div>
+  <div class="pa"><label for="amtA" id="amtAL">A 金額</label><input id="amtA" type="number" min="0" step="any" inputmode="decimal"></div>
+  <div class="pb"><label for="amtB" id="amtBL">B 金額</label><input id="amtB" type="number" min="0" step="any" inputmode="decimal"></div>
+</div>
 <div class="cases" id="cases"></div>
 
-<p class="note" id="note">每張都是試算表裡的範例案例，年齡、保額、幣別各不相同，金額大小不能直接比，請看「倍數」與「年化報酬」。「預估」數字依假設宣告利率計算，不是保證值；「保證」是基本保額部分。</p>
+<p class="note" id="note">金額是用試算表裡同性別、同年齡的案例按比例換算，高保費折減等級不同時會有些微差距；沒有同性別、同年齡的試算時會標紅字提醒。「預估」數字依假設宣告利率計算，不是保證值；「保證」是基本保額部分。</p>
 
 <h3>重點比較</h3>
 <table class="score" id="score"></table>
@@ -108,7 +122,7 @@ footer{margin-top:28px;font-size:13px;color:var(--mute)}
 </main>
 <script>
 (function(){
-var D,P=[],st={a:0,b:1,m:'cvx',r:30,y:'key'};
+var D,P=[],st={a:0,b:1,m:'cvx',r:30,y:'key',sex:'男',age:40,basis:'prem',amtA:0,amtB:0,bEdited:false};
 var $=function(i){return document.getElementById(i)};
 // 欄位：0年度 1年齡 2年繳保費 3累積保費 4保證解約金 5保證身故 6預估解約金 7預估身故 8累積已領生存金
 function fmt(v,cur){if(v==null)return '—';return (cur==='USD'?'$':'')+Math.round(v).toLocaleString('en-US')}
@@ -130,13 +144,34 @@ function series(p,m){return p.rows.map(function(x,i){var y;
   else y=irrAt(p,i+1);
   return [x[0],y]})}
 function breakeven(p,col){for(var i=0;i<p.rows.length;i++){var x=p.rows[i];if(x[3]&&(x[col]+(col===6?(x[8]||0):0))>=x[3])return x[0]}return null}
-function label(p){return p.name+'｜'+p.pay+'年期・'+p.sex+p.age+'歲・'+(p.cur==='USD'?'美元':'台幣')}
+function label(p){return p.name+'｜'+p.pay+'年期・'+(p.cur==='USD'?'美元':'台幣')+'（有試算：'+p.cases.map(function(c){return c.sex+c.age+'歲'}).join('、')+'）'}
+function pickCase(p){var best=null,bs=1e9;p.cases.forEach(function(c){var sc=(c.sex===st.sex?0:1000)+Math.abs(c.age-st.age);if(sc<bs){bs=sc;best=c}});return best}
+function baseOf(c,basis){return basis==='prem'?c.rows[0][2]:basis==='total'?c.rows[c.rows.length-1][3]:c.sa}
+function defAmt(p){return baseOf(pickCase(p),st.basis)}
+function view(p,amt){var c=pickCase(p),b=baseOf(c,st.basis),k=amt>0&&b?amt/b:1;
+  return {name:p.name,full:p.full,cur:p.cur,pay:p.pay,mode:p.mode,rate:c.rate,sex:c.sex,age:c.age,sa:c.sa*k,k:k,
+    matched:c.sex===st.sex&&c.age===st.age,
+    rows:c.rows.map(function(x){return x.map(function(v,i){return i<2||v==null?v:v*k})})}}
+function curName(c){return c==='USD'?'美元':'台幣'}
+function resetAmts(){var A=P[st.a],B=P[st.b];st.amtA=Math.round(defAmt(A));
+  st.amtB=(B.cur===A.cur)?st.amtA:Math.round(defAmt(B));st.bEdited=false;syncInputs()}
+function syncInputs(){var bl={prem:'年繳保費',total:'總繳保費',sa:'保額'}[st.basis];
+  $('amtAL').textContent='A '+bl+'（'+curName(P[st.a].cur)+'）';$('amtBL').textContent='B '+bl+'（'+curName(P[st.b].cur)+'）';
+  $('amtA').value=st.amtA;$('amtB').value=st.amtB;$('sex').value=st.sex;$('age').value=st.age}
 function build(){
   ['selA','selB'].forEach(function(id,k){var s=$(id);s.innerHTML='';
     P.forEach(function(p,i){var o=document.createElement('option');o.value=i;o.textContent=label(p);s.appendChild(o)});
     s.value=k?st.b:st.a;
-    s.onchange=function(){st[k?'b':'a']=+s.value;render()}});
-  $('swap').onclick=function(){var t=st.a;st.a=st.b;st.b=t;$('selA').value=st.a;$('selB').value=st.b;render()};
+    s.onchange=function(){var key=k?'b':'a',old=P[st[key]].cur;st[key]=+s.value;
+      if(!k){if(P[st.a].cur!==old)st.amtA=Math.round(defAmt(P[st.a]));if(!st.bEdited&&P[st.b].cur===P[st.a].cur)st.amtB=st.amtA}
+      else if(P[st.b].cur!==old||(!st.bEdited&&P[st.b].cur!==P[st.a].cur)){st.amtB=P[st.b].cur===P[st.a].cur?st.amtA:Math.round(defAmt(P[st.b]));st.bEdited=false}
+      syncInputs();render()}});
+  $('swap').onclick=function(){var t=st.a;st.a=st.b;st.b=t;t=st.amtA;st.amtA=st.amtB;st.amtB=t;$('selA').value=st.a;$('selB').value=st.b;syncInputs();render()};
+  $('sex').onchange=function(){st.sex=$('sex').value;render()};
+  $('age').oninput=function(){var v=parseInt($('age').value,10);if(!isNaN(v)){st.age=v;render()}};
+  $('basis').onchange=function(){st.basis=$('basis').value;resetAmts();render()};
+  $('amtA').oninput=function(){var v=parseFloat($('amtA').value);if(v>0){st.amtA=v;if(!st.bEdited&&P[st.b].cur===P[st.a].cur){st.amtB=v;$('amtB').value=v}render()}};
+  $('amtB').oninput=function(){var v=parseFloat($('amtB').value);if(v>0){st.amtB=v;st.bEdited=true;render()}};
   [['mtabs','m'],['rtabs','r'],['ytabs','y']].forEach(function(g){$(g[0]).querySelectorAll('button').forEach(function(b){
     b.onclick=function(){$(g[0]).querySelectorAll('button').forEach(function(x){x.setAttribute('aria-pressed',x===b)});
       var v=b.dataset[g[1]];st[g[1]]=(g[1]==='r')?+v:v;render()}})});
@@ -144,8 +179,10 @@ function build(){
 function caseCard(p,cls){var r=p.rows,tot=r[r.length-1][3];
   return '<div class="case '+cls+'"><h2>'+(cls==='a'?'A｜':'B｜')+p.name+'</h2><p class="full">'+p.full+'</p><dl class="kv">'+
   [['幣別',p.cur==='USD'?'美元':'新台幣'],['被保險人',p.sex+'性 '+p.age+' 歲'],['繳費',p.pay+' 年・'+p.mode],
-   ['年繳保費',fmt(r[0][2],p.cur)],['總繳保費',fmt(tot,p.cur)],['假設宣告利率',p.rate]]
-  .map(function(k){return '<div><dt>'+k[0]+'</dt><dd>'+k[1]+'</dd></div>'}).join('')+'</dl></div>'}
+   ['保額',fmt(p.sa,p.cur)],['年繳保費',fmt(r[0][2],p.cur)],['總繳保費',fmt(tot,p.cur)]]
+  .map(function(k){return '<div><dt>'+k[0]+'</dt><dd>'+k[1]+'</dd></div>'}).join('')+'</dl>'+
+  (p.matched?'<p class="ok">假設宣告利率 '+p.rate+'。依 '+p.sex+'性 '+p.age+' 歲試算，金額已換算成你輸入的'+({prem:'年繳保費',total:'總繳保費',sa:'保額'})[st.basis]+'。</p>'
+   :'<p class="warn">這個商品還沒有 '+st.sex+'性 '+st.age+' 歲的試算資料，下面用 '+p.sex+'性 '+p.age+' 歲的案例，金額只按比例換算，數字不準，僅供參考。</p>')+'</div>'}
 function row(p,y){return p.rows[y-1]}
 function scoreTable(A,B){
   var L=[];
@@ -155,12 +192,14 @@ function scoreTable(A,B){
   add('保證回本年度（保證解約金≥已繳）',be(4),null,'low');
   [10,20,30].forEach(function(y){add('第 '+y+' 年 預估解約金倍數',function(p){var x=row(p,y);return x?(x[6]+(x[8]||0))/x[3]:null},null,'high')});
   [10,20,30].forEach(function(y){add('第 '+y+' 年 預估年化報酬',function(p){return irrAt(p,y)},null,'high')});
+  if(A.cur===B.cur){[10,20,30].forEach(function(y){add('第 '+y+' 年 預估解約金（含已領）',function(p){var x=row(p,y);return x?x[6]+(x[8]||0):null},null,'high$')});
+    add('繳費期滿 預估身故保障',function(p){var x=row(p,p.pay);return x?x[7]:null},null,'high$')}
   add('繳費期滿 身故保障倍數',function(p){var x=row(p,p.pay);return x?x[7]/x[3]:null},null,'high');
   add('最高身故保障倍數',function(p){var m=0;p.rows.forEach(function(x){if(x[3]&&x[7]/x[3]>m)m=x[7]/x[3]});return m},null,'high');
   var h='<thead><tr><th>項目</th><th class="ca">A｜'+A.name+'</th><th class="cb">B｜'+B.name+'</th></tr></thead><tbody>';
   L.forEach(function(l){var a=l[1],b=l[2],ca='',cb='';
-    var tol=/年度/.test(l[0])?0.5:/報酬/.test(l[0])?0.00005:0.005;if(a!=null&&b!=null&&Math.abs(a-b)>tol){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
-    var f=/年度/.test(l[0])?function(v){return v==null?'未回本':'第 '+v+' 年'}:/報酬/.test(l[0])?pct:mult;
+    var money=l[3]==='high$',tol=money?0.5:/年度（/.test(l[0])?0.5:/報酬/.test(l[0])?0.00005:0.005;if(a!=null&&b!=null&&Math.abs(a-b)>tol){var aw=l[3]==='low'?a<b:a>b;if(aw)ca='win';else cb='winb'}
+    var f=money?function(v){return fmt(v,A.cur)}:/年度（/.test(l[0])?function(v){return v==null?'未回本':'第 '+v+' 年'}:/報酬/.test(l[0])?pct:mult;
     h+='<tr><td>'+l[0]+'</td><td class="'+ca+'">'+f(a)+'</td><td class="'+cb+'">'+f(b)+'</td></tr>'});
   $('score').innerHTML=h+'</tbody>'}
 function chart(A,B){
@@ -211,12 +250,12 @@ function detail(A,B){
     return '<td class="'+cls+'">'+x[1]+'</td><td>'+fmt(x[3],p.cur)+'</td><td>'+fmt(x[6],p.cur)+(x[8]?'<br><small>＋已領 '+fmt(x[8],p.cur)+'</small>':'')+'</td><td'+(m!=null&&m<1?' class="neg"':'')+'>'+mult(m)+'</td><td>'+fmt(x[7],p.cur)+'</td><td'+(irr!=null&&irr<0?' class="neg"':'')+'>'+pct(irr)+'</td>'}
   ys.forEach(function(y){var hl=(y===A.pay||y===B.pay)?' class="hl"':'';h+='<tr'+hl+'><td>'+y+'</td>'+cells(A,y,'sa')+cells(B,y,'sb')+'</tr>'});
   $('det').innerHTML=h+'</tbody>'}
-function render(){var A=P[st.a],B=P[st.b];
+function render(){var A=view(P[st.a],st.amtA),B=view(P[st.b],st.amtB);
   $('cases').innerHTML=caseCard(A,'a')+caseCard(B,'b');
   scoreTable(A,B);chart(A,B);detail(A,B)}
-fetch('products.json?v=1').then(function(r){return r.json()}).then(function(d){D=d;P=d.products;
+fetch('products.json?v=2').then(function(r){return r.json()}).then(function(d){D=d;P=d.products;
   var ia=P.findIndex(function(p){return p.name==='萬事美利'}),ib=P.findIndex(function(p){return p.name==='萬年美利'});
-  st.a=ia<0?0:ia;st.b=ib<0?1:ib;build();render()}).catch(function(){$('cases').innerHTML='<p>資料載入失敗，請重新整理。</p>'});
+  st.a=ia<0?0:ia;st.b=ib<0?1:ib;var c0=P[st.a].cases[0];st.sex=c0.sex;st.age=c0.age;build();resetAmts();render()}).catch(function(){$('cases').innerHTML='<p>資料載入失敗，請重新整理。</p>'});
 })();
 </script>
 </body>
