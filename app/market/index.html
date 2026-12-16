@@ -30,7 +30,7 @@ button{font:inherit;cursor:pointer;color:var(--ink)}
 button:focus-visible,a:focus-visible{outline:3px solid #f4c430;outline-offset:2px}
 .up{color:var(--up)}.dn{color:var(--dn)}.flat{color:var(--mute)}
 /* 重點磚 */
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,190px),1fr));gap:10px;margin-top:18px}
 .tile{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:10px 12px}
 .tile .n{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tile .p{font:700 20px/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -42,8 +42,8 @@ button:focus-visible,a:focus-visible{outline:3px solid #f4c430;outline-offset:2p
 .box h3 small{font-weight:400;color:var(--mute);font-size:12px}
 .tbl{overflow-x:auto}
 table{width:100%;border-collapse:collapse}
-th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);white-space:nowrap}
-td{padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:middle}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);white-space:nowrap}
+td{padding:8px 8px;font-size:15px;border-bottom:1px solid var(--rule);vertical-align:middle}
 tr:last-child td{border-bottom:0}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 th.num{text-align:right}
@@ -52,6 +52,7 @@ td.nm a{color:inherit;text-decoration:none;font-weight:500}
 td.nm a:hover{text-decoration:underline}
 td.nm small{display:block;color:var(--mute);font-size:12px}
 td.big{font-weight:700}
+td.num small{display:block;font-size:12px;opacity:.85}
 @media (max-width:640px){.hm{display:none}}
 /* 新聞 */
 .tabs{display:flex;flex-wrap:wrap;gap:6px}
@@ -174,10 +175,9 @@ function renderQuotes(){
       const ch=y?x.change_abs:x.change;
       const name=s==='SPREAD'?`${esc(n)}<small>${esc(sm)}</small>`:`<a href="${tvUrl(s)}" target="_blank" rel="noopener">${esc(n)}</a>${sm?`<small>${esc(sm)}</small>`:''}`;
       return `<tr><td class="nm">${name}</td><td class="num big">${s==='SPREAD'?(ok(x.close)?(x.close*100).toFixed(1)+' bp':'—'):fmtP(x.close,s)}</td>`+
-        `<td class="num ${cls(ch)}">${fmtChg(x.change_abs,s)}</td>`+
-        `<td class="num ${cls(ch)}">${y?'':fmtPct(x.change)}</td>`+
+        `<td class="num ${cls(ch)}">${y?fmtChg(x.change_abs,s):fmtPct(x.change)+'<small>'+fmtChg(x.change_abs,s)+'</small>'}</td>`+
         `<td class="num hm ${cls(x['Perf.W'])}">${fmtPct(x['Perf.W'])}</td><td class="num hm ${cls(x['Perf.1M'])}">${fmtPct(x['Perf.1M'])}</td><td class="num hm ${cls(x['Perf.YTD'])}">${fmtPct(x['Perf.YTD'])}</td></tr>`}).join('');
-    return `<div class="box"><h3>${esc(g)}${isY?'<small>漲跌以 bp 表示；週、月、今年為殖利率本身的變動幅度</small>':''}</h3><div class="tbl"><table><thead><tr><th>名稱</th><th class="num">最新</th><th class="num">漲跌</th><th class="num">${isY?'':'漲跌%'}</th><th class="num hm">週</th><th class="num hm">月</th><th class="num hm">今年</th></tr></thead><tbody>${body}</tbody></table></div></div>`}).join('');
+    return `<div class="box"><h3>${esc(g)}${isY?'<small>漲跌以 bp 表示；週、月、今年為殖利率本身的變動幅度</small>':''}</h3><div class="tbl"><table><thead><tr><th>名稱</th><th class="num">最新</th><th class="num">漲跌</th><th class="num hm">週</th><th class="num hm">月</th><th class="num hm">今年</th></tr></thead><tbody>${body}</tbody></table></div></div>`}).join('');
 }
 
 // 新聞
