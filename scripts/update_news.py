@@ -35,6 +35,11 @@ CATS = {
 }
 
 # 國泰人壽相關新聞：標記 k=1，網頁會特別標出並排在前面
+# 稅務保險只收台灣：標題要有稅務或保險字眼，且不是國外新聞、不是香港或海外媒體
+TAX_KW = re.compile(r"稅|保險|壽險|產險|保單|保費|保戶|國稅局|財政部|金管會|保險局|理賠|年金|勞保|健保|退休金|人壽|國壽")
+FOREIGN = re.compile(r"美國|美高中|中國|大陸|陸股|陸韓|港股|香港|港府|日本|韓國|德國|法國|英國|歐洲|歐盟|加拿大|澳洲|印度|越南|新加坡"
+                     r"|川普|白宮|國會|聯準會|加密|比特幣|關稅|反傾銷|美股")
+FOREIGN_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭條日報|東方|on\.cc|am730|etnet|新浪|世界新聞網|TradingView")
 CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
@@ -182,6 +187,8 @@ def main():
         cathay = bool(CATHAY.search(x["t"] + " " + (x.get("s") or "")))
         if cathay:
             x["k"] = 1
+        elif x["c"] == "tax" and (not TAX_KW.search(x["t"]) or FOREIGN.search(x["t"]) or FOREIGN_SRC.search(x["src"])):
+            continue
         elif per.get(x["c"], 0) >= MAX_PER_CAT:
             continue
         seen.add(k)
