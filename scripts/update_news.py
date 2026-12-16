@@ -1,0 +1,185 @@
+"""每小時整理全球財經重點新聞。
+
+GitHub Actions 依 .github/workflows/update-news.yml 執行。
+從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，
+依主題分類、去掉重複標題，輸出 <out>/news.json，由 workflow 推到 news 分支，
+網頁從 raw.githubusercontent.com 讀取（網頁本身不能直接跨網域抓這些新聞）。
+
+只保留標題、來源、時間、連結與簡短摘要；單一來源失敗不影響其他來源。
+"""
+import argparse
+import html
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from pathlib import Path
+
+UA = "Mozilla/5.0 (compatible; news-digest/1.0; +https://github.com/)"
+KEEP_HOURS = 48
+MAX_PER_CAT = 60
+
+# 分類：key -> 頁面上的分頁名稱
+CATS = {
+    "top": "頭條",
+    "us": "美股國際",
+    "tw": "台股",
+    "asia": "日股陸港",
+    "bond": "債市匯市",
+    "cmd": "原物料貴金屬",
+}
+
+# 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
+CNYES = [
+    ("headline", "top"),
+    ("wd_stock", "us"),
+    ("us_stock", "us"),
+    ("tw_stock", "tw"),
+    ("cn_stock", "asia"),
+    ("hk_stock", "asia"),
+    ("jp_stock", "asia"),
+    ("forex", "bond"),
+    ("bond", "bond"),
+    ("future", "cmd"),
+    ("commodity", "cmd"),
+]
+
+
+def gnews_search(q):
+    return ("https://news.google.com/rss/search?q=" + urllib.parse.quote(q + " when:1d")
+            + "&hl=zh-TW&gl=TW&ceid=TW:zh-Hant")
+
+
+RSS = [
+    ("Google 新聞", "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-TW&gl=TW&ceid=TW:zh-Hant", "top"),
+    ("Google 新聞", gnews_search("美股 OR 華爾街 OR 聯準會"), "us"),
+    ("Google 新聞", gnews_search("台股 OR 加權指數 OR 台積電"), "tw"),
+    ("Google 新聞", gnews_search("日股 OR 日經 OR 陸股 OR 港股 OR 上證"), "asia"),
+    ("Google 新聞", gnews_search("美債 OR 殖利率 OR 債市 OR 美元指數 OR 匯率"), "bond"),
+    ("Google 新聞", gnews_search("油價 OR 金價 OR 黃金 OR 原物料 OR 銅價"), "cmd"),
+    ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=intl-markets", "us"),
+    ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=tw-market", "tw"),
+    ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=news", "top"),
+]
+
+
+def get(url, timeout=20):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
+
+
+def clean(s, n=None):
+    s = html.unescape(re.sub(r"<[^>]+>", " ", s or ""))
+    s = re.sub(r"\s+", " ", s).strip()
+    if n and len(s) > n:
+        s = s[: n - 1].rstrip() + "…"
+    return s
+
+
+def safe_url(u):
+    u = (u or "").strip()
+    return u if re.match(r"^https?://", u) else ""
+
+
+def from_cnyes(cat_code, cat, log):
+    url = f"https://api.cnyes.com/media/api/v1/newslist/category/{cat_code}?limit=30"
+    j = json.loads(get(url))
+    rows = ((j.get("items") or {}).get("data")) or []
+    out = []
+    for x in rows:
+        nid = x.get("newsId")
+        t = clean(x.get("title"))
+        ts = x.get("publishAt")
+        if not (nid and t and ts):
+            continue
+        out.append({"t": t, "u": f"https://news.cnyes.com/news/id/{int(nid)}", "src": "鉅亨網",
+                    "ts": int(ts), "s": clean(x.get("summary"), 120), "c": cat})
+    log.append(f"cnyes/{cat_code}: {len(out)}")
+    return out
+
+
+def from_rss(src, url, cat, log):
+    root = ET.fromstring(get(url))
+    out = []
+    for it in root.iter("item"):
+        t = clean(it.findtext("title"))
+        link = safe_url(it.findtext("link"))
+        pub = it.findtext("pubDate")
+        if not (t and link and pub):
+            continue
+        try:
+            ts = int(parsedate_to_datetime(pub).timestamp())
+        except Exception:
+            continue
+        s_el = it.find("source")
+        who = clean(s_el.text) if s_el is not None and s_el.text else src
+        # Google 新聞標題後面會接「 - 來源」
+        if who and t.endswith(" - " + who):
+            t = t[: -len(who) - 3].strip()
+        desc = "" if src == "Google 新聞" else clean(it.findtext("description"), 120)
+        out.append({"t": t, "u": link, "src": who, "ts": ts, "s": desc, "c": cat})
+    log.append(f"{src} {cat}: {len(out)}")
+    return out
+
+
+def norm(t):
+    return re.sub(r"[\s\W_]+", "", t.lower())[:40]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="news-out")
+    a = ap.parse_args()
+    out_dir = Path(a.out)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    log, items, ok = [], [], 0
+    for code, cat in CNYES:
+        try:
+            got = from_cnyes(code, cat, log)
+            items += got
+            ok += bool(got)
+        except Exception as e:  # 某個分類不存在或暫時失敗就略過
+            log.append(f"cnyes/{code}: FAIL {type(e).__name__} {e}")
+        time.sleep(0.3)
+    for src, url, cat in RSS:
+        try:
+            got = from_rss(src, url, cat, log)
+            items += got
+            ok += bool(got)
+        except Exception as e:
+            log.append(f"{src} {cat}: FAIL {type(e).__name__} {e}")
+        time.sleep(0.3)
+    print("\n".join(log))
+
+    if not ok:
+        print("所有新聞來源都失敗，保留上一份", file=sys.stderr)
+        return 1
+
+    now = int(time.time())
+    items = [x for x in items if now - KEEP_HOURS * 3600 <= x["ts"] <= now + 600]
+    items.sort(key=lambda x: -x["ts"])
+    seen, per, final = set(), {}, []
+    for x in items:
+        k = norm(x["t"])
+        if not k or k in seen:
+            continue
+        if per.get(x["c"], 0) >= MAX_PER_CAT:
+            continue
+        seen.add(k)
+        per[x["c"]] = per.get(x["c"], 0) + 1
+        final.append(x)
+
+    doc = {"updated": now, "cats": CATS, "items": final}
+    (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"寫入 {len(final)} 則：" + ", ".join(f"{CATS[k]} {v}" for k, v in per.items()))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

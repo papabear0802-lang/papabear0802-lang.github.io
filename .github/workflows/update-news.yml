@@ -1,0 +1,41 @@
+name: 更新財經新聞
+
+# 每小時整理一次全球財經重點新聞（GitHub 排程忙時可能晚幾分鐘到十幾分鐘才開始）。
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-news
+  cancel-in-progress: false
+
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_news.py --out news-out
+      - name: 存到 news 分支（只留最新一份）
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/news.index
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git fetch -q --depth=1 origin +news:refs/remotes/origin/news || true
+          git --work-tree=news-out add -A
+          tree=$(git write-tree)
+          if [ "$(git rev-parse -q --verify 'refs/remotes/origin/news^{tree}')" = "$tree" ]; then
+            echo "新聞沒有變動，不用更新"; exit 0
+          fi
+          commit=$(echo "財經新聞 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
+          git push -q -f origin "$commit:refs/heads/news"
