@@ -1,6 +1,6 @@
-/* 耶誕主題（工具頁共用）。節後要拿掉：刪除各頁引用 assets/xmas.css 與 assets/xmas.js 的兩行即可 */
+/* 耶誕主題（首頁與各工具頁共用）。節後要拿掉：刪除各頁引用 assets/xmas.css 與 assets/xmas.js 的兩行即可 */
 :root{--x-pine:light-dark(#0f4d34,#1d6b4a);--x-pine2:light-dark(#0a3a27,#123d2b);--x-gold:light-dark(#b8860b,#f2c14e)}
-body{background:radial-gradient(circle at 10% 0,light-dark(#f3f8f5,#0f1a17),transparent 60%),var(--bg)}
+body{background:radial-gradient(circle at 10% 0,light-dark(#f3f8f5,#0f1a17),transparent 60%),radial-gradient(circle at 95% 100%,light-dark(#fbf3e2,#1a1410),transparent 55%),var(--bg)}
 .xhero{position:relative;border-radius:18px;padding:34px clamp(16px,3vw,28px) 26px!important;margin-bottom:18px;color:#fff8e7;
 background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40%),linear-gradient(135deg,var(--x-pine),var(--x-pine2));overflow:hidden;box-shadow:0 6px 20px rgba(10,58,39,.25)}
 .xhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 14px repeat-x;opacity:.9;pointer-events:none}
@@ -16,9 +16,40 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 .xlights i:nth-child(4n+3){background:#4dd88a;color:#4dd88a;animation-delay:.8s}
 .xlights i:nth-child(4n){background:#6ab8ff;color:#6ab8ff;animation-delay:1.2s}
 @keyframes xblink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* 主視覺加強：夜空星光、雪地、聖誕樹、雪橇（都在文字後面，不擋操作） */
+.xdeco{background:radial-gradient(ellipse 55% 90% at 88% 8%,rgba(255,214,120,.30),transparent 60%),
+  radial-gradient(ellipse 50% 70% at 5% 100%,rgba(255,255,255,.08),transparent 70%),
+  linear-gradient(160deg,#0d4630 0%,#0e4a33 45%,#082c1f 100%)!important}
+.xdeco>:not(.xlayer):not(.xlights):not(.lights){position:relative;z-index:1}
+.xdeco h1{text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.xdeco .xgreet,.xdeco .greet{text-shadow:0 0 12px rgba(242,193,78,.55)}
+.xlayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:0}
+.xstar{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px rgba(255,255,255,.8);animation:xtwinkle 3s ease-in-out infinite}
+@keyframes xtwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+.xhill{position:absolute;left:-5%;right:-5%;bottom:0;height:40px;background:radial-gradient(ellipse 40% 100% at 20% 100%,rgba(255,255,255,.16),transparent 70%),radial-gradient(ellipse 45% 100% at 78% 100%,rgba(255,255,255,.22),transparent 70%)}
+.xtree{position:absolute;right:clamp(14px,3vw,34px);bottom:6px;height:min(86%,168px);width:auto;filter:drop-shadow(0 4px 10px rgba(0,0,0,.35))}
+.xtree .tw{animation:xtwinkle2 2.4s ease-in-out infinite}
+.xtree .tw.d1{animation-delay:.8s}.xtree .tw.d2{animation-delay:1.6s}
+@keyframes xtwinkle2{0%,100%{opacity:.45}50%{opacity:1}}
+.xtree .ts{transform-box:fill-box;transform-origin:center;animation:xglow 2.6s ease-in-out infinite}
+@keyframes xglow{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:1;transform:scale(1.15)}}
+.xsleigh{position:absolute;top:30px;left:-160px;width:140px;opacity:0;animation:xfly 26s linear 3s infinite}
+@keyframes xfly{0%{left:-160px;opacity:0;transform:translateY(0)}3%{opacity:.7}25%{transform:translateY(-8px)}50%{left:105%;opacity:.7;transform:translateY(4px)}52%,100%{left:110%;opacity:0}}
+@media (min-width:760px){.xdeco{padding-right:200px!important}}
+@media (max-width:759px){.xtree{height:min(70%,110px);opacity:.35}.xsleigh{display:none}}
+
+/* 背景暖色光暈（在內容後面） */
+.xbokeh{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.xbokeh span{position:absolute;border-radius:50%;filter:blur(40px);opacity:.14;animation:xpulse 9s ease-in-out infinite}
+@keyframes xpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+@media (prefers-color-scheme:dark){.xbokeh span{opacity:.22}}
+
+/* 飄雪：大小、遠近不同，左右飄動 */
 .xsnow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
-.xsnow b{position:absolute;top:-12px;color:light-dark(#b9d3e6,#fff);font-weight:400;opacity:.8;animation:xfall linear infinite}
-@keyframes xfall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.xsnow{display:none}.xlights i{animation:none}}
+.xsnow b{position:absolute;top:-14px;color:light-dark(#a9c6dc,#fff);font-weight:400;opacity:.8;animation:xfall linear infinite;text-shadow:0 0 4px light-dark(rgba(120,160,190,.35),rgba(255,255,255,.6))}
+.xsnow b.far{filter:blur(1px);opacity:.45}
+@keyframes xfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(calc(var(--dx,20px)*-1),55vh) rotate(180deg)}100%{transform:translate(var(--dx,20px),112vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.xsnow,.xsleigh{display:none}.xlights i,.xstar,.xtree .tw,.xtree .ts,.xbokeh span{animation:none}}
 /* 基金頁的選單底色改成松綠 */
 .picker{background:linear-gradient(135deg,var(--x-pine),var(--x-pine2))!important}

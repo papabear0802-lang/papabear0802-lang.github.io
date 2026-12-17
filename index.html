@@ -47,6 +47,8 @@ a.card:hover{box-shadow:0 6px 18px light-dark(rgba(184,134,11,.25),rgba(242,193,
 @keyframes fall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
 </style>
+<link rel="stylesheet" href="assets/xmas.css?v=2">
+<script src="assets/xmas.js?v=2" defer></script>
 </head>
 <body>
 <main>
@@ -89,13 +91,5 @@ a.card:hover{box-shadow:0 6px 18px light-dark(rgba(184,134,11,.25),rgba(242,193,
   </div>
   <footer>本站內容僅供個人研究參考，不構成任何投資建議。</footer>
 </main>
-<div class="snow" aria-hidden="true" id="snow"></div>
-<script>
-(function(){var w=document.getElementById('snow');if(!w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var f=['❄','❅','❆','•'];for(var i=0;i<36;i++){var b=document.createElement('b');b.textContent=f[i%4];
-b.style.left=(Math.random()*100)+'%';b.style.fontSize=(8+Math.random()*12)+'px';
-b.style.animationDuration=(9+Math.random()*12)+'s';b.style.animationDelay=(-Math.random()*20)+'s';
-b.style.setProperty('--dx',(Math.random()*80-40)+'px');w.appendChild(b)}})();
-</script>
 </body>
 </html>

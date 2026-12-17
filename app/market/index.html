@@ -114,6 +114,8 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 @keyframes fall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
 </style>
+<link rel="stylesheet" href="../../assets/xmas.css?v=2">
+<script src="../../assets/xmas.js?v=2" defer></script>
 </head>
 <body>
 <div class="band">
@@ -365,14 +367,6 @@ setInterval(()=>{if(!document.hidden){loadNews();loadCal()}},60*1000);
 setInterval(()=>{if(!document.hidden)loadErn()},10*60*1000);
 setInterval(()=>{if(!document.hidden&&N)renderNews()},60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-qAt>2*60*1000){loadQuotes();loadNews();loadCal()}});
-</script>
-<div class="snow" aria-hidden="true" id="snow"></div>
-<script>
-(function(){var w=document.getElementById('snow');if(!w||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-var f=['❄','❅','❆','•'];for(var i=0;i<36;i++){var b=document.createElement('b');b.textContent=f[i%4];
-b.style.left=(Math.random()*100)+'%';b.style.fontSize=(8+Math.random()*12)+'px';
-b.style.animationDuration=(9+Math.random()*12)+'s';b.style.animationDelay=(-Math.random()*20)+'s';
-b.style.setProperty('--dx',(Math.random()*80-40)+'px');w.appendChild(b)}})();
 </script>
 </body>
 </html>
