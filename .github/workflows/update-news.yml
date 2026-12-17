@@ -43,6 +43,8 @@ jobs:
         run: |
           once() {
             rm -rf news-out
+            # 每一輪先拿 main 最新的整理程式，改了規則不用等接力換棒
+            git fetch -q --depth=1 origin main && git checkout -q FETCH_HEAD -- scripts/ || true
             if ! python scripts/update_news.py --out news-out; then echo "這次整理失敗，下次再試"; return 0; fi
             git fetch -q --depth=1 origin +news:refs/remotes/origin/news || true
             # 本週經濟數據行事曆；抓不到就沿用上一份

@@ -1,5 +1,7 @@
 """每 30 分鐘整理全球財經重點新聞（含稅務保險，國泰人壽相關新聞另外標記）。
 
+不收港股相關新聞；稅務以個人遺產贈與稅、傳承與股票、不動產稅務為重點，地方國稅局活動新聞不收。
+
 GitHub Actions 依 .github/workflows/update-news.yml 執行。
 從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，
 依主題分類、去掉重複標題，輸出 <out>/news.json，由 workflow 推到 news 分支，
@@ -28,7 +30,7 @@ CATS = {
     "top": "頭條",
     "us": "美股國際",
     "tw": "台股",
-    "asia": "日股陸港",
+    "asia": "日股陸股",
     "bond": "債市匯市",
     "cmd": "原物料貴金屬",
     "tax": "稅務保險",
@@ -36,10 +38,20 @@ CATS = {
 
 # 國泰人壽相關新聞：標記 k=1，網頁會特別標出並排在前面
 # 稅務保險只收台灣：標題要有稅務或保險字眼，且不是國外新聞、不是香港或海外媒體
-TAX_KW = re.compile(r"稅|保險|壽險|產險|保單|保費|保戶|國稅局|財政部|金管會|保險局|理賠|年金|勞保|健保|退休金|人壽|國壽")
+TAX_KW = re.compile(r"稅|傳承|繼承|信託|保險|壽險|產險|保單|保費|保戶|國稅局|財政部|金管會|保險局|理賠|年金|勞保|健保|退休金|人壽|國壽")
 FOREIGN = re.compile(r"美國|美高中|中國|大陸|陸股|陸韓|港股|香港|港府|日本|韓國|德國|法國|英國|歐洲|歐盟|加拿大|澳洲|印度|越南|新加坡"
                      r"|川普|白宮|國會|聯準會|加密|比特幣|關稅|反傾銷|美股")
 FOREIGN_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭條日報|東方|on\.cc|am730|etnet|新浪|世界新聞網|TradingView")
+# 港股相關新聞一律不收（任何分頁）：標題或摘要提到港股、香港，或來源是香港媒體
+HK = re.compile(r"港股|恆生|恒生|恆指|恒指|國企指數|港交所|聯交所|香港|港府|港元|港幣|港匯|港股通|南向資金|北水")
+HK_SUM = re.compile(r"港股|恆生指數|恒生指數|恆指|恒指|港交所|港股通")  # 摘要只看明確的港股字眼
+HK_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭條日報|東方|on\.cc|am730|etnet|經濟通|格隆匯")
+# 稅務重點：個人遺產贈與稅、傳承安排、股票與不動產相關稅務，標記 p=1，網頁排在稅務保險分頁前面
+TAX_FOCUS = re.compile(r"遺產|贈與|遺贈|繼承|傳承|信託|實質課稅|最低稅負|房地合一|房屋稅|地價稅|土地增值稅|土增稅|囤房稅|契稅|不動產|房產|房地產|奢侈稅"
+                       r"|證所稅|證交稅|股利|股票.{0,4}稅|海外所得|綜所稅|個人所得|節稅|二代健保|補充保費")
+# 地方國稅局、稅務局的活動、宣導新聞不收；地方稅務機關的新聞只留跟上面重點有關的
+TAX_EVENT = re.compile(r"宣導|講座|說明會|研習|座談|徵文|抽獎|摸彩|園遊會|志工|頒獎|表揚|競賽|比賽|有獎|租稅教育|校園|健走|路跑|快閃|闖關|劇團|彩繪|義賣|捐血|視察|揭牌|聯歡|嘉年華|市集|體驗")
+LOCAL_TAX = re.compile(r"(北區|中區|南區|高雄|臺北|台北|財政部.{0,3})國稅局|[縣市](政府)?稅務局|稅捐稽徵處|稽徵所|國稅局.{0,6}(分局|服務處)")
 CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
@@ -49,7 +61,6 @@ CNYES = [
     ("us_stock", "us"),
     ("tw_stock", "tw"),
     ("cn_stock", "asia"),
-    ("hk_stock", "asia"),
     ("forex", "bond"),
     ("future", "cmd"),
 ]
@@ -64,12 +75,14 @@ RSS = [
     ("Google 新聞", "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=zh-TW&gl=TW&ceid=TW:zh-Hant", "top"),
     ("Google 新聞", gnews_search("美股 OR 華爾街 OR 聯準會"), "us"),
     ("Google 新聞", gnews_search("台股 OR 加權指數 OR 台積電"), "tw"),
-    ("Google 新聞", gnews_search("日股 OR 日經 OR 陸股 OR 港股 OR 上證"), "asia"),
+    ("Google 新聞", gnews_search("日股 OR 日經 OR 陸股 OR 上證 OR 滬深"), "asia"),
     ("Google 新聞", gnews_search("美債 OR 殖利率 OR 債市 OR 美元指數 OR 匯率"), "bond"),
     ("Google 新聞", gnews_search("油價 OR 金價 OR 黃金 OR 原物料 OR 銅價"), "cmd"),
     ("Google 新聞", gnews_search("國泰人壽 OR 國壽 OR 國泰金控"), "tax"),
     ("Google 新聞", gnews_search("壽險 OR 保險業 OR 保險局 OR 保單 OR 保費"), "tax"),
-    ("Google 新聞", gnews_search("稅務 OR 國稅局 OR 財政部 稅 OR 所得稅 OR 遺產稅 OR 贈與稅 OR 房地合一 OR 最低稅負"), "tax"),
+    ("Google 新聞", gnews_search("遺產稅 OR 贈與稅 OR 遺贈稅 OR 財富傳承 OR 資產傳承 OR 家族信託 OR 繼承"), "tax"),
+    ("Google 新聞", gnews_search("房地合一 OR 房屋稅 OR 地價稅 OR 土地增值稅 OR 囤房稅 OR 不動產 稅"), "tax"),
+    ("Google 新聞", gnews_search("股利所得 OR 證所稅 OR 證交稅 OR 最低稅負 OR 海外所得 OR 綜所稅 OR 節稅"), "tax"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=intl-markets", "us"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=tw-market", "tw"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=news", "top"),
@@ -178,17 +191,28 @@ def main():
 
     now = int(time.time())
     items = [x for x in items if now - KEEP_HOURS * 3600 <= x["ts"] <= now + 600]
-    items.sort(key=lambda x: -x["ts"])
+    items.sort(key=lambda x: (-(x["c"] == "tax" and bool(TAX_FOCUS.search(x["t"]))), -x["ts"]))
     seen, per, final = set(), {}, []
     for x in items:
         k = norm(x["t"])
         if not k or k in seen:
             continue
-        cathay = bool(CATHAY.search(x["t"] + " " + (x.get("s") or "")))
+        text = x["t"] + " " + (x.get("s") or "")
+        if HK.search(x["t"]) or HK_SUM.search(x.get("s") or "") or HK_SRC.search(x["src"]):
+            continue
+        cathay = bool(CATHAY.search(text))
         if cathay:
             x["k"] = 1
-        elif x["c"] == "tax" and (not TAX_KW.search(x["t"]) or FOREIGN.search(x["t"]) or FOREIGN_SRC.search(x["src"])):
-            continue
+        elif x["c"] == "tax":
+            if not TAX_KW.search(x["t"]) or FOREIGN.search(x["t"]) or FOREIGN_SRC.search(x["src"]):
+                continue
+            if TAX_EVENT.search(x["t"]):
+                continue
+            focus = bool(TAX_FOCUS.search(x["t"]))
+            if LOCAL_TAX.search(x["t"]) and not focus:
+                continue
+            if focus:
+                x["p"] = 1
         elif per.get(x["c"], 0) >= MAX_PER_CAT:
             continue
         seen.add(k)
@@ -197,6 +221,7 @@ def main():
 
     doc = {"updated": now, "cats": CATS, "items": final}
     (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"稅務重點 {sum(1 for x in final if x.get('p'))} 則")
     print(f"國泰人壽相關 {sum(1 for x in final if x.get('k'))} 則")
     print(f"寫入 {len(final)} 則：" + ", ".join(f"{CATS[k]} {v}" for k, v in per.items()))
     return 0
