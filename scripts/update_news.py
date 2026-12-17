@@ -1,6 +1,6 @@
 """每 30 分鐘整理全球財經重點新聞（含稅務保險，國泰人壽相關新聞另外標記）。
 
-不收港股相關新聞；稅務以個人遺產贈與稅、傳承與股票、不動產稅務為重點，地方國稅局活動新聞不收。
+不收港股相關新聞；稅務以個人遺產贈與稅、傳承與股票、不動產稅務為重點，地方國稅局新聞不收。
 
 GitHub Actions 依 .github/workflows/update-news.yml 執行。
 從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，
@@ -46,12 +46,12 @@ FOREIGN_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭�
 HK = re.compile(r"港股|恆生|恒生|恆指|恒指|國企指數|港交所|聯交所|香港|港府|港元|港幣|港匯|港股通|南向資金|北水")
 HK_SUM = re.compile(r"港股|恆生指數|恒生指數|恆指|恒指|港交所|港股通")  # 摘要只看明確的港股字眼
 HK_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭條日報|東方|on\.cc|am730|etnet|經濟通|格隆匯")
-# 稅務重點：個人遺產贈與稅、傳承安排、股票與不動產相關稅務，標記 p=1，網頁排在稅務保險分頁前面
+# 稅務重點：個人遺產贈與稅、傳承安排、股票與不動產相關稅務（用在搜尋與篩選，新聞仍依時間排序）
 TAX_FOCUS = re.compile(r"遺產|傳承|繼承(?=.{0,8}(遺產|財產|土地|房|稅|權|人))|(家族|安養|保險金|遺囑|不動產|有價證券)信託|贈與|遺贈|實質課稅|最低稅負|房地合一|房屋稅|地價稅|土地增值稅|土增稅|囤房稅|契稅|不動產|房產|房地產|奢侈稅"
                        r"|證所稅|證交稅|股利|股票.{0,4}稅|海外所得|綜所稅|個人所得|節稅|二代健保|補充保費")
-# 地方國稅局、稅務局的活動、宣導新聞不收；地方稅務機關的新聞只留跟上面重點有關的
+# 地方國稅局、稅務局的新聞一律不收（含活動、宣導）
 TAX_EVENT = re.compile(r"宣導|講座|說明會|研習|座談|徵文|抽獎|摸彩|園遊會|志工|頒獎|表揚|競賽|比賽|有獎|租稅教育|校園|健走|路跑|快閃|闖關|劇團|彩繪|義賣|捐血|視察|揭牌|聯歡|嘉年華|市集|體驗|獲.{0,8}獎|廉能|首創|績優|頒發|感謝狀")
-LOCAL_TAX = re.compile(r"(北區|中區|南區|高雄|臺北|台北|財政部.{0,3})國稅局|[縣市](政府)?稅務局|稅捐稽徵處|稽徵所|地稅局|地方稅務局|國稅局.{0,6}(分局|服務處)")
+LOCAL_TAX = re.compile(r"國稅局|地稅局|稅務局|稅捐|稽徵")
 CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
@@ -191,7 +191,7 @@ def main():
 
     now = int(time.time())
     items = [x for x in items if now - KEEP_HOURS * 3600 <= x["ts"] <= now + 600]
-    items.sort(key=lambda x: (-(x["c"] == "tax" and bool(TAX_FOCUS.search(x["t"]))), -x["ts"]))
+    items.sort(key=lambda x: -x["ts"])
     seen, per, final = set(), {}, []
     for x in items:
         k = norm(x["t"])
@@ -208,11 +208,8 @@ def main():
                 continue
             if TAX_EVENT.search(x["t"]):
                 continue
-            focus = bool(TAX_FOCUS.search(x["t"]))
-            if LOCAL_TAX.search(x["t"]) and not focus:
+            if LOCAL_TAX.search(x["t"]):
                 continue
-            if focus:
-                x["p"] = 1
         elif per.get(x["c"], 0) >= MAX_PER_CAT:
             continue
         seen.add(k)
@@ -221,7 +218,6 @@ def main():
 
     doc = {"updated": now, "cats": CATS, "items": final}
     (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
-    print(f"稅務重點 {sum(1 for x in final if x.get('p'))} 則")
     print(f"國泰人壽相關 {sum(1 for x in final if x.get('k'))} 則")
     print(f"寫入 {len(final)} 則：" + ", ".join(f"{CATS[k]} {v}" for k, v in per.items()))
     return 0
