@@ -1,6 +1,7 @@
 """每 30 分鐘整理全球財經重點新聞（含稅務保險，國泰人壽相關新聞另外標記）。
 
-不收港股相關新聞；稅務以個人遺產贈與稅、傳承與股票、不動產稅務為重點，地方國稅局新聞不收。
+不收港股相關新聞；稅務以個人遺產贈與稅、傳承與股票、不動產稅務為重點，
+另收北區、中區、南區國稅局的個人稅務新聞與工商時報、經濟日報的稅務新聞；其他縣市國稅局、地方稅務局的新聞不收。
 
 GitHub Actions 依 .github/workflows/update-news.yml 執行。
 從鉅亨網（cnyes）的新聞列表、Google 新聞、Yahoo 股市的 RSS 抓標題與連結，
@@ -49,9 +50,15 @@ HK_SRC = re.compile(r"香港|Now|AAstocks|明報|星島|singtao|信報|頭條日
 # 稅務重點：個人遺產贈與稅、傳承安排、股票與不動產相關稅務（用在搜尋與篩選，新聞仍依時間排序）
 TAX_FOCUS = re.compile(r"遺產|傳承|繼承(?=.{0,8}(遺產|財產|土地|房|稅|權|人))|(家族|安養|保險金|遺囑|不動產|有價證券)信託|贈與|遺贈|實質課稅|最低稅負|房地合一|房屋稅|地價稅|土地增值稅|土增稅|囤房稅|契稅|不動產|房產|房地產|奢侈稅"
                        r"|證所稅|證交稅|股利|股票.{0,4}稅|海外所得|綜所稅|個人所得|節稅|二代健保|補充保費")
-# 地方國稅局、稅務局的新聞一律不收（含活動、宣導）
+# 國稅局只收北區、中區、南區國稅局的個人稅務新聞；臺北、高雄國稅局與各縣市地方稅務局的新聞不收（含活動、宣導）
 TAX_EVENT = re.compile(r"宣導|講座|說明會|研習|座談|徵文|抽獎|摸彩|園遊會|志工|頒獎|表揚|競賽|比賽|有獎|租稅教育|校園|健走|路跑|快閃|闖關|劇團|彩繪|義賣|捐血|視察|揭牌|聯歡|嘉年華|市集|體驗|獲.{0,8}獎|廉能|首創|績優|頒發|感謝狀")
 LOCAL_TAX = re.compile(r"國稅局|地稅局|稅務局|稅捐|稽徵")
+REGION_TAX = re.compile(r"(北區|中區|南區)國稅局")
+OTHER_TAX = re.compile(r"(臺北|台北|北市|高雄|高市)國稅局|地稅局|稅務局|稅捐|稽徵")
+PERSONAL_TAX = re.compile(r"綜所稅|所得稅|個人|遺產|贈與|繼承|房地合一|房屋|土地|不動產|扣除額|免稅額|免稅|退稅|報稅|申報|最低稅負|海外所得|股利|股票|租金|薪資|扶養|夫妻|子女|父母|配偶|長照|保險|信託|節稅|罰鍰|補稅|欠稅")
+BUSINESS_TAX = re.compile(r"營業稅|營業人|營利事業|統一發票|發票|貨物稅|菸酒|公司|商號|廠商|進口|出口|扣繳義務")
+COUNTY = re.compile(r"(臺|台)?(北|中|南)市|新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江|基隆|高雄|臺南|台南|臺中|台中")
+COUNTY_SVC = re.compile(r"攜手|便民|跨區|服務|稅務咱|據點|宣導|活動")
 CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
@@ -83,6 +90,9 @@ RSS = [
     ("Google 新聞", gnews_search("遺產稅 OR 贈與稅 OR 遺贈稅 OR 財富傳承 OR 資產傳承 OR 家族信託 OR 繼承"), "tax"),
     ("Google 新聞", gnews_search("房地合一 OR 房屋稅 OR 地價稅 OR 土地增值稅 OR 囤房稅 OR 不動產 稅"), "tax"),
     ("Google 新聞", gnews_search("股利所得 OR 證所稅 OR 證交稅 OR 最低稅負 OR 海外所得 OR 綜所稅 OR 節稅"), "tax"),
+    ("Google 新聞", gnews_search("北區國稅局 OR 中區國稅局 OR 南區國稅局"), "tax"),
+    ("Google 新聞", gnews_search("(遺產稅 OR 贈與稅 OR 房地合一 OR 房屋稅 OR 地價稅 OR 綜所稅 OR 所得稅 OR 節稅 OR 稅) site:ctee.com.tw"), "tax"),
+    ("Google 新聞", gnews_search("(遺產稅 OR 贈與稅 OR 房地合一 OR 房屋稅 OR 地價稅 OR 綜所稅 OR 所得稅 OR 節稅 OR 稅) site:money.udn.com"), "tax"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=intl-markets", "us"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=tw-market", "tw"),
     ("Yahoo 股市", "https://tw.stock.yahoo.com/rss?category=news", "top"),
@@ -209,7 +219,12 @@ def main():
             if TAX_EVENT.search(x["t"]):
                 continue
             if LOCAL_TAX.search(x["t"]):
-                continue
+                # 只留北區、中區、南區國稅局的個人稅務新聞
+                if (not REGION_TAX.search(x["t"]) or OTHER_TAX.search(x["t"])
+                        or BUSINESS_TAX.search(x["t"]) or not PERSONAL_TAX.search(x["t"])):
+                    continue
+            elif COUNTY.search(x["t"]) and COUNTY_SVC.search(x["t"]) and "稅" in x["t"]:
+                continue  # 縣市稅務機關的服務、活動新聞
         elif per.get(x["c"], 0) >= MAX_PER_CAT:
             continue
         seen.add(k)
