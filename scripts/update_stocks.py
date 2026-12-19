@@ -224,11 +224,92 @@ def signals(x):
             s.append((0, "布林", "收盤突破布林上軌，走勢強但乖離大", "bbU"))
         elif t.c < t.bbl:
             s.append((0, "布林", "收盤跌破布林下軌，走勢弱但乖離大", "bbL"))
+    s += granville(x)
+    s += fib_signals(x)
     if ok(t.vr) and t.vr >= 1.5:
         upd = t.c > y.c
         s.append((1 if upd else -1, "量能",
                   f"成交量是 20 日均量的 {t.vr:.1f} 倍，" + ("價漲量增" if upd else "價跌量增"), "volU" if upd else "volD"))
     return s
+
+
+GV_BIAS = 15  # 葛蘭碧第 4、8 法則：與季線乖離超過 15% 視為乖離過大
+
+
+def granville(x):
+    """葛蘭碧八大法則，以季線（60 日均線）為準，只看今天是否觸發。"""
+    if len(x) < 81:
+        return []
+    m, c, l, h = x["ma60"], x["c"], x["l"], x["h"]
+    t, y = x.iloc[-1], x.iloc[-2]
+    if any(pd.isna(v) for v in (t.ma60, y.ma60, m.iloc[-6], m.iloc[-11], m.iloc[-21])):
+        return []
+    s5 = t.ma60 - m.iloc[-6]           # 近 5 日季線斜率
+    s20 = t.ma60 - m.iloc[-21]         # 近 20 日季線斜率
+    was_dn = m.iloc[-11] < m.iloc[-21]  # 10～20 天前季線還在下彎
+    was_up = m.iloc[-11] > m.iloc[-21]
+    rising, falling = s5 > 0 and s20 > 0, s5 < 0 and s20 < 0
+    bias = (t.c / t.ma60 - 1) * 100
+    up_x = y.c <= y.ma60 and t.c > t.ma60
+    dn_x = y.c >= y.ma60 and t.c < t.ma60
+    c5, m5, l5, h5 = c.iloc[-6:-1], m.iloc[-6:-1], l.iloc[-6:], h.iloc[-6:]
+    out = []
+    # 買進訊號
+    if up_x and was_dn and s5 >= 0:
+        out.append((1, "葛蘭碧", "葛蘭碧買點 1：季線由下彎轉平或上揚，股價向上突破季線", "g1"))
+    elif up_x and rising:
+        out.append((1, "葛蘭碧", "葛蘭碧買點 2：季線仍上揚，股價短暫跌破後又站回季線（假跌破）", "g2"))
+    elif rising and (c5 > m5).all() and t.c > t.ma60 and (l5.min() <= t.ma60 * 1.02) and t.c > y.c:
+        out.append((1, "葛蘭碧", "葛蘭碧買點 3：季線上揚，股價回測季線附近未跌破，再度上漲", "g3"))
+    if bias <= -GV_BIAS and t.c > y.c:
+        out.append((1, "葛蘭碧", f"葛蘭碧買點 4：股價低於季線 {abs(bias):.0f}%，負乖離過大，今天出現反彈", "g4"))
+    # 賣出訊號
+    if dn_x and was_up and s5 <= 0:
+        out.append((-1, "葛蘭碧", "葛蘭碧賣點 5：季線由上揚轉平或下彎，股價向下跌破季線", "g5"))
+    elif dn_x and falling:
+        out.append((-1, "葛蘭碧", "葛蘭碧賣點 6：季線仍下彎，股價短暫站上後又跌回季線（假突破）", "g6"))
+    elif falling and (c5 < m5).all() and t.c < t.ma60 and (h5.max() >= t.ma60 * 0.98) and t.c < y.c:
+        out.append((-1, "葛蘭碧", "葛蘭碧賣點 7：季線下彎，股價反彈到季線附近未站上，再度下跌", "g7"))
+    if bias >= GV_BIAS and t.c < y.c:
+        out.append((-1, "葛蘭碧", f"葛蘭碧賣點 8：股價高於季線 {bias:.0f}%，正乖離過大，今天開始拉回", "g8"))
+    return out
+
+
+FIB_DAYS = 120          # 費波納契以近 120 個交易日（約半年）的最高、最低點計算
+FIB_R = [0.236, 0.382, 0.5, 0.618, 0.786]
+FIB_KEY = (0.382, 0.5, 0.618)
+FIB_NEAR = 1.5          # 收盤或當日低／高點距離關鍵位 1.5% 以內算「到達」
+
+
+def fib_levels(x):
+    w = x.tail(FIB_DAYS)
+    if len(w) < 40:
+        return None
+    hi, lo = w["h"].max(), w["l"].min()
+    if pd.isna(hi) or pd.isna(lo) or lo <= 0 or hi / lo < 1.1:
+        return None
+    hd, ld = w["h"].idxmax(), w["l"].idxmin()
+    up = hd > ld  # 先低後高：上漲波段，看回檔支撐；先高後低：下跌波段，看反彈壓力
+    lv = [(rr, hi - (hi - lo) * rr if up else lo + (hi - lo) * rr) for rr in FIB_R]
+    return {"up": up, "hi": hi, "lo": lo, "hd": hd, "ld": ld, "lv": lv}
+
+
+def fib_signals(x):
+    f = fib_levels(x)
+    if not f:
+        return []
+    t, y = x.iloc[-1], x.iloc[-2]
+    out = []
+    for rr, p in f["lv"]:
+        if rr not in FIB_KEY:
+            continue
+        if f["up"] and t.c >= p * 0.995 and min(t.l, t.c) <= p * (1 + FIB_NEAR / 100) and t.c > y.c:
+            out.append((1, "費波納契", f"回檔到費波納契 {rr:g} 支撐（{p:.4g}）附近，今天止跌收紅", "fibS"))
+            break
+        if not f["up"] and t.c <= p * 1.005 and max(t.h, t.c) >= p * (1 - FIB_NEAR / 100) and t.c < y.c:
+            out.append((-1, "費波納契", f"反彈到費波納契 {rr:g} 壓力（{p:.4g}）附近，今天轉弱收黑", "fibR"))
+            break
+    return out
 
 
 def verdict(score):
@@ -277,6 +358,12 @@ def build(entry, df):
         "signals": [{"p": p, "tag": g, "text": tx, "code": cd} for p, g, tx, cd in sig],
         "cols": ["dt"] + cols, "bars": bars,
     }
+    f = fib_levels(x)
+    if f:
+        item["fib"] = {"dir": "up" if f["up"] else "down", "hi": r(f["hi"], pdp), "lo": r(f["lo"], pdp),
+                       "hd": f["hd"].strftime("%Y-%m-%d"), "ld": f["ld"].strftime("%Y-%m-%d"),
+                       "days": FIB_DAYS, "lv": [[rr, r(p, pdp)] for rr, p in f["lv"]]}
+    item["bias60"] = r((t.c / t.ma60 - 1) * 100) if pd.notna(t.ma60) and t.ma60 else None
     c = x["c"]
     back = lambda k: c.iloc[-1 - k] if len(c) > k else None
     w = (t.c / back(5) - 1) * 100 if back(5) else None

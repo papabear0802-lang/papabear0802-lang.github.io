@@ -22,7 +22,13 @@ const SIG={
   macdP:[1,()=>'MACD 柱狀體翻正，動能轉強'],macdN:[-1,()=>'MACD 柱狀體翻負，動能轉弱'],
   rsiH:[-1,x=>`RSI ${fmt(x.rsi,0)}，70 以上偏過熱`],rsiL:[1,x=>`RSI ${fmt(x.rsi,0)}，30 以下偏超賣`],
   bbU:[0,()=>'收盤突破布林上軌，走勢強但乖離大'],bbL:[0,()=>'收盤跌破布林下軌，走勢弱但乖離大'],
-  volU:[1,x=>`成交量是 20 日均量的 ${fmt(x.vr,1)} 倍，價漲量增`],volD:[-1,x=>`成交量是 20 日均量的 ${fmt(x.vr,1)} 倍，價跌量增`]};
+  volU:[1,x=>`成交量是 20 日均量的 ${fmt(x.vr,1)} 倍，價漲量增`],volD:[-1,x=>`成交量是 20 日均量的 ${fmt(x.vr,1)} 倍，價跌量增`],
+  g1:[1,()=>'葛蘭碧買點 1：季線由下彎轉平或上揚，股價向上突破季線'],g2:[1,()=>'葛蘭碧買點 2：季線仍上揚，股價短暫跌破後又站回季線（假跌破）'],
+  g3:[1,()=>'葛蘭碧買點 3：季線上揚，股價回測季線附近未跌破，再度上漲'],g4:[1,x=>`葛蘭碧買點 4：股價低於季線 ${fmt(Math.abs(bias(x)),0)}%，負乖離過大，今天出現反彈`],
+  g5:[-1,()=>'葛蘭碧賣點 5：季線由上揚轉平或下彎，股價向下跌破季線'],g6:[-1,()=>'葛蘭碧賣點 6：季線仍下彎，股價短暫站上後又跌回季線（假突破）'],
+  g7:[-1,()=>'葛蘭碧賣點 7：季線下彎，股價反彈到季線附近未站上，再度下跌'],g8:[-1,x=>`葛蘭碧賣點 8：股價高於季線 ${fmt(bias(x),0)}%，正乖離過大，今天開始拉回`],
+  fibS:[1,()=>'回檔到費波納契關鍵支撐附近，今天止跌收紅'],fibR:[-1,()=>'反彈到費波納契關鍵壓力附近，今天轉弱收黑']};
+function bias(x){return x.ma60?(x.c/x.ma60-1)*100:null}
 const sigList=x=>(x.sig||[]).filter(c=>SIG[c]).map(c=>({p:SIG[c][0],text:SIG[c][1](x),code:c}));
 const tvUrl=x=>'https://www.tradingview.com/chart/?symbol='+encodeURIComponent(x.mkt==='tw'?'TWSE:'+x.sym:x.mkt==='two'?'TPEX:'+x.sym:x.sym);
 
@@ -134,7 +140,8 @@ function liveText(v,S){
   return`<span class="live">更新 ${esc(S.updated)}（台北）</span> ${fmt(S.rows.length,0)} 檔`;
 }
 
-const hasSig=(x,c)=>{const g=x.sig||[];return g.includes(c)||(c==='kdg'&&g.includes('kdgL'))||(c==='kdd'&&g.includes('kddH'))};
+const GB=['g1','g2','g3','g4'],GS=['g5','g6','g7','g8'];
+const hasSig=(x,c)=>{const g=x.sig||[];return g.includes(c)||(c==='kdg'&&g.includes('kdgL'))||(c==='kdd'&&g.includes('kddH'))||(c==='gB'&&GB.some(k=>g.includes(k)))||(c==='gS'&&GS.some(k=>g.includes(k)))};
 function filtered(){
   const S=sets[view];if(!S)return[];
   const s=q.trim().toLowerCase();
@@ -199,6 +206,8 @@ function chart(x,days,full){
     s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`});
   const line=(key,f,col)=>{const p=b.map((d,i)=>d[key]==null?null:X(i).toFixed(1)+','+f(d[key]).toFixed(1)).filter(Boolean).join(' ');return p?`<polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6"/>`:''};
   s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)');
+  if(full&&x.fib)x.fib.lv.forEach(([r,p])=>{if(p==null||p<lo||p>hi)return;const y=Y(p),key=r===.382||r===.5||r===.618;
+    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--fib)" stroke-dasharray="${key?'5 3':'2 4'}" opacity="${key?.9:.55}"/><text x="${L+2}" y="${y-3}" font-size="10" fill="var(--fib)">${r}</text>`});
   const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${R-2}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
   if(full){
     const Yk=v=>P2[0]+(100-v)/100*(P2[1]-P2[0]);
@@ -211,7 +220,22 @@ function chart(x,days,full){
   }
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.sym)} 近 ${n} 日走勢">${s}</svg>`;
 }
-const legend=full=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span></div>`;
+const legend=(full,x)=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span>${full&&x&&x.fib?'<span><i style="background:var(--fib)"></i>費波納契</span>':''}</div>`;
+function fibHtml(x,dp){
+  const f=x.fib;if(!f)return '<p class="small">近半年高低點差距不到 10%，不計算費波納契位置。</p>';
+  const up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
+  const lvls=[[0,up?f.hi:f.lo],...f.lv,[1,up?f.lo:f.hi]];
+  return `<p class="small">近 ${f.days} 個交易日${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。</p>
+    <div class="fib">${lvls.map(([r,p])=>`<div class="${p<c?'b':'a'}${r===.382||r===.5||r===.618?' k':''}"><b>${r}</b><span>${fmt(p,dp)}</span></div>`).join('')}</div>
+    <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
+}
+function gvHtml(x,dp){
+  const b=bias(x),B=x.B,n=B.length,m=B.map(d=>d.ma60);
+  const s20=n>21&&m[n-1]!=null&&m[n-21]!=null?m[n-1]-m[n-21]:null;
+  const dir=s20==null?'—':s20>0?'上揚':s20<0?'下彎':'走平';
+  const g=x.signals.filter(z=>z.code&&z.code[0]==='g');
+  return `<p class="small">以季線（60 日均線）為準：季線近 20 日${dir}，股價${b==null?'—':b>=0?`在季線之上，正乖離 ${fmt(b,1)}%`:`在季線之下，負乖離 ${fmt(-b,1)}%`}。${g.length?'':'今天沒有觸發葛蘭碧八大法則的買賣點。'}</p>`;
+}
 const rowOf=key=>current.find(r=>r.key===key)||(sets[view]&&sets[view].rows.find(r=>r.key===key));
 
 /* 走勢資料：自選已在 data.json 裡，其他從 data 分支讀 */
@@ -227,7 +251,7 @@ function getDetail(key){
 const pop=$('pop');let popKey=null,popTimer=null;
 function popHtml(x,det){
   const dp=dpOf(x.c),sg=det?det.signals:x.sigs;
-  const body=det?legend(false)+chart(det,120,false):(det===false?'<div class="load">走勢圖暫時讀不到，點一下再試。</div>':'<div class="load">載入走勢圖…</div>');
+  const body=det?legend(false,det)+chart(det,120,false):(det===false?'<div class="load">走勢圖暫時讀不到，點一下再試。</div>':'<div class="load">載入走勢圖…</div>');
   return `<div class="pt"><div><b>${esc(x.sym)}</b> ${esc(x.name)} <span class="small">${esc(x.date)}</span></div>
     <div><b class="${cls(x.pct)}">${fmt(x.c,dp)}</b> <span class="${cls(x.pct)}">${pct(x.pct)}</span> <span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span></div></div>
     ${body}
@@ -292,7 +316,7 @@ function openDetail(key){
   $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':(MKT[x.mkt]||'台股')+' TWD'}</span></h2><p class="small">${L?`${esc(L.date)} 最新報價（${hhmm(live[view]?.at||Date.now())} 抓取）；圖與指標依 ${esc(x.date)} 收盤`:`${esc(x.date)} 收盤`} · <a href="${esc(tvUrl(x))}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
     <div style="text-align:right"><div class="px ${cls(pchg)}">${fmt(pc,dp)}</div><div class="${cls(pchg)}">${sign(pchg)}${fmt(pchg,dp)}（${pct(ppct)}）</div></div></div>
     <p style="margin:10px 0 0"><span class="v ${vcls(x.verdict)}">技術面${esc(x.verdict)}（${sign(x.score)}${x.score}）</span></p>
-    ${legend(true)}${chart(x,120,true)}
+    ${legend(true,x)}${chart(x,120,true)}
     <div class="grid">
       ${cell('績效 週／月',`<span class="${cls(x.w)}">${pct(x.w)}</span>／<span class="${cls(x.m)}">${pct(x.m)}</span>`,'')}
       ${cell('月線 MA20',fmt(x.ma20,dp),x.ma20!=null?(x.c>=x.ma20?'在月線之上':'在月線之下'):'')}
@@ -305,6 +329,10 @@ function openDetail(key){
       ${cell('日均成交值',money(x.tv,x.mkt),'近 20 個交易日')}
       ${cell('52 週位置',pos52==null?'—':pos52+'%',`高 ${fmt(x.hi52,dp)}／低 ${fmt(x.lo52,dp)}`)}
     </div>
+    <b>費波納契回檔／反彈位</b>
+    ${fibHtml(x,dp)}
+    <b>葛蘭碧八大法則</b>
+    ${gvHtml(x,dp)}
     <b>今天的訊號</b>
     <ul class="sig">${x.signals.length?x.signals.map(g=>`<li><span class="t">${esc(g.tag)}</span><span class="${g.p>0?'up':g.p<0?'dn':''}">${esc(g.text)}</span></li>`).join(''):'<li>今天沒有明顯的技術訊號。</li>'}</ul>`;
   openDlg();
