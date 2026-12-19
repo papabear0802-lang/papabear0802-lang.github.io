@@ -189,26 +189,38 @@ $('pager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(
 /* 圖：K 線＋均線＋成交量，完整版再加 KD 與 MACD */
 function chart(x,days,full){
   const b=x.B.slice(-days);
-  const W=full?720:540,L=4,R=56,T=8;
+  const FB=full&&x.fib?x.fib:null,W=full?720:540,L=4,R=FB?112:56,T=8;
   const P1=[T,full?210:170],PV=[P1[1]+4,P1[1]+(full?44:36)];
   const P2=full?[PV[1]+22,PV[1]+92]:null,P3=full?[P2[1]+22,P2[1]+92]:null;
   const H=(full?P3[1]:PV[1])+18;
   const n=b.length,cw=(W-L-R)/n,X=i=>L+cw*i+cw/2,bw=Math.max(1,cw*.62);
-  const vals=b.flatMap(d=>[d.h,d.l,d.ma20,d.ma60]).filter(v=>v!=null);
+  const vals=b.flatMap(d=>[d.h,d.l,d.ma20,d.ma60]).filter(v=>v!=null);if(FB)vals.push(FB.hi,FB.lo);
   let hi=Math.max(...vals),lo=Math.min(...vals);const pad=(hi-lo)*.05||Math.abs(hi)*.01||1;hi+=pad;lo-=pad;
   const Y=v=>P1[0]+(hi-v)/(hi-lo)*(P1[1]-P1[0]);
   const vm=Math.max(...b.map(d=>d.v||0))||1,YV=v=>PV[1]-(v||0)/vm*(PV[1]-PV[0]);
   let s='';
-  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--rule)"/><text x="${W-R+4}" y="${y+4}" font-size="11" fill="var(--mute)">${fmt(v,dpOf(v))}</text>`}
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--rule)"/>`+(FB?'':`<text x="${W-R+4}" y="${y+4}" font-size="11" fill="var(--mute)">${fmt(v,dpOf(v))}</text>`)}
   const step=Math.ceil(n/(full?7:5));b.forEach((d,i)=>{if(i%step===0)s+=`<text x="${i===0?L:X(i)}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="${i===0?'start':'middle'}">${esc(d.d.slice(5).replace('-','/'))}</text>`});
   b.forEach((d,i)=>{if(d.c==null||d.o==null||d.h==null||d.l==null)return;const c=d.c>=d.o?'var(--up)':'var(--dn)',x0=X(i);
     s+=`<rect x="${x0-bw/2}" y="${YV(d.v)}" width="${bw}" height="${PV[1]-YV(d.v)}" fill="var(--vol)" opacity=".7"/>`;
     s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`});
   const line=(key,f,col)=>{const p=b.map((d,i)=>d[key]==null?null:X(i).toFixed(1)+','+f(d[key]).toFixed(1)).filter(Boolean).join(' ');return p?`<polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6"/>`:''};
   s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)');
-  if(full&&x.fib)x.fib.lv.forEach(([r,p])=>{if(p==null||p<lo||p>hi)return;const y=Y(p),key=r===.382||r===.5||r===.618;
-    s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="var(--fib)" stroke-dasharray="${key?'5 3':'2 4'}" opacity="${key?.9:.55}"/><text x="${L+2}" y="${y-3}" font-size="10" fill="var(--fib)">${r}</text>`});
-  const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${R-2}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
+  if(FB){ /* 費波納契：0（波段起點）到 1（波段終點）各回檔位，價格標在右側 */
+    const up=FB.dir==='up',all=[[0,up?FB.hi:FB.lo],...FB.lv,[1,up?FB.lo:FB.hi]];
+    const y38=Y(all.find(a=>a[0]===.382)[1]),y62=Y(all.find(a=>a[0]===.618)[1]);
+    s+=`<rect x="${L}" y="${Math.min(y38,y62)}" width="${W-R-L}" height="${Math.abs(y62-y38)}" fill="var(--fib)" opacity=".07"/>`;
+    const lab=all.map(([r,p])=>({r,p,y:Y(p),ty:Y(p)})).sort((a,b)=>a.y-b.y);
+    const tagY=Y(b[n-1].c);
+    for(let i=0;i<lab.length;i++){const a=lab[i];if(i&&a.ty<lab[i-1].ty+13)a.ty=lab[i-1].ty+13;if(Math.abs(a.ty-tagY)<13)a.ty=tagY+(a.ty<tagY?-13:13)}
+    lab.forEach(a=>{const key=a.r===.382||a.r===.5||a.r===.618,end=a.r===0||a.r===1;
+      s+=`<line x1="${L}" x2="${W-R}" y1="${a.y}" y2="${a.y}" stroke="var(--fib)" stroke-width="${end?1.2:1}" stroke-dasharray="${end?'':key?'5 3':'2 4'}" opacity="${key||end?.9:.55}"/>`;
+      s+=`<text x="${W-R+4}" y="${a.ty+4}" font-size="11" fill="var(--fib)"${key?' font-weight="700"':''}>${a.r}｜${fmt(a.p,dpOf(a.p))}</text>`});
+    const pt=(d,p,lbl,above)=>{const i=b.findIndex(z=>z.d===d);if(i<0)return;const cx=X(i),cy=Y(p),ty=above?cy-8:cy+16;
+      s+=`<circle cx="${cx}" cy="${cy}" r="3.5" fill="none" stroke="var(--fib)" stroke-width="1.5"/><text x="${Math.min(Math.max(cx,L+40),W-R-40)}" y="${ty}" font-size="10.5" fill="var(--fib)" text-anchor="middle">${lbl} ${fmt(p,dpOf(p))}（${esc(d.slice(5).replace('-','/'))}）</text>`};
+    pt(FB.hd,FB.hi,'一年高',true);pt(FB.ld,FB.lo,'一年低',false);
+  }
+  const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${Math.min(R-2,58)}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
   if(full){
     const Yk=v=>P2[0]+(100-v)/100*(P2[1]-P2[0]);
     const mm=Math.max(...b.flatMap(d=>[d.dif,d.dea,d.osc].filter(v=>v!=null).map(Math.abs)))||1;
@@ -225,7 +237,7 @@ function fibHtml(x,dp){
   const f=x.fib;if(!f)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
   const up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
   const lvls=[[0,up?f.hi:f.lo],...f.lv,[1,up?f.lo:f.hi]];
-  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。</p>
+  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。高低點以每日最高價、最低價（含上下影線）計算。</p>
     <div class="fib">${lvls.map(([r,p])=>`<div class="${p<c?'b':'a'}${r===.382||r===.5||r===.618?' k':''}"><b>${r}</b><span>${fmt(p,dp)}</span></div>`).join('')}</div>
     <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
 }
