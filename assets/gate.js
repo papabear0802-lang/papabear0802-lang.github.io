@@ -1,7 +1,7 @@
 /* 進站密碼：只存加鹽後的 SHA-256，不存明碼。通過後只記在這次瀏覽（sessionStorage），關掉瀏覽器或分頁後再開要重新輸入。
    注意：這是前端擋門，用來擋一般訪客；網站原始碼與資料在 GitHub 仍是公開的。 */
 (function(){
-  var H='9dd4baf673c08c38500735b00462e027a98470f22d939da598b650bb4a884c1c', K='pb_gate', SALT='papabear-tools:';
+  var H='90d002eb250c8b00668fab0c332d51b2c9047cdb530ac28ec0de0955d5fb0897', K='pb_gate', SALT='papabear-tools:';
   var P=location.pathname.replace(/index\.html$/,'');if(P!=='/'&&P!=='')return; /* 只有首頁要密碼 */
   try{localStorage.removeItem(K)}catch(e){}
   try{if(sessionStorage.getItem(K)===H)return}catch(e){}
