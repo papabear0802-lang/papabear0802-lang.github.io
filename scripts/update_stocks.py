@@ -28,7 +28,7 @@ WATCH_OUT = ROOT / "app" / "stock-signals" / "data.json"
 FCN_LIST = ROOT / "scripts" / "fcn_watchlist.json"
 FCN_BARS = 300  # FCN 儀表板用的日線天數（顯示 250 天，多留一些算 52 週）
 TPE = timezone(timedelta(hours=8))
-BARS_KEPT = 120  # 給頁面畫圖用的天數
+BARS_KEPT = 250  # 給頁面畫圖用的天數（約一年）
 UA = {"User-Agent": "Mozilla/5.0 (compatible; stock-signals/1.0)"}
 SYM_OK = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 
@@ -275,7 +275,7 @@ def granville(x):
     return out
 
 
-FIB_DAYS = 120          # 費波納契以近 120 個交易日（約半年）的最高、最低點計算
+FIB_DAYS = 250          # 費波納契以近一年（約 250 個交易日）的最高、最低點計算
 FIB_R = [0.236, 0.382, 0.5, 0.618, 0.786]
 FIB_KEY = (0.382, 0.5, 0.618)
 FIB_NEAR = 1.5          # 收盤或當日低／高點距離關鍵位 1.5% 以內算「到達」

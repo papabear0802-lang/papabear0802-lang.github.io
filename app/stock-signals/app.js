@@ -222,10 +222,10 @@ function chart(x,days,full){
 }
 const legend=(full,x)=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span>${full&&x&&x.fib?'<span><i style="background:var(--fib)"></i>費波納契</span>':''}</div>`;
 function fibHtml(x,dp){
-  const f=x.fib;if(!f)return '<p class="small">近半年高低點差距不到 10%，不計算費波納契位置。</p>';
+  const f=x.fib;if(!f)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
   const up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
   const lvls=[[0,up?f.hi:f.lo],...f.lv,[1,up?f.lo:f.hi]];
-  return `<p class="small">近 ${f.days} 個交易日${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。</p>
+  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。</p>
     <div class="fib">${lvls.map(([r,p])=>`<div class="${p<c?'b':'a'}${r===.382||r===.5||r===.618?' k':''}"><b>${r}</b><span>${fmt(p,dp)}</span></div>`).join('')}</div>
     <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
 }
@@ -251,7 +251,7 @@ function getDetail(key){
 const pop=$('pop');let popKey=null,popTimer=null;
 function popHtml(x,det){
   const dp=dpOf(x.c),sg=det?det.signals:x.sigs;
-  const body=det?legend(false,det)+chart(det,120,false):(det===false?'<div class="load">走勢圖暫時讀不到，點一下再試。</div>':'<div class="load">載入走勢圖…</div>');
+  const body=det?legend(false,det)+chart(det,250,false):(det===false?'<div class="load">走勢圖暫時讀不到，點一下再試。</div>':'<div class="load">載入走勢圖…</div>');
   return `<div class="pt"><div><b>${esc(x.sym)}</b> ${esc(x.name)} <span class="small">${esc(x.date)}</span></div>
     <div><b class="${cls(x.pct)}">${fmt(x.c,dp)}</b> <span class="${cls(x.pct)}">${pct(x.pct)}</span> <span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span></div></div>
     ${body}
@@ -316,7 +316,7 @@ function openDetail(key){
   $('detail').innerHTML=`<div class="dh"><div><h2>${esc(x.name)} <span class="small">${esc(x.sym)} · ${x.mkt==='us'?'美股 USD':(MKT[x.mkt]||'台股')+' TWD'}</span></h2><p class="small">${L?`${esc(L.date)} 最新報價（${hhmm(live[view]?.at||Date.now())} 抓取）；圖與指標依 ${esc(x.date)} 收盤`:`${esc(x.date)} 收盤`} · <a href="${esc(tvUrl(x))}" target="_blank" rel="noopener">在 TradingView 查看</a></p></div>
     <div style="text-align:right"><div class="px ${cls(pchg)}">${fmt(pc,dp)}</div><div class="${cls(pchg)}">${sign(pchg)}${fmt(pchg,dp)}（${pct(ppct)}）</div></div></div>
     <p style="margin:10px 0 0"><span class="v ${vcls(x.verdict)}">技術面${esc(x.verdict)}（${sign(x.score)}${x.score}）</span></p>
-    ${legend(true,x)}${chart(x,120,true)}
+    ${legend(true,x)}${chart(x,250,true)}
     <div class="grid">
       ${cell('績效 週／月',`<span class="${cls(x.w)}">${pct(x.w)}</span>／<span class="${cls(x.m)}">${pct(x.m)}</span>`,'')}
       ${cell('月線 MA20',fmt(x.ma20,dp),x.ma20!=null?(x.c>=x.ma20?'在月線之上':'在月線之下'):'')}
