@@ -19,7 +19,7 @@ let D, C, F = [], ALL = [], sel, range = '1y';
 
 // ---------- 市場資金流向：每週解讀，資料在 flows.json（每週改這個檔即可） ----------
 let FL = null;
-const fnum = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.abs(v) >= 100 ? Math.round(Math.abs(v)).toLocaleString() : String(+Math.abs(v).toPrecision(3)));
+const fnum = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.abs(v) >= 1000 ? Math.round(Math.abs(v)).toLocaleString() : String(+Math.abs(v).toFixed(Math.abs(v) < 10 ? 2 : 1)));
 
 // ---------- 走勢圖 ----------
 const DAY = 864e5;
