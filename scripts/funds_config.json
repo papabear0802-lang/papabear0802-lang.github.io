@@ -1,56 +1,273 @@
 {
-  "_說明": "本季精選基金走勢與分析的設定。淨值每天由 update_funds.py 從 MoneyDJ 抓；規模、持股、排名是截圖上的資料（鉅亨網），日期寫在各欄位，不會自動更新。",
-  "rank_note": "同類排名為近 1 年，資料日 2026/12/18（鉅亨網）",
-  "funds": [
-    {"id": "pimco", "short": "PIMCO 收益增長", "name": "PIMCO 收益增長基金", "cls": "M級類別（累積股份）美元", "ccy": "USD",
-     "mdj": ["PIMB8"], "expect": "收益增長", "inception": "2023-11-30", "rr": "RR3", "tag": "股債平衡",
-     "desc": "美元平衡型股債混合・投資區域 全球市場・規模 204 億美元（2026/11/30）・參考指標 Bloomberg US Agg Bond TR USD × 40% + MSCI ACWI NR USD × 60%",
-     "top5date": "2026/06/30", "top5": "PIMCO USD (4749) ST FLT NAV FUND 7.6%、FIN FUT US 10YR CBT 09/21/26 5.0%、FIN FUT US 2YR CBT 09/30/26 3.0%、NVIDIA CORP 2.5%、FIN FUT US 5YR CBT 09/30/26 2.5%；前十大合計 30.9%",
-     "rank": ["前 15%", "862 檔中第 127"], "note": "2023/11/29 前是「全球核心資產配置基金」，策略不同；本頁只用 2023/11/30 之後的淨值。", "cathay": "00840042"},
-    {"id": "blk_sgig", "short": "貝萊德智慧數據收益成長", "name": "貝萊德智慧數據收益成長基金", "cls": "A2 美元（累積）", "ccy": "USD",
-     "mdj": ["SHZA54"], "expect": "智慧數據收益成長", "inception": "2022-09-22", "rr": "RR3", "tag": "量化收益",
-     "desc": "美元平衡型股債混合・投資區域 全球市場・規模 14.7 億美元（2026/11/30）・參考指標 Bloomberg Gbl Agg Corp TR USD × 16% + Bloomberg Global HY Corp ex EM H TR USD × 16% + MSCI ACWI NR USD",
-     "top5date": "2026/08/31", "top5": "BLK ICS USD LEAF AGENCY DIST 3.5%、NVIDIA 2.0%、APPLE 1.9%、MICROSOFT 1.6%、CHEVRON 0.8%；前十大合計 13.2%",
-     "rank": ["前 26%", "862 檔中第 226"], "note": "", "cathay": "00400200"},
-    {"id": "jpm_gi", "short": "摩根多重收益", "name": "摩根投資基金－多重收益基金", "cls": "A股（美元對沖）（累計）", "ccy": "USD",
-     "mdj": ["JFZA6"], "expect": "多重收益", "inception": "2012-05-30", "rr": "RR3", "tag": "多重資產",
-     "desc": "美元平衡型股債混合・投資區域 全球市場・規模 193 億歐元（2026/11/30）・參考指標 Bloomberg Global Credit TR Hdg EUR × 25% + Bloomberg US HY 2% Issuer Cap TR Hdg EUR × 40% + MSCI World 等",
-     "top5date": "2026/09/30", "top5": "JPMORGAN NASDAQ EQUITY PREMIUM INCOME ACTIVE UCITS ETF 6.6%、JPMORGAN LIQUIDITY FUNDS -USD LIQUIDITY LVNAV FUND 2.5%、UNITED STATES OF AMERICA NOTES FIXED 4.125% 1.2%、MICROSOFT 1.2%、TAIWAN SEMICONDUCTOR MANUFACTURING 1.1%；前十大合計 15.4%",
-     "rank": ["前 38%", "862 檔中第 327"], "note": "這個基金的歐元 A 股台灣沒有核備，本頁數字都用國泰世華有賣的 A股（美元對沖）（累計）。", "cathay": "00010041"},
-    {"id": "az_city", "short": "安聯智慧城市收益", "name": "安聯智慧城市收益基金", "cls": "AT 累積類股（美元）", "ccy": "USD",
-     "mdj": ["TLZM9"], "expect": "智慧城市", "inception": "2019-06-24", "rr": "RR4", "tag": "主題成長",
-     "desc": "美元平衡型股債混合・投資區域 全球市場・規模 11.7 億美元（2026/11/30）・參考指標 ICE BofA US Corp&HY TR USD × 30% + MSCI ACWI NR USD × 70%",
-     "top5date": "2026/08/31", "top5": "OKTA INC 2.2%、CLOUDFLARE INC CONV ZERO 15.06.2030 2.1%、LUMENTUM HOLDINGS INC CONV FIX 0.375% 15.03.2032 1.8%、SNOWFLAKE INC 1.7%、HYOSUNG HEAVY INDUSTRIES 1.7%；前十大合計 16.6%",
-     "rank": ["前 9%", "862 檔中第 80"], "note": "", "cathay": "00040123"},
-    {"id": "blk_figo", "short": "貝萊德環球債券機會", "name": "貝萊德環球債券機會基金", "cls": "A2 美元（累積）", "ccy": "USD",
-     "mdj": ["SHH08", "SHZA79", "SHZA81"], "expect": "環球債券", "inception": "2007-01-31", "rr": "RR2", "tag": "全球債券",
-     "desc": "環球債券－靈活策略－美元對沖・投資區域 全球市場・規模 85.8 億美元（2026/11/30）・參考指標 Bloomberg Global Aggregate TR Hdg USD",
-     "top5date": "2026/09/30", "top5": "UMBS 30YR TBA(REG A) 4.9%、2Y RTP 3.85% 21-OCT-2026 4.1%、2Y RTP 3.20% 20-OCT-2026 3.5%、TREASURY NOTE 3.0%、2Y RTP 4.30% 20-SEP-2027 2.9%",
-     "rank": ["前 6%", "99 檔中第 6"], "note": "這個級別台灣 2026/09/24 才核備。", "cathay": "00400211"},
-    {"id": "cathay_gsi", "short": "國泰環球策略收益債券", "name": "國泰環球策略收益債券基金", "cls": "A 不配息（新台幣）", "ccy": "TWD", "dom": true,
-     "mdj": ["ACCY203", "ACCY202", "ACCY206"], "expect": "環球策略收益", "expect2": "A不配息(台幣)", "inception": "2026-06-29", "rr": "RR2", "tag": "新基金",
-     "desc": "環球企業債券－美元對沖・投資區域 全球市場・規模 92.2 億新台幣（2026/11/30）",
-     "top5date": "2026/09/30", "top5": "施羅德環球非投資等級債券(美元)C-月配固定 4.1%、United States Treasury Note/Bond 2.3%、威廉博萊新興市場非投資等級債券基金-J月配(美元) 2.2%、富蘭克林坦伯頓新興國家固定收益基金美元A (Mdis)股 2.0%、Freddie Mac Pool 1.9%；前十大合計 21.1%",
-     "rank": null, "note": "成立未滿 1 年，績效紀錄還短。", "cathay": "10350135"},
-    {"id": "ms_usce", "short": "摩根士丹利美國關鍵股票", "name": "摩根士丹利美國關鍵股票基金", "cls": "A（美元）（累積）", "ccy": "USD", "new": true,
-     "mdj": ["MST51"], "expect": "美國關鍵", "inception": "2016-07-05", "rr": "RR4", "tag": "美國股票",
-     "desc": "美國大型均衡型股票・投資區域 美國・規模 3.3 億美元（2026/11/30）・參考指標 S&P 500 (TR)",
-     "top5date": "2026/06/30", "top5": "ALPHABET INC-CL A 9.2%、NVIDIA CORP 9.1%、APPLE INC 7.9%、INVESCO EQQQ NASDAQ-100 UCITS ETF 7.0%、JPMORGAN CHASE & CO 6.2%；前十大合計 64.5%",
-     "rank": ["前 91%", "246 檔中第 224"], "tech": 26, "note": "", "cathay": "00580088"},
-    {"id": "cathay_twhd", "short": "國泰台灣高股息", "name": "國泰台灣高股息基金", "cls": "A 不配息（新台幣）", "ccy": "TWD", "dom": true, "new": true,
-     "mdj": ["ACCY149"], "expect": "台灣高股息", "inception": "2020-07-10", "rr": "RR4", "tag": "台股收益",
-     "desc": "台灣大型股票・投資區域 台灣・規模 512 億新台幣（2026/11/30）",
-     "top5date": "2026/09/30", "top5": "台積電 7.9%、聯發科 6.6%、欣興 5.7%、川湖 5.0%、台光電 4.8%；前十大合計 51.2%",
-     "rank": ["前 20%", "245 檔中第 49"], "tech": 46, "note": "", "cathay": "10350112"},
-    {"id": "nb_twjp", "short": "路博邁台日雙星", "name": "路博邁台日雙星股票基金", "cls": "T 累積（新台幣）", "ccy": "TWD", "dom": true, "new": true,
-     "mdj": ["ACNB180"], "expect": "台日雙星", "inception": "2025-05-15", "rr": "RR4", "tag": "台日股票",
-     "desc": "亞太區股票・投資區域 亞洲地區・規模 172 億新台幣（2026/11/30）",
-     "top5date": "2026/09/30", "top5": "健策 3.5%、MIZUHO FINANCIAL 3.3%、RESONA HOLDINGS 3.0%、TOKIO MARINE HD 3.0%、YAMANASHI CHUO 2.7%；前十大合計 27.3%",
-     "rank": ["前 9%", "65 檔中第 6"], "note": "", "cathay": "10480038"},
-    {"id": "cathay_apib", "short": "國泰亞太入息平衡", "name": "國泰亞太入息平衡基金", "cls": "A 不配息（新台幣）", "ccy": "TWD", "dom": true, "new": true,
-     "mdj": ["ACCY67"], "expect": "亞太入息平衡", "inception": "2015-12-25", "rr": "RR4", "tag": "股債平衡",
-     "desc": "亞洲股債混合・投資區域 亞洲地區・規模 14.5 億新台幣（2026/11/30）",
-     "top5date": "2026/09/30", "top5": "SK HYNIX 5.8%、IBIDEN 5.5%、SAMSUNG ELECTRO-MECHANICS 5.3%、SAMSUNG ELECTRONICS 3.9%、KIOXIA HOLDINGS 3.8%；前十大合計 39.8%",
-     "rank": ["前 1%", "409 檔中第 6"], "tech": 34, "note": "", "cathay": "10350058"}
-  ]
+ "_說明": "本季精選基金走勢與分析的設定。淨值每天由 update_funds.py 從 MoneyDJ 抓；規模、持股、排名是截圖上的資料（鉅亨網），日期寫在各欄位，不會自動更新。",
+ "rank_note": "同類排名為近 1 年，資料日 2026/12/18（鉅亨網）",
+ "funds": [
+  {
+   "id": "pimco",
+   "short": "PIMCO 收益增長",
+   "name": "PIMCO 收益增長基金",
+   "cls": "M級類別（累積股份）美元",
+   "ccy": "USD",
+   "mdj": [
+    "PIMB8"
+   ],
+   "expect": "收益增長",
+   "inception": "2023-11-30",
+   "rr": "RR3",
+   "tag": "股債平衡",
+   "desc": "美元平衡型股債混合・投資區域 全球市場・規模 204 億美元（2026/11/30）・參考指標 Bloomberg US Agg Bond TR USD × 40% + MSCI ACWI NR USD × 60%",
+   "top5date": "2026/06/30",
+   "top5": "PIMCO USD (4749) ST FLT NAV FUND 7.6%、FIN FUT US 10YR CBT 09/21/26 5.0%、FIN FUT US 2YR CBT 09/30/26 3.0%、NVIDIA CORP 2.5%、FIN FUT US 5YR CBT 09/30/26 2.5%；前十大合計 30.9%",
+   "rank": [
+    "前 15%",
+    "862 檔中第 127"
+   ],
+   "note": "2023/11/29 前是「全球核心資產配置基金」，策略不同；本頁只用 2023/11/30 之後的淨值。",
+   "cathay": "00840042",
+   "yq": [
+    "PIMCO GIS Balanced Income and Growth M Retail USD Acc",
+    "PIMCO Balanced Income and Growth M Retail Acc"
+   ]
+  },
+  {
+   "id": "blk_sgig",
+   "short": "貝萊德智慧數據收益成長",
+   "name": "貝萊德智慧數據收益成長基金",
+   "cls": "A2 美元（累積）",
+   "ccy": "USD",
+   "mdj": [
+    "SHZA54"
+   ],
+   "expect": "智慧數據收益成長",
+   "inception": "2022-09-22",
+   "rr": "RR3",
+   "tag": "量化收益",
+   "desc": "美元平衡型股債混合・投資區域 全球市場・規模 14.7 億美元（2026/11/30）・參考指標 Bloomberg Gbl Agg Corp TR USD × 16% + Bloomberg Global HY Corp ex EM H TR USD × 16% + MSCI ACWI NR USD",
+   "top5date": "2026/08/31",
+   "top5": "BLK ICS USD LEAF AGENCY DIST 3.5%、NVIDIA 2.0%、APPLE 1.9%、MICROSOFT 1.6%、CHEVRON 0.8%；前十大合計 13.2%",
+   "rank": [
+    "前 26%",
+    "862 檔中第 226"
+   ],
+   "note": "",
+   "cathay": "00400200",
+   "yq": [
+    "BlackRock Global Funds Systematic Global Income & Growth A2 USD",
+    "BGF Systematic Global Income Growth A2"
+   ]
+  },
+  {
+   "id": "jpm_gi",
+   "short": "摩根多重收益",
+   "name": "摩根投資基金－多重收益基金",
+   "cls": "A股（美元對沖）（累計）",
+   "ccy": "USD",
+   "mdj": [
+    "JFZA6"
+   ],
+   "expect": "多重收益",
+   "inception": "2012-05-30",
+   "rr": "RR3",
+   "tag": "多重資產",
+   "desc": "美元平衡型股債混合・投資區域 全球市場・規模 193 億歐元（2026/11/30）・參考指標 Bloomberg Global Credit TR Hdg EUR × 25% + Bloomberg US HY 2% Issuer Cap TR Hdg EUR × 40% + MSCI World 等",
+   "top5date": "2026/09/30",
+   "top5": "JPMORGAN NASDAQ EQUITY PREMIUM INCOME ACTIVE UCITS ETF 6.6%、JPMORGAN LIQUIDITY FUNDS -USD LIQUIDITY LVNAV FUND 2.5%、UNITED STATES OF AMERICA NOTES FIXED 4.125% 1.2%、MICROSOFT 1.2%、TAIWAN SEMICONDUCTOR MANUFACTURING 1.1%；前十大合計 15.4%",
+   "rank": [
+    "前 38%",
+    "862 檔中第 327"
+   ],
+   "note": "這個基金的歐元 A 股台灣沒有核備，本頁數字都用國泰世華有賣的 A股（美元對沖）（累計）。",
+   "cathay": "00010041",
+   "yq": [
+    "JPMorgan Investment Funds Global Income A (acc) USD hedged",
+    "JPM Global Income A acc USD hdg"
+   ]
+  },
+  {
+   "id": "az_city",
+   "short": "安聯智慧城市收益",
+   "name": "安聯智慧城市收益基金",
+   "cls": "AT 累積類股（美元）",
+   "ccy": "USD",
+   "mdj": [
+    "TLZM9"
+   ],
+   "expect": "智慧城市",
+   "inception": "2019-06-24",
+   "rr": "RR4",
+   "tag": "主題成長",
+   "desc": "美元平衡型股債混合・投資區域 全球市場・規模 11.7 億美元（2026/11/30）・參考指標 ICE BofA US Corp&HY TR USD × 30% + MSCI ACWI NR USD × 70%",
+   "top5date": "2026/08/31",
+   "top5": "OKTA INC 2.2%、CLOUDFLARE INC CONV ZERO 15.06.2030 2.1%、LUMENTUM HOLDINGS INC CONV FIX 0.375% 15.03.2032 1.8%、SNOWFLAKE INC 1.7%、HYOSUNG HEAVY INDUSTRIES 1.7%；前十大合計 16.6%",
+   "rank": [
+    "前 9%",
+    "862 檔中第 80"
+   ],
+   "note": "",
+   "cathay": "00040123",
+   "yq": [
+    "Allianz Global Intelligent Cities Income AT USD",
+    "Allianz Global Intelligent Cities Income"
+   ]
+  },
+  {
+   "id": "blk_figo",
+   "short": "貝萊德環球債券機會",
+   "name": "貝萊德環球債券機會基金",
+   "cls": "A2 美元（累積）",
+   "ccy": "USD",
+   "mdj": [
+    "SHH08",
+    "SHZA79",
+    "SHZA81"
+   ],
+   "expect": "環球債券",
+   "inception": "2007-01-31",
+   "rr": "RR2",
+   "tag": "全球債券",
+   "desc": "環球債券－靈活策略－美元對沖・投資區域 全球市場・規模 85.8 億美元（2026/11/30）・參考指標 Bloomberg Global Aggregate TR Hdg USD",
+   "top5date": "2026/09/30",
+   "top5": "UMBS 30YR TBA(REG A) 4.9%、2Y RTP 3.85% 21-OCT-2026 4.1%、2Y RTP 3.20% 20-OCT-2026 3.5%、TREASURY NOTE 3.0%、2Y RTP 4.30% 20-SEP-2027 2.9%",
+   "rank": [
+    "前 6%",
+    "99 檔中第 6"
+   ],
+   "note": "這個級別台灣 2026/09/24 才核備。",
+   "cathay": "00400211",
+   "yq": [
+    "BlackRock Global Funds Fixed Income Global Opportunities A2 USD",
+    "BGF Fixed Income Global Opportunities A2"
+   ]
+  },
+  {
+   "id": "cathay_gsi",
+   "short": "國泰環球策略收益債券",
+   "name": "國泰環球策略收益債券基金",
+   "cls": "A 不配息（新台幣）",
+   "ccy": "TWD",
+   "dom": true,
+   "mdj": [
+    "ACCY203",
+    "ACCY202",
+    "ACCY206"
+   ],
+   "expect": "環球策略收益",
+   "expect2": "A不配息(台幣)",
+   "inception": "2026-06-29",
+   "rr": "RR2",
+   "tag": "新基金",
+   "desc": "環球企業債券－美元對沖・投資區域 全球市場・規模 92.2 億新台幣（2026/11/30）",
+   "top5date": "2026/09/30",
+   "top5": "施羅德環球非投資等級債券(美元)C-月配固定 4.1%、United States Treasury Note/Bond 2.3%、威廉博萊新興市場非投資等級債券基金-J月配(美元) 2.2%、富蘭克林坦伯頓新興國家固定收益基金美元A (Mdis)股 2.0%、Freddie Mac Pool 1.9%；前十大合計 21.1%",
+   "rank": null,
+   "note": "成立未滿 1 年，績效紀錄還短。",
+   "cathay": "10350135"
+  },
+  {
+   "id": "ms_usce",
+   "short": "摩根士丹利美國關鍵股票",
+   "name": "摩根士丹利美國關鍵股票基金",
+   "cls": "A（美元）（累積）",
+   "ccy": "USD",
+   "new": true,
+   "mdj": [
+    "MST51"
+   ],
+   "expect": "美國關鍵",
+   "inception": "2016-07-05",
+   "rr": "RR4",
+   "tag": "美國股票",
+   "desc": "美國大型均衡型股票・投資區域 美國・規模 3.3 億美元（2026/11/30）・參考指標 S&P 500 (TR)",
+   "top5date": "2026/06/30",
+   "top5": "ALPHABET INC-CL A 9.2%、NVIDIA CORP 9.1%、APPLE INC 7.9%、INVESCO EQQQ NASDAQ-100 UCITS ETF 7.0%、JPMORGAN CHASE & CO 6.2%；前十大合計 64.5%",
+   "rank": [
+    "前 91%",
+    "246 檔中第 224"
+   ],
+   "tech": 26,
+   "note": "",
+   "cathay": "00580088",
+   "yq": [
+    "Morgan Stanley Investment Funds US Core Equity A USD",
+    "MS INVF US Core Equity A"
+   ]
+  },
+  {
+   "id": "cathay_twhd",
+   "short": "國泰台灣高股息",
+   "name": "國泰台灣高股息基金",
+   "cls": "A 不配息（新台幣）",
+   "ccy": "TWD",
+   "dom": true,
+   "new": true,
+   "mdj": [
+    "ACCY149"
+   ],
+   "expect": "台灣高股息",
+   "inception": "2020-07-10",
+   "rr": "RR4",
+   "tag": "台股收益",
+   "desc": "台灣大型股票・投資區域 台灣・規模 512 億新台幣（2026/11/30）",
+   "top5date": "2026/09/30",
+   "top5": "台積電 7.9%、聯發科 6.6%、欣興 5.7%、川湖 5.0%、台光電 4.8%；前十大合計 51.2%",
+   "rank": [
+    "前 20%",
+    "245 檔中第 49"
+   ],
+   "tech": 46,
+   "note": "",
+   "cathay": "10350112"
+  },
+  {
+   "id": "nb_twjp",
+   "short": "路博邁台日雙星",
+   "name": "路博邁台日雙星股票基金",
+   "cls": "T 累積（新台幣）",
+   "ccy": "TWD",
+   "dom": true,
+   "new": true,
+   "mdj": [
+    "ACNB180"
+   ],
+   "expect": "台日雙星",
+   "inception": "2025-05-15",
+   "rr": "RR4",
+   "tag": "台日股票",
+   "desc": "亞太區股票・投資區域 亞洲地區・規模 172 億新台幣（2026/11/30）",
+   "top5date": "2026/09/30",
+   "top5": "健策 3.5%、MIZUHO FINANCIAL 3.3%、RESONA HOLDINGS 3.0%、TOKIO MARINE HD 3.0%、YAMANASHI CHUO 2.7%；前十大合計 27.3%",
+   "rank": [
+    "前 9%",
+    "65 檔中第 6"
+   ],
+   "note": "",
+   "cathay": "10480038"
+  },
+  {
+   "id": "cathay_apib",
+   "short": "國泰亞太入息平衡",
+   "name": "國泰亞太入息平衡基金",
+   "cls": "A 不配息（新台幣）",
+   "ccy": "TWD",
+   "dom": true,
+   "new": true,
+   "mdj": [
+    "ACCY67"
+   ],
+   "expect": "亞太入息平衡",
+   "inception": "2015-12-25",
+   "rr": "RR4",
+   "tag": "股債平衡",
+   "desc": "亞洲股債混合・投資區域 亞洲地區・規模 14.5 億新台幣（2026/11/30）",
+   "top5date": "2026/09/30",
+   "top5": "SK HYNIX 5.8%、IBIDEN 5.5%、SAMSUNG ELECTRO-MECHANICS 5.3%、SAMSUNG ELECTRONICS 3.9%、KIOXIA HOLDINGS 3.8%；前十大合計 39.8%",
+   "rank": [
+    "前 1%",
+    "409 檔中第 6"
+   ],
+   "tech": 34,
+   "note": "",
+   "cathay": "10350058"
+  }
+ ]
 }

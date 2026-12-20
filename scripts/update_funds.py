@@ -140,6 +140,75 @@ def resolve_code(f):
     return None
 
 
+# ---------- 境外基金：MoneyDJ 近 30 天淨值 + Yahoo Finance 歷史淨值 ----------
+# MoneyDJ 的淨值走勢資料只給境內基金；境外基金的歷史改從 Yahoo Finance（經 yfinance）抓，
+# 並用 MoneyDJ 網頁上近 30 天的淨值核對，日期重疊處差距要在 0.5% 以內才採用，確保是同一個級別。
+
+def mdj_recent(code, dom, today):
+    path = "yp010000" if dom else "yp010001"
+    t = text(get(f"https://www.moneydj.com/funddj/ya/{path}.djhtm?a={code}"))
+    out, y, prev = {}, today.year, None
+    for mm, dd, v in re.findall(r">\s*(\d{2})/(\d{2})\s*</td>\s*<td[^>]*>\s*([\d.,]+)\s*</td>", t):
+        m, d = int(mm), int(dd)
+        if prev and (m, d) > prev:  # 往回跨年
+            y -= 1
+        prev = (m, d)
+        try:
+            dt_ = date(y, m, d)
+        except ValueError:
+            continue
+        if dt_ > today:
+            dt_ = date(y - 1, m, d)
+        vv = num(v)
+        if vv:
+            out[dt_.isoformat()] = vv
+    return out
+
+
+def yahoo_hist(sym, start):
+    import yfinance as yf
+    for i in range(3):
+        try:
+            h = yf.Ticker(sym).history(start=start.isoformat(), auto_adjust=False, actions=False)
+            if h is not None and not h.empty:
+                return {ix.date().isoformat(): float(v) for ix, v in h["Close"].items() if v == v and v > 0}
+        except Exception as ex:
+            log("Yahoo 下載失敗", sym, repr(ex)[:120])
+        time.sleep(5 * (i + 1))
+    return {}
+
+
+def match(a, b):
+    common = sorted(set(a) & set(b))
+    if len(common) < 5:
+        return None
+    diffs = sorted(abs(a[k] / b[k] - 1) for k in common)
+    return diffs[len(diffs) // 2]
+
+
+def yahoo_symbol(f, recent):
+    import yfinance as yf
+    seen = []
+    for q in f.get("yq", []):
+        try:
+            res = yf.Search(q, max_results=12).quotes
+        except Exception as ex:
+            log("Yahoo 搜尋失敗", q, repr(ex)[:120])
+            continue
+        for r in res:
+            sym = r.get("symbol")
+            if not sym or sym in seen or r.get("quoteType") not in ("MUTUALFUND", "ETF", None):
+                continue
+            seen.append(sym)
+            h = yahoo_hist(sym, date.today() - timedelta(days=60))
+            mm = match(h, recent) if h else None
+            log("Yahoo 候選", sym, (r.get("longname") or r.get("shortname") or "")[:70], "中位差距", None if mm is None else round(mm * 100, 3))
+            if mm is not None and mm < 0.005:
+                return sym
+            time.sleep(1)
+    return None
+
+
 def twse_month(d):
     ymd = f"{d.year}{d.month:02d}01"
     for url in (f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={ymd}&response=json",
@@ -193,7 +262,9 @@ def sp500(cache):
                 out[d.isoformat()] = v
                 n += 1
     if not n:
-        log("FRED 標普 500 沒抓到，沿用上一份")
+        got = yahoo_hist("^GSPC", START)
+        log("FRED 標普 500 沒抓到，改用 Yahoo ^GSPC", len(got), "筆")
+        out.update(got)
     return out
 
 
@@ -304,7 +375,25 @@ def main():
         code = codes.get(f["id"])
         if not code or code not in f["mdj"]:
             code = resolve_code(f)
-        got = mdj_navs(code, bool(f.get("dom")), today) if code else {}
+        got = {}
+        if code and f.get("dom"):
+            got = mdj_navs(code, True, today)
+        elif code:
+            recent = mdj_recent(code, False, today)
+            log(f["short"], "MoneyDJ 近 30 天", len(recent), "筆")
+            ysym = codes.get(f["id"] + "_y")
+            if ysym:
+                hist = yahoo_hist(ysym, START)
+                mm = match(hist, recent) if recent and hist else None
+                if recent and (mm is None or mm > 0.005):
+                    log(f["short"], "Yahoo", ysym, "和 MoneyDJ 對不上，重新找")
+                    ysym = None
+            if not ysym and recent:
+                ysym = yahoo_symbol(f, recent)
+            if ysym:
+                codes[f["id"] + "_y"] = ysym
+                got = yahoo_hist(ysym, START)
+            got.update(recent)  # 近 30 天以 MoneyDJ 為準
         if code and got:
             codes[f["id"]] = code
         merged = dict(old)

@@ -1,7 +1,8 @@
 name: 更新本季精選基金
 
 # 每天台北時間 15:30 跑一次（UTC 07:30）。Eric 2026/12/20 同意新增。
-# 只讀 MoneyDJ 基金淨值、證交所加權指數、FRED 標普 500 的公開資料，不登入、不送出資料。
+# 只讀公開資料，不登入、不送出資料：MoneyDJ 基金淨值、證交所加權指數、FRED 標普 500；
+# 境外基金歷史淨值和 FRED 抓不到時的標普 500 改用 Yahoo Finance（網站股票、外匯頁也用它）。
 on:
   schedule:
     - cron: "30 7 * * *"
@@ -23,6 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: pip install -q yfinance pandas
       - name: 取出上一份資料（funds 分支）
         run: |
           mkdir -p funds-out
