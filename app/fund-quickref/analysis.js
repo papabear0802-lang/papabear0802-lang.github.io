@@ -17,31 +17,8 @@ const IDX = [
 const PAL = ['#e4572e', '#2e86de', '#17a589', '#8e44ad', '#0aa37f', '#c0392b', '#d68910', '#1f6feb', '#6c5ce7', '#b9770e'];
 let D, C, F = [], ALL = [], sel, range = '1y';
 
-// ---------- 市場資金流向（EPFR，經摩根資產管理「市場聚焦」整理，資料截至 2026/12/09） ----------
-const FLOW = {
-  asof: '2026/12/09', week: '12/3～12/9',
-  cols: ['11/5～11/11', '11/12～11/18', '11/19～11/25', '11/26～12/2', '12/3～12/9', '2026年以來', '2025年', '2024年', '2023年'],
-  groups: [
-    ['股票型', [
-      ['國際型', [145, 151, 68.3, 79, -6.37, 5412, 2325, 1212, 298]],
-      ['美國', [636, 456, 234, 145, 46.8, 7067, 3883, 5354, 1019]],
-      ['歐洲', [4.39, 14.8, -7.36, 1.92, 11.3, -182, 579, -678, -664]],
-      ['亞太', [41.7, -38.8, -42.7, -29.1, 0.74, 429, 153, 35.6, 129]],
-      ['新興市場合計', [147, 83.4, 367, 12.1, 55.5, 1475, 1203, 1436, 944], 1],
-      ['全球型新興市場', [23.9, 26.1, 14, 37.2, 0.44, 845, 366, -176, 52.6]],
-      ['新興亞洲', [127, 58.7, 359, -21.5, 54.3, 504, 752, 1692, 883]],
-      ['拉丁美洲', [-5.93, -3.98, -5.41, -3.76, 0.23, 81.9, 51.6, -73.1, 17.6]],
-      ['新興歐非中東', [1.24, 2.63, -0.81, 0.04, 0.51, 44.4, 33.8, -5.95, -9.01]],
-    ]],
-    ['債券型與貨幣型', [
-      ['債券型合計', [2.79, -74, -5.87, -120, 8.16, 7921, 7883, 6173, 2808], 1],
-      ['非投資等級債', [3.95, -10.3, -14.2, -16.7, 2.68, 151, 368, 567, -161]],
-      ['新興市場債', [-14.9, -75.5, -44.9, -46, 13.6, 396, 828, -241, -362]],
-      ['投資等級債', [19.4, -20.1, 49.1, -48.8, 24.8, 6910, 5829, 4405, 2691]],
-      ['貨幣型', [-179, 3.78, -400, 963, 193, 6246, 11629, 11435, 13403]],
-    ]],
-  ],
-};
+// ---------- 市場資金流向：每週解讀，資料在 flows.json（每週改這個檔即可） ----------
+let FL = null;
 const fnum = v => (v > 0 ? '+' : v < 0 ? '−' : '') + (Math.abs(v) >= 100 ? Math.round(Math.abs(v)).toLocaleString() : String(+Math.abs(v).toPrecision(3)));
 
 // ---------- 走勢圖 ----------
@@ -238,37 +215,17 @@ function conclude() {
   }
   const vv = F.filter(f => typeof M[f.id]?.vol1y === 'number').sort((a, b) => M[a.id].vol1y - M[b.id].vol1y);
   if (vv.length) out.push(`<b>波動最低：${esc(vv[0].short)}（年化 ${M[vv[0].id].vol1y}%）。</b>但近 1 年最大跌幅仍有 ${pct(M[vv[0].id].mdd1y, 1)}，低波動不等於保本；波動最高的是${esc(vv.at(-1).short)}（${M[vv.at(-1).id].vol1y}%）。`);
-  const eq = FLOW.groups[0][1].filter(r => !r[2]), wk = 4;
-  const inn = [...eq].sort((a, b) => b[1][wk] - a[1][wk])[0], outf = [...eq].sort((a, b) => a[1][wk] - b[1][wk])[0];
-  const mmf = FLOW.groups[1][1].find(r => r[0] === '貨幣型');
-  out.push(`<b>全球資金（${FLOW.week}）：</b>股票型流入最多是${esc(inn[0])}（${fnum(inn[1][wk])} 億美元），${outf[1][wk] < 0 ? `流出最多是${esc(outf[0])}（${fnum(outf[1][wk])} 億美元）` : `沒有股票型類別淨流出`}。貨幣型基金${mmf[1][wk] >= 0 ? '流入' : '流出'} ${fnum(Math.abs(mmf[1][wk]))} 億美元。`);
+  if (FL?.headline) out.push(`<b>全球資金（${esc(FL.week)}）：</b>${esc(FL.headline)}`);
   $('#fq-concl').innerHTML = out.map((o, i) => `<li><span>${i + 1}</span><p>${o}</p></li>`).join('');
 }
 
 // ---------- 市場資金流向 ----------
 function flows() {
-  const wk = 4, rows = FLOW.groups.flatMap(g => g[1]);
-  const mx = Math.max(...rows.map(r => Math.abs(r[1][wk])));
-  $('#fq-flow-h').textContent = `本週（${FLOW.week}）各類基金淨流入／流出，億美元`;
-  $('#fq-bars').innerHTML = FLOW.groups.map(([g, rs]) => `<p class="grp">${esc(g)}</p>` + rs.map(([n, v]) => {
-    const w = Math.abs(v[wk]) / mx * 50;
-    return `<div class="fb"><span>${esc(n)}</span><div class="trk"><i class="${v[wk] < 0 ? 'neg' : 'pos'}" style="${v[wk] < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></i></div><b class="${cls(v[wk])}">${fnum(v[wk])} 億</b></div>`;
-  }).join('')).join('');
-  // 該注意的變化：上週流出、本週流入；近 5 週全數流入
-  const ch = [];
-  for (const [n, v] of rows) if (v[3] < 0 && v[4] > 0) ch.push(['flip', `${n}由流出轉為流入，本週 ${fnum(v[4])} 億美元。`]);
-  for (const [n, v] of rows) if (v[3] > 0 && v[4] < 0) ch.push(['down', `${n}由流入轉為流出，本週 ${fnum(v[4])} 億美元。`]);
-  for (const [n, v] of rows) if (v.slice(0, 5).every(x => x > 0)) ch.push(['up', `${n}本頁收錄的 5 週全數流入，本週 ${fnum(v[4])} 億美元。`]);
-  $('#fq-chg').innerHTML = ch.map(([k, t]) => `<li class="${k}"><i>${k === 'flip' ? '⇄' : k === 'up' ? '↑' : '↓'}</i>${esc(t)}</li>`).join('');
-  // 熱度表：週資料跟週資料比、年度跟年度比
-  const head = `<tr><th>億美元</th>${FLOW.cols.map(c => `<th class="n">${esc(c)}</th>`).join('')}</tr>`;
-  const scale = (i) => Math.max(...rows.map(r => Math.abs(r[1][i])));
-  const wmax = Math.max(...[0, 1, 2, 3, 4].map(scale)), ymax = Math.max(...[5, 6, 7, 8].map(scale));
-  const body = FLOW.groups.map(([g, rs]) => `<tr class="g"><td colspan="${FLOW.cols.length + 1}">${esc(g)}</td></tr>` + rs.map(([n, v, b]) => `<tr${b ? ' class="b"' : ''}><td>${esc(n)}</td>${v.map((x, i) => {
-    const a = Math.min(1, Math.sqrt(Math.abs(x) / (i < 5 ? wmax : ymax))) * 0.75;
-    return `<td class="n hm" style="background:${x >= 0 ? `rgba(214,69,65,${a.toFixed(2)})` : `rgba(39,140,90,${a.toFixed(2)})`}">${fnum(x)}</td>`;
-  }).join('')}</tr>`).join('')).join('');
-  $('#fq-heat').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
+  if (!FL) return;
+  $('#fq-flow-upd').textContent = `整理到 ${FL.week}，更新日 ${FL.updated.replaceAll('-', '/')}`;
+  $('#fq-flows').innerHTML = FL.sections.map(sec => `<article class="fl"><h3>${esc(sec.title)}<small>${esc(sec.period)}・${esc(sec.source)}</small></h3>` +
+    sec.groups.map(g => (g.title ? `<p class="grp">${esc(g.title)}</p>` : '') + `<ul>${g.items.map(it =>
+      `<li>${it.lead ? `<b>${esc(it.lead)}：</b>` : ''}${esc(it.text)}${it.src ? `<span class="src">${esc(it.src)}</span>` : ''}</li>`).join('')}</ul>`).join('') + '</article>').join('');
 }
 
 // ---------- 啟動 ----------
@@ -277,7 +234,8 @@ function render() {
   $('#fq-upd').textContent = `淨值與指數更新：${D.updated}（台北時間），最新資料日 ${D.last.replaceAll('-', '/')}`;
 }
 async function init() {
-  flows();
+  fetch('flows.json', {cache: 'no-store'}).then(r => r.json()).then(j => { FL = j; flows(); if (D) conclude(); })
+    .catch(() => { $('#fq-flow-upd').textContent = '資金流向資料載入失敗，請稍後重新整理。'; });
   try {
     const [d, c] = await Promise.all([fetch(RAW, {cache: 'no-store'}).then(r => r.json()), fetch(CFG, {cache: 'no-store'}).then(r => r.json())]);
     D = d; C = c; BASE0 = Date.parse(D.base + 'T00:00:00Z');

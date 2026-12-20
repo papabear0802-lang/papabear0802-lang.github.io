@@ -127,6 +127,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .concl li{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px;display:flex;gap:10px;font-size:14px}
 .concl li>span{flex:none;width:26px;height:26px;border-radius:50%;background:#f4c430;color:#141a3a;display:grid;place-items:center;font-weight:700}
 .concl p{margin:0}
+.flows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:12px}
+.fl{background:var(--card);border-radius:14px;padding:14px 16px}.fl h3{font-size:16px;margin:0 0 6px}.fl h3 small{display:block;font-size:12px;font-weight:400;color:var(--mute);margin-top:2px}
+.fl ul{margin:0;padding-left:1.1em;display:grid;gap:8px;font-size:14px;line-height:1.6}.fl .src{display:inline-block;margin-left:6px;font-size:11px;color:var(--mute);border:1px solid var(--rule);border-radius:10px;padding:0 6px}
+#fq-flow-upd{margin-left:6px}
+@media(max-width:900px){.flows{grid-template-columns:minmax(0,1fr)}}
 .flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:12px}
 .flow h3{font-size:16px;margin:0 0 10px}
 .grp{font-size:12px;color:var(--mute);margin:10px 0 4px}
@@ -161,7 +166,7 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="../../assets/xmas.css?v=4">
 <script src="../../assets/xmas.js?v=4" defer></script>
-<script src="analysis.js?v=8" defer></script>
+<script src="analysis.js?v=9" defer></script>
 </head>
 <body>
 <main class="band">
@@ -222,14 +227,9 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
   </section>
 
   <section class="fq">
-    <h2>市場資金流向<small>全球股票型、債券型與貨幣型基金的每週淨流入／流出（EPFR），經摩根資產管理「市場聚焦」整理，本頁數字截至 2026/12/09。摩根網站條款不允許程式自動擷取，所以這裡的數字不會自動更新；最新一週請點下方按鈕到摩根「市場聚焦」看。</small></h2>
-    <p><a class="go" href="https://am.jpmorgan.com/tw/zh/asset-management/per/investment-ideas/weekly-commentary/" target="_blank" rel="noopener">到摩根「市場聚焦」看最新一週資金流向 ↗</a></p>
-    <div class="flow">
-      <div><h3 id="fq-flow-h"></h3><div id="fq-bars"></div></div>
-      <div><h3>該注意的變化</h3><ul class="chg" id="fq-chg"></ul><p class="note">資料來源：EPFR Global，經摩根資產管理「市場聚焦」整理（資料截至 2026/12/09，含 ETF 與共同基金）。</p></div>
-    </div>
-    <div class="scroll heat"><table id="fq-heat"></table></div>
-    <p class="note">顏色深淺：同一列裡，週資料跟週資料比、年度跟年度比。紅＝淨流入、綠＝淨流出。</p>
+    <h2>市場資金流向<small>每週整理全球基金資金流向、美銀 BofA Flow Show 和台股外資動向，依公開新聞用自己的話整理，各條標明來源。<span id="fq-flow-upd"></span></small></h2>
+    <div class="flows" id="fq-flows"></div>
+    <p class="note">各家資金流向統計口徑不同（例如 LSEG Lipper、EPFR、Goldman 的數字常不一致），僅供參考。也可以到 <a href="https://am.jpmorgan.com/tw/zh/asset-management/per/investment-ideas/weekly-commentary/" target="_blank" rel="noopener">摩根「市場聚焦」↗</a> 看 EPFR 的每週資金流向。</p>
   </section>
 
 </main>
