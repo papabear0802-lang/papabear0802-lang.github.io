@@ -134,10 +134,11 @@ function toggle(id) {
 function table() {
   const cols = D.cols;
   $('#fq-hist thead').innerHTML = `<tr><th>基金／採用級別</th>${cols.map(c => `<th class="n">${esc(c.lab)}</th>`).join('')}<th class="n">波動度<br><small>近 1 年年化</small></th></tr>`;
-  const rowsAll = [IDX[0], ...F];
+  const ix = id => ALL.find(x => x.id === id);
+  const rowsAll = [ix('spx'), ix('ndx'), ix('twii'), ...F].filter(s => s && D.table[s.id]);
   $('#fq-hist tbody').innerHTML = rowsAll.map(s => {
     const r = D.table[s.id] || {}, idx = !!s.idx;
-    return `<tr class="${idx ? 'idx' : ''}${sel.has(s.id) ? ' sel' : ''}" data-id="${s.id}"><td><button type="button" class="nm" title="點一下加入或取消走勢比較"><i style="background:${s.color}"></i>${esc(s.short)}${s.new ? '<span class="nw">新增</span>' : ''}</button><small>${esc(idx ? s.sub : s.cls)}</small></td>${cols.map(c => {
+    return `<tr class="${idx ? 'idx' : ''}${sel.has(s.id) ? ' sel' : ''}" data-id="${s.id}"><td><button type="button" class="nm" title="點一下加入或取消走勢比較"><i style="background:${s.color}"></i>${esc(s.short)}${s.new ? '<span class="nw">新增</span>' : ''}</button>${s.id === 'pimco' ? '' : `<small>${esc(idx ? s.sub : s.cls)}</small>`}</td>${cols.map(c => {
       const v = r[c.k];
       return `<td class="n ${v === 'na' ? 'na' : cls(v)}">${v === 'na' ? '未成立' : pct(v)}</td>`;
     }).join('')}<td class="n vol">${D.metrics[s.id]?.vol1y != null ? D.metrics[s.id].vol1y.toFixed(1) + '%' : '—'}</td></tr>`;
