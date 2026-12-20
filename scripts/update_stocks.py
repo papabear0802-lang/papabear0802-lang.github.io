@@ -508,29 +508,43 @@ def val_us(entries, chunk=150):
         print("美股本益比：yfinance 無法使用", ex, file=sys.stderr)
         return out
     syms = {yahoo_symbol(e["sym"], e["mkt"]): key_of(e) for e in entries}
-    keys = list(syms)
     fields = "trailingPE,forwardPE,epsTrailingTwelveMonths,priceToBook,quoteType"
-    for i in range(0, len(keys), chunk):
-        part = keys[i:i + chunk]
-        res = None
-        for tries in range(3):
+
+    def batch(part):
+        for tries in range(4):
             try:
-                res = yd.get_raw_json("https://query1.finance.yahoo.com/v7/finance/quote",
-                                      params={"symbols": ",".join(part), "fields": fields})
-                break
+                return yd.get_raw_json("https://query1.finance.yahoo.com/v7/finance/quote",
+                                       params={"symbols": ",".join(part), "fields": fields})
             except Exception as ex:
                 print("美股本益比下載失敗，稍後重試：", ex, file=sys.stderr)
-                time.sleep(10 * (tries + 1))
-        for q in ((res or {}).get("quoteResponse") or {}).get("result") or []:
-            k = syms.get(q.get("symbol"))
-            if not k:
-                continue
-            pe, eps = num(q.get("trailingPE")), num(q.get("epsTrailingTwelveMonths"))
-            out[k] = {"pe": pe if pe and pe > 0 else None, "eps": eps, "fpe": num(q.get("forwardPE")),
-                      "pb": num(q.get("priceToBook")), "src": "yahoo"}
-        time.sleep(0.5)
+                # 通常是 Yahoo 的登入憑證過期或被限速：清掉重拿，等久一點
+                for a in ("_crumb", "_cookie"):
+                    if hasattr(yd, a):
+                        setattr(yd, a, None)
+                time.sleep(30 * (tries + 1))
+        return None
+
+    todo = list(syms)
+    for rnd in range(2):  # 第二輪只補第一輪沒拿到的
+        for i in range(0, len(todo), chunk):
+            res = batch(todo[i:i + chunk])
+            for q in ((res or {}).get("quoteResponse") or {}).get("result") or []:
+                k = syms.get(q.get("symbol"))
+                if not k:
+                    continue
+                pe, eps = num(q.get("trailingPE")), num(q.get("epsTrailingTwelveMonths"))
+                out[k] = {"pe": pe if pe and pe > 0 else None, "eps": eps, "fpe": num(q.get("forwardPE")),
+                          "pb": num(q.get("priceToBook")), "src": "yahoo"}
+            time.sleep(1)
+        got = set(out)
+        todo = [ys for ys, k in syms.items() if k not in got]
+        if not todo or rnd == 1:
+            break
+        print(f"美股本益比：第一輪沒拿到 {len(todo)} 檔，一分鐘後補抓", flush=True)
+        time.sleep(60)
+        chunk = 100
     n = sum(1 for v in out.values() if v["pe"])
-    print(f"美股本益比：取得 {len(out)}/{len(keys)} 檔，其中 {n} 檔有本益比", flush=True)
+    print(f"美股本益比：取得 {len(out)}/{len(syms)} 檔，其中 {n} 檔有本益比", flush=True)
     return out
 
 
