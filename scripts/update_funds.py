@@ -191,7 +191,8 @@ def yahoo_symbol(f, recent):
     seen = []
     for q in f.get("yq", []):
         try:
-            res = yf.Search(q, max_results=12).quotes
+            res = yf.Search(q, max_results=15).quotes
+            log("Yahoo 搜尋", q, "結果", len(res))
         except Exception as ex:
             log("Yahoo 搜尋失敗", q, repr(ex)[:120])
             continue

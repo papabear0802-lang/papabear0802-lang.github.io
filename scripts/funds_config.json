@@ -26,7 +26,10 @@
    "cathay": "00840042",
    "yq": [
     "PIMCO GIS Balanced Income and Growth M Retail USD Acc",
-    "PIMCO Balanced Income and Growth M Retail Acc"
+    "PIMCO Balanced Income and Growth M Retail Acc",
+    "PIMCO Balanced Income and Growth",
+    "PIMCO GIS Balanced Income Growth M",
+    "Balanced Income and Growth M Retail"
    ]
   },
   {
@@ -53,7 +56,10 @@
    "cathay": "00400200",
    "yq": [
     "BlackRock Global Funds Systematic Global Income & Growth A2 USD",
-    "BGF Systematic Global Income Growth A2"
+    "BGF Systematic Global Income Growth A2",
+    "Systematic Global Income & Growth",
+    "BGF Systematic Global Income",
+    "BlackRock Systematic Global Income Growth A2"
    ]
   },
   {
@@ -107,7 +113,10 @@
    "cathay": "00040123",
    "yq": [
     "Allianz Global Intelligent Cities Income AT USD",
-    "Allianz Global Intelligent Cities Income"
+    "Allianz Global Intelligent Cities Income",
+    "Allianz Global Intelligent Cities",
+    "Allianz Intelligent Cities Income AT",
+    "Global Intelligent Cities Income"
    ]
   },
   {
@@ -136,7 +145,10 @@
    "cathay": "00400211",
    "yq": [
     "BlackRock Global Funds Fixed Income Global Opportunities A2 USD",
-    "BGF Fixed Income Global Opportunities A2"
+    "BGF Fixed Income Global Opportunities A2",
+    "BGF Fixed Income Global Opportunities",
+    "Fixed Income Global Opportunities A2",
+    "BlackRock Fixed Income Global Opp A2"
    ]
   },
   {
