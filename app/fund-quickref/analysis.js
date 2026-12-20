@@ -205,7 +205,7 @@ function cards() {
         ${tile('年化報酬', m.ann, m.annLab)}${tile('年化波動', null, young || m.vol1y == null ? '' : `近 1 年・台股 ${tw.vol1y ?? '—'}%`, young || m.vol1y == null ? '—' : m.vol1y + '%')}
       </div>
       <p class="desc">${esc(f.desc)}</p>
-      <div class="pies">${pie('前 5 大持股', t5.date, t5.items)}${pie('產業配置', h.ind?.date, h.ind?.items)}${pie('區域配置', h.reg?.date, h.reg?.items)}</div>
+      <div class="pies">${pie('前 5 大持股', t5.date, t5.items)}${pie(/股票|債券|現金/.test((h.ind?.items||[]).map(x=>x[0]).join('')) && !/科技|金融|工業/.test((h.ind?.items||[]).map(x=>x[0]).join('')) ? '資產配置' : '產業配置', h.ind?.date, h.ind?.items)}${pie('區域配置', h.reg?.date, h.reg?.items)}</div>
       ${f.note ? `<p class="note2">${esc(f.note)}</p>` : ''}
       <p class="ct">基金代號級別・${(f.classes || []).length} 個級別<small>點代號到國泰世華看該級別</small></p>
       <div class="scroll"><table class="cls"><thead><tr><th>商品代碼</th><th>幣別</th><th>級別/類型</th><th>風險屬性</th></tr></thead><tbody>${cl}</tbody></table></div>
