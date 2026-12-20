@@ -470,6 +470,131 @@ def metrics(s, inception, last):
             "ann": ann, "annLab": ann_lab}
 
 
+
+# ---------- 基金速查（MoneyDJ 年化配息、淨值、今年以來、去年報酬） ----------
+# 跟原本每個平日 9:17 的 Claude 排程讀同樣三頁：淨值頁、績效頁、配息頁（手機版）。
+# 只在新資料日期比現有的新（或現有是空的）才覆蓋；抓不到就保留原值，不推估。
+
+def _cells(row):
+    return [re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", c)).strip()
+            for c in re.findall(r"<t[dh][^>]*>(.*?)</t[dh]>", row, re.S | re.I)]
+
+
+def _rows(t):
+    return [_cells(r) for r in re.findall(r"<tr[^>]*>(.*?)</tr>", t, re.S | re.I)]
+
+
+def _ds(s):
+    m = re.search(r"(\d{4})/(\d{1,2})/(\d{1,2})", s or "")
+    return f"{m.group(1)}/{int(m.group(2)):02d}/{int(m.group(3)):02d}" if m else None
+
+
+def qr_perf(code, dom):
+    path = "yp012000" if dom else "yp012001"
+    rows = _rows(text(get(f"https://www.moneydj.com/funddj/yp/{path}.djhtm?a={code}")))
+    res = {}
+    for i, r in enumerate(rows):
+        if not res.get("ytdDate") and any("淨值日期" in c for c in r) and any("今年" in c for c in r):
+            yi = next(k for k, c in enumerate(r) if "今年" in c)
+            ni = next((k for k, c in enumerate(r) if "淨值" in c and "日期" not in c), 1)
+            for r2 in rows[i + 1:i + 3]:
+                if r2 and _ds(r2[0]) and len(r2) > yi:
+                    res["ytdDate"] = _ds(r2[0])
+                    res["ytd"] = num(r2[yi])
+                    res["pnav"] = num(r2[ni]) if len(r2) > ni else None
+                    break
+        if r and "近五年年報酬率" in r[0] and "y25" not in res:
+            yrs = r[1:]
+            for r2 in rows[i + 1:i + 3]:
+                if r2 and "年報酬率" in r2[0]:
+                    for y, v in zip(yrs, r2[1:]):
+                        if y.strip() == "2025":
+                            res["y25"] = num(v.split("/")[0])
+                    break
+    return res
+
+
+def qr_div(code, dom):
+    page = "a5" if dom else "B5"
+    rows = _rows(text(get(f"https://m.moneydj.com/{page}.aspx?a={code}")))
+    for i, r in enumerate(rows):
+        if any("年化配息率" in c for c in r):
+            for r2 in rows[i + 1:]:
+                if r2 and _ds(r2[0]):
+                    return {"divDate": _ds(r2[0]), "rate": num(r2[-1])}
+            break
+    return {}
+
+
+def quickref(out, today):
+    src = Path("app/fund-quickref/data.json")
+    if not src.exists():
+        log("基金速查：找不到 data.json，略過")
+        return
+    base = json.loads(src.read_text(encoding="utf-8"))
+    prevp = out / "quickref.json"
+    prev = {}
+    if prevp.exists():
+        try:
+            prev = {f["code"]: f.get("dj") or {} for f in json.loads(prevp.read_text(encoding="utf-8"))["funds"]}
+        except Exception:
+            prev = {}
+    key = lambda d: (d or "").replace("/", "")
+    changed = 0
+    for f in base["funds"]:
+        dj = dict(f.get("dj") or {})
+        for k, (dk, flds) in {"nav": ("navDate", ("nav", "navDate")), "ytd": ("ytdDate", ("ytd", "ytdDate", "y25")),
+                               "rate": ("divDate", ("rate", "divDate"))}.items():
+            p = prev.get(f["code"], {})
+            if key(p.get(dk)) > key(dj.get(dk)):
+                for x in flds:
+                    if x in p:
+                        dj[x] = p[x]
+        code, dom = f["code"], bool(f.get("dom"))
+        got = {}
+        try:
+            rec = mdj_recent(code, dom, today)
+            if rec:
+                d = max(rec)
+                got["navDate"], got["nav"] = d.replace("-", "/"), rec[d]
+        except Exception as ex:
+            log("速查淨值頁失敗", code, repr(ex)[:100])
+        try:
+            pf = qr_perf(code, dom)
+        except Exception as ex:
+            pf = {}
+            log("速查績效頁失敗", code, repr(ex)[:100])
+        try:
+            dv = qr_div(code, dom)
+        except Exception as ex:
+            dv = {}
+            log("速查配息頁失敗", code, repr(ex)[:100])
+        if pf.get("pnav") and pf.get("ytdDate") and key(pf["ytdDate"]) > key(got.get("navDate")):
+            got["navDate"], got["nav"] = pf["ytdDate"], pf["pnav"]
+        upd = []
+        if got.get("nav") is not None and key(got["navDate"]) >= key(dj.get("navDate")):
+            if (dj.get("nav"), dj.get("navDate")) != (got["nav"], got["navDate"]):
+                upd.append("淨值")
+            dj["nav"], dj["navDate"] = got["nav"], got["navDate"]
+        if pf.get("ytd") is not None and key(pf["ytdDate"]) >= key(dj.get("ytdDate")):
+            if dj.get("ytdDate") != pf["ytdDate"]:
+                upd.append("今年以來")
+            dj["ytd"], dj["ytdDate"] = pf["ytd"], pf["ytdDate"]
+        if pf.get("y25") is not None:
+            dj["y25"] = pf["y25"]
+        if dv.get("rate") is not None and key(dv["divDate"]) >= key(dj.get("divDate")):
+            if dj.get("divDate") != dv["divDate"]:
+                upd.append("配息")
+            dj["rate"], dj["divDate"] = dv["rate"], dv["divDate"]
+        f["dj"] = dj
+        changed += bool(upd)
+        log("速查", code, "淨值", dj.get("nav"), dj.get("navDate"), "今年以來", dj.get("ytd"), dj.get("ytdDate"),
+            "配息", dj.get("rate"), dj.get("divDate"), "更新：" + ("、".join(upd) or "無"))
+        time.sleep(1)
+    base["updated"] = datetime.now(TPE).strftime("%Y-%m-%d %H:%M")
+    prevp.write_text(json.dumps(base, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log("基金速查完成，有更新的基金", changed, "檔")
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
@@ -614,6 +739,11 @@ def main():
         "idxsym": {k: sym for k, (_, sym) in extra.items()},
         "log": LOG[-120:],
     }
+    try:
+        quickref(out, today)
+    except Exception as ex:  # 速查失敗不影響走勢資料
+        log("基金速查失敗", repr(ex)[:200])
+    res["log"] = LOG[-160:]
     (out / "funds.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log("完成", (out / "funds.json").stat().st_size, "bytes")
 

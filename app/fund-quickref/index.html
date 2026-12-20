@@ -292,7 +292,9 @@ function init(data){
 }
 tb.addEventListener('click',e=>{const r=e.target.closest('tr');if(r){show(+r.dataset.i);window.scrollTo({top:0,behavior:'smooth'})}});
 sel.addEventListener('change',()=>show(+sel.value));
-fetch('data.json',{cache:'no-store'}).then(r=>r.json()).then(init).catch(()=>{out.innerHTML='<p class="note">資料載入失敗，請重新整理頁面。</p>'});
+const getj=u=>fetch(u,{cache:'no-store'}).then(r=>{if(!r.ok)throw r.status;return r.json()});
+// 每天自動更新的版本在 funds 分支；抓不到就用網站上的備份
+getj('https://raw.githubusercontent.com/papabear0802-lang/papabear0802-lang.github.io/funds/quickref.json?t='+Date.now()).catch(()=>getj('data.json')).then(init).catch(()=>{out.innerHTML='<p class="note">資料載入失敗，請重新整理頁面。</p>'});
 }
 </script>
 </body>
