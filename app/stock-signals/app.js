@@ -189,7 +189,7 @@ $('pager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(
 /* 圖：K 線＋均線＋成交量，完整版再加 KD 與 MACD */
 function chart(x,days,full){
   const b=x.B.slice(-days);
-  const FB=full&&x.fib?x.fib:null,W=full?720:540,L=4,R=FB?112:56,T=8;
+  const FB=full&&x.fib?fibLv(x.fib):null,W=full?720:540,L=4,R=FB?112:56,T=8;
   const P1=[T,full?210:170],PV=[P1[1]+4,P1[1]+(full?44:36)];
   const P2=full?[PV[1]+22,PV[1]+92]:null,P3=full?[P2[1]+22,P2[1]+92]:null;
   const H=(full?P3[1]:PV[1])+18;
@@ -206,8 +206,8 @@ function chart(x,days,full){
     s+=`<line x1="${x0}" x2="${x0}" y1="${Y(d.h)}" y2="${Y(d.l)}" stroke="${c}"/><rect x="${x0-bw/2}" y="${Math.min(Y(d.o),Y(d.c))}" width="${bw}" height="${Math.max(1,Math.abs(Y(d.o)-Y(d.c)))}" fill="${c}"/>`});
   const line=(key,f,col)=>{const p=b.map((d,i)=>d[key]==null?null:X(i).toFixed(1)+','+f(d[key]).toFixed(1)).filter(Boolean).join(' ');return p?`<polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6"/>`:''};
   s+=line('ma20',Y,'var(--ma20)')+line('ma60',Y,'var(--ma60)');
-  if(FB){ /* 費波納契：0（波段起點）到 1（波段終點）各回檔位，價格標在右側 */
-    const up=FB.dir==='up',all=[[0,up?FB.hi:FB.lo],...FB.lv,[1,up?FB.lo:FB.hi]];
+  if(FB){ /* 費波納契：一律 0＝一年收盤低、1＝一年收盤高，各比例價格標在右側 */
+    const all=FB.all;
     const y38=Y(all.find(a=>a[0]===.382)[1]),y62=Y(all.find(a=>a[0]===.618)[1]);
     s+=`<rect x="${L}" y="${Math.min(y38,y62)}" width="${W-R-L}" height="${Math.abs(y62-y38)}" fill="var(--fib)" opacity=".07"/>`;
     const lab=all.map(([r,p])=>({r,p,y:Y(p),ty:Y(p)})).sort((a,b)=>a.y-b.y);
@@ -233,11 +233,14 @@ function chart(x,days,full){
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(x.sym)} 近 ${n} 日走勢">${s}</svg>`;
 }
 const legend=(full,x)=>`<div class="legend"><span><i style="background:var(--ma20)"></i>MA20${full?'／K／DIF':''}</span><span><i style="background:var(--ma60)"></i>MA60${full?'／D／DEA':''}</span><span><i style="background:var(--vol)"></i>成交量</span>${full&&x&&x.fib?'<span><i style="background:var(--fib)"></i>費波納契</span>':''}</div>`;
+/* 統一刻度：不論漲跌，0＝一年收盤低點、1＝一年收盤高點，各比例＝低點＋(高−低)×比例 */
+const FIB_R=[0.236,0.382,0.5,0.618,0.786];
+function fibLv(f){const all=[0,...FIB_R,1].map(r=>[r,f.lo+(f.hi-f.lo)*r]);return {...f,all,lv:all.slice(1,-1)}}
 function fibHtml(x,dp){
-  const f=x.fib;if(!f)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
-  const up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
-  const lvls=[[0,up?f.hi:f.lo],...f.lv,[1,up?f.lo:f.hi]];
-  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。高低點以每日收盤價計算，不含上下影線。</p>
+  if(!x.fib)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
+  const f=fibLv(x.fib),up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
+  const lvls=f.all.slice().reverse();
+  return `<p class="small">1 為一年收盤高點 ${fmt(f.hi,dp)}（${esc(f.hd)}），0 為一年收盤低點 ${fmt(f.lo,dp)}（${esc(f.ld)}），由高到低排列。近一年${up?'先低後高，屬上漲波段，下方各位置看回檔支撐':'先高後低，屬下跌波段，上方各位置看反彈壓力'}。高低點以每日收盤價計算，不含上下影線。</p>
     <div class="fib">${lvls.map(([r,p])=>`<div class="${p<c?'b':'a'}${r===.382||r===.5||r===.618?' k':''}"><b>${r}</b><span>${fmt(p,dp)}</span></div>`).join('')}</div>
     <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
 }

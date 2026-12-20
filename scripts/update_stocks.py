@@ -291,7 +291,8 @@ def fib_levels(x):
         return None
     hd, ld = w["c"].idxmax(), w["c"].idxmin()
     up = hd > ld  # 先低後高：上漲波段，看回檔支撐；先高後低：下跌波段，看反彈壓力
-    lv = [(rr, hi - (hi - lo) * rr if up else lo + (hi - lo) * rr) for rr in FIB_R]
+    # 不論漲跌一律以收盤低點為 0、收盤高點為 1，比例由下往上計算
+    lv = [(rr, lo + (hi - lo) * rr) for rr in FIB_R]
     return {"up": up, "hi": hi, "lo": lo, "hd": hd, "ld": ld, "lv": lv}
 
 
