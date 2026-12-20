@@ -143,7 +143,6 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .chg li{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
 .chg li i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px;background:#6c5ce7}
 .chg li.up i{background:#c62828}.chg li.down i{background:#1b7a3d}
-.heat{margin-top:18px}.heat td.hm{color:var(--ink)}.heat tr.g td{background:var(--card);font-weight:700}.heat tr.b td{font-weight:700}
 @media(max-width:760px){.flow,.concl{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -166,7 +165,7 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="../../assets/xmas.css?v=4">
 <script src="../../assets/xmas.js?v=4" defer></script>
-<script src="analysis.js?v=12" defer></script>
+<script src="analysis.js?v=13" defer></script>
 </head>
 <body>
 <main class="band">
@@ -205,7 +204,7 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
     <div class="fq-top">
       <h2>精選基金走勢<small>和台股加權、標普 500、NASDAQ、全球股市（MSCI ACWI）比較。期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
       <div class="seg" id="fq-range" role="group" aria-label="期間">
-        <button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
+        <button type="button" data-r="1m" aria-pressed="false">1 個月</button><button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
       </div>
     </div>
     <div class="chips" id="fq-chips"></div>
@@ -234,8 +233,6 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
         <div><h3 id="fq-flow-h"></h3><div id="fq-bars"></div></div>
         <div><h3>該注意的變化</h3><ul class="chg" id="fq-chg"></ul><p class="note" id="fq-chart-src"></p></div>
       </div>
-      <div class="scroll heat"><table id="fq-heat"></table></div>
-      <p class="note">每週新增一欄。顏色深淺依數字大小，紅＝淨流入、綠＝淨流出，「—」表示新聞沒寫到這個數字。</p>
     </div>
     <p class="note">各家資金流向統計口徑不同（例如 LSEG Lipper、EPFR、Goldman 的數字常不一致），僅供參考。也可以到 <a href="https://am.jpmorgan.com/tw/zh/asset-management/per/investment-ideas/weekly-commentary/" target="_blank" rel="noopener">摩根「市場聚焦」↗</a> 看 EPFR 的每週資金流向。</p>
   </section>

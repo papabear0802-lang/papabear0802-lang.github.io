@@ -29,7 +29,7 @@ const md = d => `${d.getUTCFullYear()}/${String(d.getUTCMonth() + 1).padStart(2,
 function startT() {
   const last = new Date(D.last + 'T00:00:00Z'), lt = (last - BASE0) / DAY;
   if (range === 'ytd') return (Date.UTC(last.getUTCFullYear() - 1, 11, 31) - BASE0) / DAY;
-  return lt - ({'3m': 91, '6m': 183, '1y': 365, '3y': 1096}[range]);
+  return lt - ({'1m': 30, '3m': 91, '6m': 183, '1y': 365, '3y': 1096}[range]);
 }
 function lines() {
   const t0 = startT(), out = [];
@@ -58,6 +58,13 @@ function drawChart() {
   const X = t => pl + (t - t0) / ((t1 - t0) || 1) * (W - pl - pr), Y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
   let g = '';
   for (let v = lo; v <= hi + 1e-9; v += step) g += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="${v === 0 ? 'z0' : 'gl'}"/><text x="${pl - 6}" y="${Y(v) + 4}" text-anchor="end" class="ax">${v > 0 ? '+' : ''}${v}%</text>`;
+  // 短期間：每週刻度
+  if (t1 - t0 <= 45) {
+    for (let t = t1; t >= t0; t -= 7) {
+      const d = tDate(t);
+      g += `<text x="${X(t)}" y="${H - 10}" text-anchor="middle" class="ax">${d.getUTCMonth() + 1}/${d.getUTCDate()}</text><line x1="${X(t)}" x2="${X(t)}" y1="${H - pb}" y2="${H - pb + 4}" class="gl"/>`;
+    }
+  }
   // 月份刻度
   const d0 = tDate(t0), d1 = tDate(t1), months = (d1.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d1.getUTCMonth() - d0.getUTCMonth();
   const every = months > 24 ? 6 : months > 9 ? 1 : 1;
@@ -65,7 +72,7 @@ function drawChart() {
     if (m > 11) { y++; m = 0; }
     const t = (Date.UTC(y, m, 1) - BASE0) / DAY;
     if (t > t1) break;
-    if (t < t0 || m % every) continue;
+    if (t < t0 || m % every || t1 - t0 <= 45) continue;
     const lab = m === 0 ? String(y) : `${m + 1}月`;
     if (months > 24 && m !== 0) continue;
     g += `<text x="${X(t)}" y="${H - 10}" text-anchor="middle" class="ax">${lab}</text><line x1="${X(t)}" x2="${X(t)}" y1="${H - pb}" y2="${H - pb + 4}" class="gl"/>`;
@@ -259,15 +266,6 @@ function flowChart() {
   }
   $('#fq-chg').innerHTML = notes.map(([k, t]) => `<li class="${k}"><i>${k === 'flip' ? '⇄' : k === 'up' ? '↑' : '↓'}</i>${esc(t)}</li>`).join('');
   $('#fq-chart-src').textContent = `數值來源：${ch.source || ''}；只放新聞裡有寫的數字，沒有的留空，不推估。`;
-  const head = `<tr><th>${esc(u)}</th>${W.map(w => `<th class="n">${esc(w)}</th>`).join('')}</tr>`;
-  const all = rows.flatMap(r => r.values.filter(num).map(Math.abs)), mx = Math.max(...all, 1);
-  const body = ch.groups.map(g => `<tr class="g"><td colspan="${W.length + 1}">${esc(g.title)}</td></tr>` + g.rows.map(r => `<tr${r.bold ? ' class="b"' : ''}><td>${esc(r.name)}</td>${W.map((_, i) => {
-    const x = r.values[i];
-    if (!num(x)) return '<td class="n hm">—</td>';
-    const a = Math.min(1, Math.sqrt(Math.abs(x) / mx)) * 0.75;
-    return `<td class="n hm" style="background:${x >= 0 ? `rgba(214,69,65,${a.toFixed(2)})` : `rgba(39,140,90,${a.toFixed(2)})`}">${fnum(x)}</td>`;
-  }).join('')}</tr>`).join('')).join('');
-  $('#fq-heat').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
 }
 
 // ---------- 啟動 ----------
