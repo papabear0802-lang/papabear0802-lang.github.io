@@ -25,6 +25,9 @@
    "note": "2023/11/29 前是「全球核心資產配置基金」，策略不同；本頁只用 2023/11/30 之後的淨值。",
    "cathay": "00840042",
    "yq": [
+    "PIMCO GIS Bal Inc & Gr M Ret USD Acc",
+    "PIMCO GIS Bal Inc & Gr M Ret",
+    "GIS Bal Inc & Gr",
     "PIMCO GIS Balanced Income and Growth M Retail USD Acc",
     "PIMCO Balanced Income and Growth M Retail Acc",
     "PIMCO Balanced Income and Growth",
@@ -55,6 +58,9 @@
    "note": "",
    "cathay": "00400200",
    "yq": [
+    "BGF Systematic Glb Inc & Gr A2",
+    "BGF Systematic Global Inc & Gr A2 USD",
+    "BGF Sys Glb Inc & Gr",
     "BlackRock Global Funds Systematic Global Income & Growth A2 USD",
     "BGF Systematic Global Income Growth A2",
     "Systematic Global Income & Growth",
@@ -112,6 +118,9 @@
    "note": "",
    "cathay": "00040123",
    "yq": [
+    "Allianz Glb Intelligent Cities Inc AT USD",
+    "Allianz Global Intelligent Cities Inc AT",
+    "Allianz Glbl Intlgt Cities Inc",
     "Allianz Global Intelligent Cities Income AT USD",
     "Allianz Global Intelligent Cities Income",
     "Allianz Global Intelligent Cities",
@@ -144,6 +153,9 @@
    "note": "這個級別台灣 2026/09/24 才核備。",
    "cathay": "00400211",
    "yq": [
+    "BGF Fixed Income Global Opps A2",
+    "BGF Fixed Income Glb Opps A2 USD",
+    "BGF FI Global Opps A2",
     "BlackRock Global Funds Fixed Income Global Opportunities A2 USD",
     "BGF Fixed Income Global Opportunities A2",
     "BGF Fixed Income Global Opportunities",
