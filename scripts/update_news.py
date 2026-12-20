@@ -61,6 +61,8 @@ BUSINESS_TAX = re.compile(r"營業稅|營業人|營利事業|統一發票|發票
 COUNTY = re.compile(r"(臺|台)?(北|中|南)市|新北|桃園|新竹|苗栗|彰化|南投|雲林|嘉義|屏東|宜蘭|花蓮|臺東|台東|澎湖|金門|連江|基隆|高雄|臺南|台南|臺中|台中")
 COUNTY_SVC = re.compile(r"攜手|便民|跨區|服務|稅務咱|據點|宣導|活動")
 CATHAY = re.compile(r"國泰人壽|國泰金控|國泰金(?![價屬])|(?<![美中英德法韓泰])國壽")
+# 國泰世華銀行相關新聞：標記 b=1，網頁一律置頂
+CUB = re.compile(r"國泰世華|國泰銀行|Cathay United", re.I)
 
 # 鉅亨網新聞列表（JSON）：分類代號 -> 本站分類
 CNYES = [
@@ -86,6 +88,7 @@ RSS = [
     ("Google 新聞", gnews_search("日股 OR 日經 OR 陸股 OR 上證 OR 滬深"), "asia"),
     ("Google 新聞", gnews_search("美債 OR 殖利率 OR 債市 OR 美元指數 OR 匯率"), "bond"),
     ("Google 新聞", gnews_search("油價 OR 金價 OR 黃金 OR 原物料 OR 銅價"), "cmd"),
+    ("Google 新聞", gnews_search("國泰世華 OR 國泰世華銀行"), "top"),
     ("Google 新聞", gnews_search("國泰人壽 OR 國壽 OR 國泰金控"), "tax"),
     ("Google 新聞", gnews_search("壽險 OR 保險業 OR 保險局 OR 保單 OR 保費"), "tax"),
     ("Google 新聞", gnews_search("遺產稅 OR 贈與稅 OR 遺贈稅 OR 財富傳承 OR 資產傳承 OR 家族信託 OR 繼承"), "tax"),
@@ -211,8 +214,13 @@ def main():
         text = x["t"] + " " + (x.get("s") or "")
         if HK.search(x["t"]) or HK_SUM.search(x.get("s") or "") or HK_SRC.search(x["src"]):
             continue
+        cub = bool(CUB.search(text))
+        if cub:
+            x["b"] = 1
         cathay = bool(CATHAY.search(text))
-        if cathay:
+        if cub and not cathay:
+            pass  # 國泰世華一律保留，不受分類上限與稅務篩選影響
+        elif cathay:
             x["k"] = 1
         elif x["c"] == "tax":
             if not TAX_KW.search(x["t"]) or FOREIGN.search(x["t"]) or FOREIGN_SRC.search(x["src"]):
@@ -234,6 +242,7 @@ def main():
 
     doc = {"updated": now, "cats": CATS, "items": final}
     (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    print(f"國泰世華相關 {sum(1 for x in final if x.get('b'))} 則")
     print(f"國泰人壽相關 {sum(1 for x in final if x.get('k'))} 則")
     print(f"寫入 {len(final)} 則：" + ", ".join(f"{CATS[k]} {v}" for k, v in per.items()))
     return 0
