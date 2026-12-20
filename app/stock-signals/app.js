@@ -239,7 +239,7 @@ const legend=(full,x)=>`<div class="legend"><span><i style="background:var(--ma2
 const FIB_R=[0.236,0.382,0.5,0.618,0.786];
 function fibLv(f){const all=[0,...FIB_R,1].map(r=>[r,f.lo+(f.hi-f.lo)*r]);return {...f,all,lv:all.slice(1,-1)}}
 function fibHtml(x,dp){
-  if(!x.fib)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
+  if(!x.fib)return `<p class="small">${(x.bars||[]).length<40?`上市只有 ${(x.bars||[]).length} 個交易日，資料還不夠，暫不計算費波納契位置。`:'近一年高低點差距不到 10%，不計算費波納契位置。'}</p>`;
   const f=fibLv(x.fib),up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
   const lvls=f.all.slice().reverse();
   return `<p class="small">1 為一年收盤高點 ${fmt(f.hi,dp)}（${esc(f.hd)}），0 為一年收盤低點 ${fmt(f.lo,dp)}（${esc(f.ld)}），由高到低排列。近一年${up?'先低後高，屬上漲波段，下方各位置看回檔支撐':'先高後低，屬下跌波段，上方各位置看反彈壓力'}。高低點以每日收盤價計算，不含上下影線。</p>
@@ -247,6 +247,7 @@ function fibHtml(x,dp){
     <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
 }
 function gvHtml(x,dp){
+  if(x.ma60==null)return `<p class="small">上市只有 ${x.B.length} 個交易日，還沒有季線（60 日均線），暫不判斷葛蘭碧八大法則。</p>`;
   const b=bias(x),B=x.B,n=B.length,m=B.map(d=>d.ma60);
   const s20=n>21&&m[n-1]!=null&&m[n-21]!=null?m[n-1]-m[n-21]:null;
   const dir=s20==null?'—':s20>0?'上揚':s20<0?'下彎':'走平';

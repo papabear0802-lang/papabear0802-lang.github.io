@@ -23,6 +23,7 @@
     {"sym": "AAOI", "name": "Applied Optoelectronics", "mkt": "us"},
     {"sym": "ASTS", "name": "AST SpaceMobile", "mkt": "us"},
     {"sym": "CRDO", "name": "Credo", "mkt": "us"},
-    {"sym": "ALAB", "name": "Astera Labs", "mkt": "us"}
+    {"sym": "ALAB", "name": "Astera Labs", "mkt": "us"},
+    {"sym": "ANT", "name": "Anthropic", "mkt": "us"}
   ]
 }

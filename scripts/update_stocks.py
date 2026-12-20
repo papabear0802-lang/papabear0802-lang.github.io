@@ -396,7 +396,11 @@ ROW_COLS = ["sym", "name", "mkt", "etf", "date", "c", "pct", "w", "m", "rng", "t
 
 # ---------- 下載 ----------
 
-def extract(raw, ys, multi):
+MIN_BARS = 30        # 一般股票至少要 30 個交易日才列入
+MIN_BARS_WATCH = 10  # 自選清單裡剛上市的股票（例如 Anthropic）放寬到 10 天，長天期指標資料不夠的先空白
+
+
+def extract(raw, ys, multi, need=MIN_BARS):
     try:
         d = raw[ys] if multi else raw
     except KeyError:
@@ -406,7 +410,7 @@ def extract(raw, ys, multi):
         return None
     d = d[["o", "h", "l", "c", "v"]].dropna(subset=["c"])
     d = d[d["c"] > 0]
-    return d if len(d) >= 30 else None
+    return d if len(d) >= need else None
 
 
 def fetch(entries, chunk=150, period="1y"):
@@ -428,7 +432,7 @@ def fetch(entries, chunk=150, period="1y"):
                     time.sleep(30 * (tries + 1))
             multi = raw is not None and isinstance(raw.columns, pd.MultiIndex)
             for e, ys in zip(part, syms):
-                d = extract(raw, ys, multi) if raw is not None and not raw.empty else None
+                d = extract(raw, ys, multi, MIN_BARS_WATCH if e.get("_watch") else MIN_BARS) if raw is not None and not raw.empty else None
                 if d is None:
                     missing.append(e)
                 else:
@@ -607,6 +611,7 @@ def main():
     watch = json.loads(WATCHLIST.read_text(encoding="utf-8"))["stocks"]
     for e in watch:
         e.setdefault("etf", 1 if e["mkt"] != "us" and e["sym"].startswith("00") else 0)
+        e["_watch"] = 1
     groups = {"all": ["tw", "us"], "tw": ["tw"], "us": ["us"], "watch": []}[a.market]
 
     universes, olds = {}, {}
