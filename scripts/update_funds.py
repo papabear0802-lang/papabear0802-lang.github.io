@@ -260,11 +260,7 @@ def mdj_holdings(code, dom):
             d = re.search(key + r"\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
             res[name] = {"date": d.group(1) if d else "", "items": sorted(pr, key=lambda x: -x[1])[:12]}
         time.sleep(0.5)
-    st = mdj_alloc(code, "StockClass")
-    if st:
-        d = re.search(r"持股明細\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
-        res["top"] = {"date": d.group(1) if d else "", "items": [(a, v) for a, v in st[:10]]}
-    rows = [] if st else re.findall(r"<td[^>]*>\s*([^<>]{2,80}?),([^<>,]{1,12}),([^<>,]{1,12})\s*</td>\s*<td[^>]*>\s*([\d.]+)\s*</td>", t)
+    rows = re.findall(r"<td[^>]*>\s*([^<>]{2,80}?),([^<>,]{1,12}),([^<>,]{1,12})\s*</td>\s*<td[^>]*>\s*([\d.]+)\s*</td>", t)
     if rows:
         d = re.search(r"持股明細\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
         res["top"] = {"date": d.group(1) if d else "", "items": [(n.strip(), float(v), ind.strip(), c.strip()) for n, ind, c, v in rows[:10]]}

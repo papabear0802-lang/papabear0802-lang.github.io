@@ -184,7 +184,7 @@ function pie(title, date, items) {
   return `<div class="pie"><p class="pt">${esc(title)}${date ? `<small>（${esc(date)}）</small>` : ''}</p><div class="pw"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><ul>${rows.map(r => `<li><i style="background:${r.c}"></i><span>${esc(r[0])}</span><b>${r[1].toFixed(1)}%</b></li>`).join('')}</ul></div></div>`;
 }
 function top5(f, h) {
-  if (h?.top?.items?.length) return {date: h.top.date, items: h.top.items.slice(0, 5).map(x => [x[0], x[1]])};
+  if (h?.top?.items?.length && h.top.items[0].length >= 4) return {date: h.top.date, items: h.top.items.slice(0, 5).map(x => [x[0], x[1]])};
   const items = [...f.top5.split('；')[0].matchAll(/(.+?)\s([\d.]+)%(?:、|$)/g)].map(m => [m[1].replace(/^、/, '').trim(), +m[2]]);
   return {date: f.top5date, items};
 }
