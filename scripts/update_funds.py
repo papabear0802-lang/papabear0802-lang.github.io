@@ -195,8 +195,14 @@ def mdj_isin(code):
 def yahoo_symbol(f, recent, code):
     import yfinance as yf
     seen = []
-    isin = mdj_isin(code)
-    log(f["short"], "MoneyDJ ISIN", isin)
+    for sym in f.get("ysym", []):
+        h = yahoo_hist(sym, date.today() - timedelta(days=60))
+        mm = match(h, recent) if h else None
+        log("Yahoo 指定代號", sym, "筆數", len(h), "中位差距", None if mm is None else round(mm * 100, 3))
+        if mm is not None and mm < 0.005:
+            return sym
+    isin = f.get("isin") or mdj_isin(code)
+    log(f["short"], "ISIN", isin)
     for q in ([isin] if isin else []) + f.get("yq", []):
         try:
             res = yf.Search(q, max_results=15).quotes
@@ -216,6 +222,52 @@ def yahoo_symbol(f, recent, code):
                 return sym
             time.sleep(1)
     return None
+
+
+# ---------- 持股與配置（MoneyDJ 手機版持股頁） ----------
+
+def _pairs_after(t, key):
+    """在 key 之後找 JS 圖表資料，回傳 [(名稱, 比例)]。"""
+    i = t.find(key)
+    if i < 0:
+        return []
+    seg = t[i:i + 6000]
+    out = []
+    m1 = re.search(r"categories\s*:\s*\[(.*?)\]", seg, re.S)
+    m2 = re.search(r"data\s*:\s*\[(.*?)\]", seg, re.S)
+    if m1 and m2:
+        labs = re.findall(r"['\"]([^'\"]+)['\"]", m1.group(1))
+        vals = [num(x) for x in re.split(r",", re.sub(r"[{}\s]|y:", "", m2.group(1))) if x]
+        out = [(a, v) for a, v in zip(labs, vals) if v is not None]
+    if not out:
+        for a, v in re.findall(r"\[\s*['\"]([^'\"<>]{1,20})['\"]\s*,\s*([\d.]+)\s*\]", seg):
+            out.append((a, float(v)))
+    if not out:
+        for a, v in re.findall(r"name\s*:\s*['\"]([^'\"<>]{1,20})['\"]\s*,\s*y\s*:\s*([\d.]+)", seg):
+            out.append((a, float(v)))
+    return out
+
+
+def mdj_holdings(code, dom):
+    page = "a4" if dom else "b4"
+    t = text(get(f"https://m.moneydj.com/{page}.aspx?a={code}"))
+    res = {}
+    for key, name in (("依產業", "ind"), ("依區域", "reg"), ("依地區", "reg"), ("依國家", "reg"), ("依資產", "asset")):
+        if name in res:
+            continue
+        pr = _pairs_after(t, key)
+        if pr:
+            d = re.search(key + r"\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
+            res[name] = {"date": d.group(1) if d else "", "items": pr[:12]}
+        elif key in t:
+            i = t.find(key)
+            log("持股頁有", key, "但沒解析到：", re.sub(r"\s+", " ", t[i:i + 400]))
+    rows = re.findall(r"<td[^>]*>\s*([^<>]{2,80}?),([^<>,]{1,12}),([^<>,]{1,12})\s*</td>\s*<td[^>]*>\s*([\d.]+)\s*</td>", t)
+    if rows:
+        d = re.search(r"持股明細\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
+        res["top"] = {"date": d.group(1) if d else "", "items": [(n.strip(), float(v), ind.strip(), c.strip()) for n, ind, c, v in rows[:10]]}
+    log("持股頁", code, {k: len(v["items"]) for k, v in res.items()})
+    return res
 
 
 def twse_month(d):
@@ -413,6 +465,21 @@ def main():
         time.sleep(1.5)
     (cdir / "codes.json").write_text(json.dumps(codes, ensure_ascii=False))
 
+    hold = load("holdings.json")
+    for f in cfg["funds"]:
+        code = codes.get(f["id"])
+        if not code:
+            continue
+        try:
+            h = mdj_holdings(code, bool(f.get("dom")))
+        except Exception as ex:
+            log("持股頁解析失敗", code, repr(ex)[:120])
+            h = {}
+        if h:
+            hold[f["id"]] = h
+        time.sleep(1)
+    (cdir / "holdings.json").write_text(json.dumps(hold, ensure_ascii=False))
+
     tw = taiex(load("taiex.json"), today)
     (cdir / "taiex.json").write_text(json.dumps(tw, separators=(",", ":")))
     sp = sp500(load("sp500.json"))
@@ -431,10 +498,7 @@ def main():
     # 表格欄位：台股全年下跌的年度、近 12 個月台股跌超過 3% 的月份（最深 4 個）、本月至今、今年以來
     tws = S["twii"]
     cols = []
-    for y in range(2018, last.year):
-        r = ret(tws, date(y - 1, 12, 31), date(y, 12, 31))
-        if isinstance(r, float) and r < 0:
-            cols.append({"k": f"y{y}", "lab": f"{y} 全年", "d0": date(y - 1, 12, 31), "d1": date(y, 12, 31)})
+    jan = {"k": f"m{last.year}01", "lab": f"{last.year} 年 1 月", "d0": date(last.year - 1, 12, 31), "d1": month_end(last.year, 1), "dd": False}
     mons = []
     y, m = last.year, last.month
     for _ in range(12):
@@ -446,7 +510,10 @@ def main():
         r = ret(tws, d0, d1)
         if isinstance(r, float) and r < -3:
             mons.append((r, {"k": f"m{y}{m:02d}", "lab": f"{y} 年 {m} 月", "d0": d0, "d1": d1, "dd": True}))
-    for _, c in sorted(sorted(mons, key=lambda x: x[0])[:4], key=lambda x: x[1]["k"]):
+    picked = [c for _, c in sorted(mons, key=lambda x: x[0])[:4]]
+    if last.month > 1 and jan["k"] not in [c["k"] for c in picked]:
+        picked.append(jan)
+    for c in sorted(picked, key=lambda c: c["k"]):
         cols.append(c)
     cur0 = month_end(last.year, last.month - 1) if last.month > 1 else date(last.year - 1, 12, 31)
     cols.append({"k": "mtd", "lab": f"{last.year} 年 {last.month} 月（至 {last.month}/{last.day}）", "d0": cur0, "d1": last, "dd": True})
@@ -477,6 +544,7 @@ def main():
         "metrics": M,
         "series": series,
         "codes": codes,
+        "holdings": hold,
         "log": LOG[-60:],
     }
     (out / "funds.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
