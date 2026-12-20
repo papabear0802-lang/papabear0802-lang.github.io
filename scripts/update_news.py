@@ -13,6 +13,7 @@ GitHub Actions 依 .github/workflows/update-news.yml 執行。
 import argparse
 import html
 import json
+import math
 import re
 import sys
 import time
@@ -173,6 +174,115 @@ def norm(t):
     return re.sub(r"[\s\W_]+", "", t.lower())[:40]
 
 
+
+# ---------- 類似新聞合併：同一件事只留最新一則，註明另有幾則 ----------
+ENT_BI = {"國泰", "泰世", "世華", "華銀", "銀行", "人壽", "泰人", "國壽", "金控", "泰金", "cathay"}
+
+
+def _title(t):
+    return re.split(r"\s*[|｜]\s*| - ", t)[0]
+
+
+def _bigrams(t):
+    out = set()
+    for seg in re.findall(r"[\u4e00-\u9fff]+|[a-z0-9]+", _title(t).lower()):
+        if re.match(r"[a-z0-9]", seg):
+            if len(seg) > 1:
+                out.add(seg)
+        elif len(seg) > 1:
+            out.update(seg[i:i + 2] for i in range(len(seg) - 1))
+    return out
+
+
+def merge_similar(items, window=36 * 3600, th=0.5):
+    """items 已依時間新到舊排序。回傳合併後的清單，代表那則加上 n（另有幾則）與 ns（其他來源）。"""
+    T = [_bigrams(x["t"]) for x in items]
+    N = len(items)
+    df = {}
+    for s in T:
+        for b in s:
+            df[b] = df.get(b, 0) + 1
+    idf = {b: math.log(N / c) for b, c in df.items()}
+    w = lambda s: sum(idf.get(b, 0) for b in s)
+
+    A = [set(re.findall(r"[a-z]{2,}", _title(x["t"]).lower())) for x in items]
+    ANN = [bool(re.search(r"公告|宣布.{0,6}(股息|配息)|宣佈.{0,6}(股息|配息)", x["t"])) for x in items]
+
+    def sim(a, b):
+        sh = T[a] & T[b]
+        if len(sh) < 3:
+            return 0.0
+        if A[a] and A[b] and not (A[a] & A[b]):  # 英文代號或公司名不同，例如兩家公司的配息公告
+            return 0.0
+        ws = w(sh)
+        if ws < 0.35 * max(w(T[a]), w(T[b])):  # 只有套語相同（例如「發生火災情形及因應措施」）不算同一件事
+            return 0.0
+        r = ws / max(1e-9, min(w(T[a]), w(T[b])))
+        if (ANN[a] or ANN[b]) and r < 0.85:  # 公司公告格式相同，只有公司名不同時不合併
+            return 0.0
+        return r
+
+    group = list(range(N))
+    members = {}
+    # 1) 國泰世華、國泰人壽這類特定公司的新聞：同一事件常有幾十種寫法，用群組內反覆出現的字詞歸成一件事
+    for tag in ("b", "k"):
+        idx = [i for i in range(N) if items[i].get(tag)]
+        if len(idx) < 4:
+            continue
+        cnt = {}
+        for i in idx:
+            for b in T[i] - ENT_BI:
+                cnt[b] = cnt.get(b, 0) + 1
+        hot = {b for b, c in cnt.items() if c >= max(4, 0.12 * len(idx))}
+        ev = [i for i in idx if len(T[i] & hot) >= 2]
+        if len(ev) >= 3:
+            head = ev[0]
+            for i in ev:
+                if abs(items[i]["ts"] - items[head]["ts"]) <= window:
+                    group[i] = head
+    # 2) 其他新聞：標題用字高度重疊（同一則新聞被不同媒體轉載、或同一事件的不同標題）就合併
+    reps = []
+    for i in range(N):
+        if group[i] != i:
+            continue
+        best, bs = None, 0.0
+        for r in reps:
+            if abs(items[r]["ts"] - items[i]["ts"]) > window:
+                continue
+            s = max(sim(j, i) for j in members[r])
+            if s >= th and s > bs:
+                best, bs = r, s
+        if best is None:
+            reps.append(i)
+            members[i] = [i]
+        else:
+            group[i] = best
+            members[best].append(i)
+    out = []
+    by = {}
+    for i in range(N):
+        g = i
+        while group[g] != g:
+            g = group[g]
+        by.setdefault(g, []).append(i)
+    for g in sorted(by, key=lambda g: -items[g]["ts"]):
+        x = dict(items[g])
+        rest = [items[j] for j in by[g] if j != g]
+        if rest:
+            x["n"] = len(rest)
+            srcs = []
+            for r in rest:
+                if r["src"] not in srcs and r["src"] != x["src"]:
+                    srcs.append(r["src"])
+            x["ns"] = srcs[:4]
+            if any(r.get("b") for r in rest):
+                x["b"] = 1
+            if any(r.get("k") for r in rest):
+                x["k"] = 1
+        out.append(x)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="news-out")
@@ -240,6 +350,10 @@ def main():
         per[x["c"]] = per.get(x["c"], 0) + 1
         final.append(x)
 
+    final = [x for x in final if len(re.sub(r"\W", "", _title(x["t"]))) >= 6]  # 「討論牆」這類沒有內容的標題不收
+    before = len(final)
+    final = merge_similar(final)
+    print(f"類似新聞合併：{before} 則 → {len(final)} 則")
     doc = {"updated": now, "cats": CATS, "items": final}
     (out_dir / "news.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), "utf-8")
     print(f"國泰世華相關 {sum(1 for x in final if x.get('b'))} 則")
