@@ -328,9 +328,9 @@ function peCells(x,price){
   const pe=peNow({eps:v.eps,pe:v.pe,pes:v.pes,c:x.c},price);
   const note=v.pes==='loss'?'近四季 EPS 為負':v.pes==='na'?(x.mkt==='us'?'沒有 EPS 資料':'虧損或未公布'):x.val?'':'ETF 或沒有資料';
   if(x.mkt==='us')return cell('本益比（最新價）',peTxt(pe,v.pes),[v.eps!=null?`近四季 EPS ${fmt(v.eps,2)}`:'',note,src].filter(Boolean).join('・'))+
-    cell('預估本益比',v.fpe!=null?fmt(v.fpe,v.fpe>=100?0:1)+' 倍':'—',v.pb!=null?`股價淨值比 ${fmt(v.pb,2)}`:'');
+    cell('預估本益比',v.fpe!=null?fmt(v.fpe,v.fpe>=100?0:1)+' 倍':'—',v.pb>0?`股價淨值比 ${fmt(v.pb,2)}`:'');
   return cell('本益比（最新價）',peTxt(pe,v.pes),[v.eps!=null?`近四季 EPS ${fmt(v.eps,2)}`:'',note].filter(Boolean).join('・'))+
-    cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb!=null?fmt(v.pb,2):'—'}`,src?`${src}${v.vd?' '+esc(v.vd.slice(5).replace('-','/')):''} 公布`:'');
+    cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb>0?fmt(v.pb,2):'—'}`,src?`${src}${v.vd?' '+esc(v.vd.slice(5).replace('-','/')):''} 公布`:'');
 }
 function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
 function openDlg(){const d=$('dlg');if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','')}
