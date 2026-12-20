@@ -366,7 +366,10 @@ def build(entry, df):
                        "hd": f["hd"].strftime("%Y-%m-%d"), "ld": f["ld"].strftime("%Y-%m-%d"),
                        "days": FIB_DAYS, "lv": [[rr, r(p, pdp)] for rr, p in f["lv"]]}
     item["bias60"] = r((t.c / t.ma60 - 1) * 100) if pd.notna(t.ma60) and t.ma60 else None
-    val = val_of(entry.get("val"), float(t.c))
+    def close_on(day):
+        w = x["c"][x.index <= pd.Timestamp(day)]
+        return float(w.iloc[-1]) if len(w) else None
+    val = val_of(entry.get("val"), float(t.c), close_on)
     if val:
         item["val"] = val
     c = x["c"]
@@ -383,12 +386,12 @@ def build(entry, df):
            item["c"], item["pct"], r(w), r(m), r(rng), trend, item["k"], item["d"], item["rsi"],
            item["osc"], item["vr"], r(tv, 0), item["hi52"], item["lo52"], item["ma20"], item["ma60"],
            score, [cd for _, _, _, cd in sig], val["pe"] if val else None,
-           (val["pes"] if val else None)]
+           (val["pes"] if val else None), (val.get("eps") if val else None)]
     return item, row
 
 
 ROW_COLS = ["sym", "name", "mkt", "etf", "date", "c", "pct", "w", "m", "rng", "trend", "k", "d", "rsi",
-            "osc", "vr", "tv", "hi52", "lo52", "ma20", "ma60", "score", "sig", "pe", "pes"]
+            "osc", "vr", "tv", "hi52", "lo52", "ma20", "ma60", "score", "sig", "pe", "pes", "eps"]
 
 
 # ---------- 下載 ----------
@@ -548,14 +551,18 @@ def val_us(entries, chunk=150):
     return out
 
 
-def val_of(v, price):
-    """整理成頁面用的欄位；pes：ok 有本益比、loss 近四季虧損、na 沒有資料。"""
+def val_of(v, price, close_on=None):
+    """整理成頁面用的欄位。本益比一律用「最新收盤價 ÷ 近四季 EPS」自己算，跟表格股價同一天。
+    美股 EPS 用 Yahoo 的近四季 EPS；台股用交易所公布當天的收盤價 ÷ 公布的本益比換算回近四季 EPS。
+    pes：ok 有本益比、loss 近四季虧損、na 沒有資料。"""
     if not v:
         return None
-    pe = v.get("pe")
     eps = v.get("eps")
-    if pe is None and eps and eps > 0 and price:
-        pe = price / eps
+    src_pe = v.get("pe")
+    if eps is None and src_pe:
+        base = close_on(v.get("vd")) if (close_on and v.get("vd")) else None
+        eps = (base or price) / src_pe if (base or price) else None
+    pe = price / eps if (eps and eps > 0 and price) else None
     if pe:
         pes = "ok"
     elif eps is not None and eps <= 0:
@@ -563,13 +570,15 @@ def val_of(v, price):
     else:
         pes = "na"
     d = {"pe": r(pe), "pes": pes, "src": v.get("src")}
-    for k in ("eps", "fpe", "pb", "dy"):
+    if eps is not None:
+        d["eps"] = r(eps, 4)
+    for k in ("fpe", "pb", "dy"):
         if v.get(k) is not None:
             d[k] = r(v[k])
-    if v.get("vd"):
-        d["vd"] = v["vd"]
     if d.get("fpe") is not None and d["fpe"] <= 0:
         d["fpe"] = None
+    if v.get("vd"):
+        d["vd"] = v["vd"]
     return d
 
 

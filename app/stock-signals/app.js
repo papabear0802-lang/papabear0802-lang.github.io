@@ -57,7 +57,7 @@ function prep(x){
 function rowFromItem(x){
   prep(x);
   return {key:x.key,sym:x.sym,name:x.name,mkt:x.mkt,etf:x.mkt!=='us'&&x.sym.startsWith('00')?1:0,date:x.date,c:x.c,pct:x.pct,w:x.w,m:x.m,rng:x.rng,trend:x.trend,
-    k:x.k,d:x.d,rsi:x.rsi,osc:x.osc,vr:x.vr,tv:x.tv,hi52:x.hi52,lo52:x.lo52,ma20:x.ma20,ma60:x.ma60,score:x.score,verdict:x.verdict,pe:x.val?.pe??null,pes:x.val?.pes??null,
+    k:x.k,d:x.d,rsi:x.rsi,osc:x.osc,vr:x.vr,tv:x.tv,hi52:x.hi52,lo52:x.lo52,ma20:x.ma20,ma60:x.ma60,score:x.score,verdict:x.verdict,pe:x.val?.pe??null,pes:x.val?.pes??null,eps:x.val?.eps??null,
     sig:x.signals.map(g=>g.code).filter(Boolean),sigs:x.signals,top:x.signals[0]?.text||''};
 }
 function rowFromArr(cols,a){
@@ -151,7 +151,7 @@ function filtered(){
     F.s.every(c=>hasSig(x,c))&&
     (F.t===''||String(x.etf)===F.t)&&
     (!F.l||(x.tv!=null&&x.tv>=LIQ[x.mkt==='us'?'us':'tw'][F.l])));
-  const val=x=>sortK==='trend'?x.trend:x[sortK];
+  const val=x=>sortK==='trend'?x.trend:sortK==='pe'?peNow(x):x[sortK];
   return a.sort((p,r)=>{const A=val(p),B=val(r);
     if(sortK==='pe'&&(A==null)!==(B==null))return A==null?1:-1; /* 沒有本益比的一律排最後 */
     if(typeof A==='string'||typeof B==='string')return sortDir*String(A??'').localeCompare(String(B??''),'zh-Hant');
@@ -177,7 +177,7 @@ function render(){
     <td><a class="tk" href="${esc(tvUrl(x))}" target="_blank" rel="noopener" title="在 TradingView 查看 ${esc(x.sym)} K 線">${esc(x.sym)}</a></td>
     <td class="co"><b>${esc(x.name)}</b><small>${MKT[x.mkt]||''}${x.etf?' · ETF':''} · ${esc(x.date)}</small></td>
     <td class="r num"><b>${fmt(x.c,dp)}</b><br><span class="${cls(x.pct)}" style="font-size:14px">${pct(x.pct)}</span></td>
-    <td class="r num">${peTxt(x.pe,x.pes)}</td>
+    <td class="r num">${peTxt(peNow(x),x.pes)}</td>
     <td><div class="two"><span>週</span><b class="${cls(x.w)}">${pct(x.w)}</b><span>月</span><b class="${cls(x.m)}">${pct(x.m)}</b></div></td>
     <td class="hide-s"><div class="two"><span>日振幅</span><b>${x.rng==null?'—':fmt(x.rng,2)+'%'}</b><span>趨勢</span><b class="${x.trend===1?'up':x.trend===-1?'dn':''}">${tr}</b></div></td>
     <td class="hide-s"><div class="two"><span>KD</span><b>${fmt(x.k,0)}／${fmt(x.d,0)}</b><span>RSI</span><b>${fmt(x.rsi,0)}</b></div></td>
@@ -278,7 +278,7 @@ function popHtml(x,det){
       <div><b>KD</b><span>${fmt(x.k,0)}／${fmt(x.d,0)}</span></div>
       <div><b>RSI</b><span>${fmt(x.rsi,0)}</span></div>
       <div><b>MACD 柱</b><span class="${cls(x.osc)}">${fmt(x.osc,dpOf(x.osc))}</span></div>
-      <div><b>本益比</b><span>${peTxt(x.pe,x.pes)}</span></div>
+      <div><b>本益比</b><span>${peTxt(peNow(x),x.pes)}</span></div>
       <div><b>52 週高</b><span>${fmt(x.hi52,dp)}</span></div>
       <div><b>52 週低</b><span>${fmt(x.lo52,dp)}</span></div>
     </div>
@@ -320,12 +320,15 @@ addEventListener('scroll',hidePop,{passive:true});
 /* 完整分析 */
 /* 本益比：pes = ok 有數值、loss 近四季虧損、na 沒有資料 */
 function peTxt(pe,pes){return pe!=null?fmt(pe,pe>=100?0:1)+' 倍':pes==='loss'?'虧損':'—'}
-function peCells(x){
+/* 本益比＝目前股價（網頁開著時用最新報價）÷ 近四季 EPS，跟畫面上的股價同步 */
+function peNow(x,price){const p=price??x.c;return x.eps>0&&p>0?p/x.eps:(x.eps==null&&x.pes==='ok'?x.pe:null)}
+function peCells(x,price){
   const v=x.val||{},src=v.src==='yahoo'?'Yahoo Finance':v.src==='twse'?'證交所':v.src==='tpex'?'櫃買中心':'';
+  const pe=peNow({eps:v.eps,pe:v.pe,pes:v.pes,c:x.c},price);
   const note=v.pes==='loss'?'近四季 EPS 為負':v.pes==='na'?(x.mkt==='us'?'沒有 EPS 資料':'虧損或未公布'):x.val?'':'ETF 或沒有資料';
-  if(x.mkt==='us')return cell('本益比（近四季）',peTxt(v.pe,v.pes),[v.eps!=null?`EPS ${fmt(v.eps,2)}`:'',note,src].filter(Boolean).join('・'))+
+  if(x.mkt==='us')return cell('本益比（最新價）',peTxt(pe,v.pes),[v.eps!=null?`近四季 EPS ${fmt(v.eps,2)}`:'',note,src].filter(Boolean).join('・'))+
     cell('預估本益比',v.fpe!=null?fmt(v.fpe,v.fpe>=100?0:1)+' 倍':'—',v.pb!=null?`股價淨值比 ${fmt(v.pb,2)}`:'');
-  return cell('本益比',peTxt(v.pe,v.pes),[note,src].filter(Boolean).join('・'))+
+  return cell('本益比（最新價）',peTxt(pe,v.pes),[v.eps!=null?`近四季 EPS ${fmt(v.eps,2)}`:'',note].filter(Boolean).join('・'))+
     cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb!=null?fmt(v.pb,2):'—'}`,src?`${src}${v.vd?' '+esc(v.vd.slice(5).replace('-','/')):''} 公布`:'');
 }
 function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
@@ -354,7 +357,7 @@ function openDetail(key){
       ${cell('布林上／下軌',`${fmt(x.bbu,dp)}<br>${fmt(x.bbl,dp)}`,'')}
       ${cell('量比',fmt(x.vr,2),x.vr>=1.5?'明顯放量':x.vr<.7?'量縮':'')}
       ${cell('日均成交值',money(x.tv,x.mkt),'近 20 個交易日')}
-      ${peCells(x)}
+      ${peCells(x,pc)}
       ${cell('52 週位置',pos52==null?'—':pos52+'%',`高 ${fmt(x.hi52,dp)}／低 ${fmt(x.lo52,dp)}`)}
     </div>
     <b>費波納契回檔／反彈位</b>
