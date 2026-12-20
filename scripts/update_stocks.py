@@ -458,6 +458,16 @@ def pick(d, *names):
     return None
 
 
+def roc_date(v):
+    """證交所、櫃買中心的日期是民國年，例如 1151218 → 2026-12-18。"""
+    d = re.sub(r"\D", "", str(v or ""))
+    if len(d) == 7:
+        return f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:]}"
+    if len(d) == 8:
+        return f"{d[:4]}-{d[4:6]}-{d[6:]}"
+    return None
+
+
 def val_tw():
     """台股本益比：證交所（上市）與櫃買中心（上櫃）每日公布的本益比、殖利率、股價淨值比。"""
     out = {}
@@ -479,7 +489,8 @@ def val_tw():
                 continue
             pe = num(pick(it, *kp))
             out[f"{mkt}_{code}"] = {"pe": pe if pe and pe > 0 else None, "dy": num(pick(it, *ky)),
-                                     "pb": num(pick(it, *kb)), "src": "twse" if mkt == "tw" else "tpex"}
+                                     "pb": num(pick(it, *kb)), "src": "twse" if mkt == "tw" else "tpex",
+                                     "vd": roc_date(pick(it, "Date"))}
             n += pe is not None and pe > 0
         print(f"{mkt} 本益比：{len(rows)} 檔，其中 {n} 檔有本益比", flush=True)
         if rows:
@@ -541,6 +552,8 @@ def val_of(v, price):
     for k in ("eps", "fpe", "pb", "dy"):
         if v.get(k) is not None:
             d[k] = r(v[k])
+    if v.get("vd"):
+        d["vd"] = v["vd"]
     if d.get("fpe") is not None and d["fpe"] <= 0:
         d["fpe"] = None
     return d

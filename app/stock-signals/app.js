@@ -326,7 +326,7 @@ function peCells(x){
   if(x.mkt==='us')return cell('本益比（近四季）',peTxt(v.pe,v.pes),[v.eps!=null?`EPS ${fmt(v.eps,2)}`:'',note,src].filter(Boolean).join('・'))+
     cell('預估本益比',v.fpe!=null?fmt(v.fpe,v.fpe>=100?0:1)+' 倍':'—',v.pb!=null?`股價淨值比 ${fmt(v.pb,2)}`:'');
   return cell('本益比',peTxt(v.pe,v.pes),[note,src].filter(Boolean).join('・'))+
-    cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb!=null?fmt(v.pb,2):'—'}`,src?`${src}公布`:'');
+    cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb!=null?fmt(v.pb,2):'—'}`,src?`${src}${v.vd?' '+esc(v.vd.slice(5).replace('-','/')):''} 公布`:'');
 }
 function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
 function openDlg(){const d=$('dlg');if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','')}
