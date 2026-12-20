@@ -57,7 +57,7 @@ function prep(x){
 function rowFromItem(x){
   prep(x);
   return {key:x.key,sym:x.sym,name:x.name,mkt:x.mkt,etf:x.mkt!=='us'&&x.sym.startsWith('00')?1:0,date:x.date,c:x.c,pct:x.pct,w:x.w,m:x.m,rng:x.rng,trend:x.trend,
-    k:x.k,d:x.d,rsi:x.rsi,osc:x.osc,vr:x.vr,tv:x.tv,hi52:x.hi52,lo52:x.lo52,ma20:x.ma20,ma60:x.ma60,score:x.score,verdict:x.verdict,
+    k:x.k,d:x.d,rsi:x.rsi,osc:x.osc,vr:x.vr,tv:x.tv,hi52:x.hi52,lo52:x.lo52,ma20:x.ma20,ma60:x.ma60,score:x.score,verdict:x.verdict,pe:x.val?.pe??null,pes:x.val?.pes??null,
     sig:x.signals.map(g=>g.code).filter(Boolean),sigs:x.signals,top:x.signals[0]?.text||''};
 }
 function rowFromArr(cols,a){
@@ -153,6 +153,7 @@ function filtered(){
     (!F.l||(x.tv!=null&&x.tv>=LIQ[x.mkt==='us'?'us':'tw'][F.l])));
   const val=x=>sortK==='trend'?x.trend:x[sortK];
   return a.sort((p,r)=>{const A=val(p),B=val(r);
+    if(sortK==='pe'&&(A==null)!==(B==null))return A==null?1:-1; /* 沒有本益比的一律排最後 */
     if(typeof A==='string'||typeof B==='string')return sortDir*String(A??'').localeCompare(String(B??''),'zh-Hant');
     return sortDir*((A??-1e18)-(B??-1e18))||((r.tv??0)-(p.tv??0))});
 }
@@ -160,10 +161,10 @@ let current=[];
 function render(){
   document.querySelectorAll('th[data-k]').forEach(th=>th.querySelector('.ar').textContent=th.dataset.k===sortK?(sortDir>0?'↑':'↓'):'↕');
   const S=sets[view];
-  if(!S){$('upd').textContent='資料載入中…';$('cnt').textContent='';$('list').innerHTML='<tr><td colspan="8" class="load">資料載入中…</td></tr>';$('pager').innerHTML='';load(view);return}
+  if(!S){$('upd').textContent='資料載入中…';$('cnt').textContent='';$('list').innerHTML='<tr><td colspan="9" class="load">資料載入中…</td></tr>';$('pager').innerHTML='';load(view);return}
   if(S.err||!S.rows.length){
     $('upd').textContent=view==='watch'?'資料載入失敗，請重新整理頁面。':'全市場資料還沒產生，第一次更新完成後就會出現。';
-    $('cnt').textContent='';$('list').innerHTML=`<tr><td colspan="8" class="empty">${view==='watch'?'還沒有資料。':'目前還沒有全市場資料，請先看「自選」。'}</td></tr>`;$('pager').innerHTML='';return}
+    $('cnt').textContent='';$('list').innerHTML=`<tr><td colspan="9" class="empty">${view==='watch'?'還沒有資料。':'目前還沒有全市場資料，請先看「自選」。'}</td></tr>`;$('pager').innerHTML='';return}
   fetchLive(view);
   $('upd').innerHTML=liveText(view,S)+
     (view==='watch'&&S.missing.length?` · 這次沒抓到：${esc(S.missing.join('、'))}`:'')+
@@ -176,12 +177,13 @@ function render(){
     <td><a class="tk" href="${esc(tvUrl(x))}" target="_blank" rel="noopener" title="在 TradingView 查看 ${esc(x.sym)} K 線">${esc(x.sym)}</a></td>
     <td class="co"><b>${esc(x.name)}</b><small>${MKT[x.mkt]||''}${x.etf?' · ETF':''} · ${esc(x.date)}</small></td>
     <td class="r num"><b>${fmt(x.c,dp)}</b><br><span class="${cls(x.pct)}" style="font-size:14px">${pct(x.pct)}</span></td>
+    <td class="r num">${peTxt(x.pe,x.pes)}</td>
     <td><div class="two"><span>週</span><b class="${cls(x.w)}">${pct(x.w)}</b><span>月</span><b class="${cls(x.m)}">${pct(x.m)}</b></div></td>
     <td class="hide-s"><div class="two"><span>日振幅</span><b>${x.rng==null?'—':fmt(x.rng,2)+'%'}</b><span>趨勢</span><b class="${x.trend===1?'up':x.trend===-1?'dn':''}">${tr}</b></div></td>
     <td class="hide-s"><div class="two"><span>KD</span><b>${fmt(x.k,0)}／${fmt(x.d,0)}</b><span>RSI</span><b>${fmt(x.rsi,0)}</b></div></td>
     <td class="hide-s r num">${money(x.tv,x.mkt)}</td>
     <td><span class="v ${vcls(x.verdict)}">${esc(x.verdict)} ${sign(x.score)}${x.score}</span>${x.top?`<span class="sig1">${esc(x.top)}</span>`:''}</td></tr>`}).join('')
-    :'<tr><td colspan="8" class="empty">沒有符合條件的股票。</td></tr>';
+    :'<tr><td colspan="9" class="empty">沒有符合條件的股票。</td></tr>';
   $('pager').innerHTML=pages>1?`<button type="button" data-p="-1" ${page?'':'disabled'}>上一頁</button><span>第 ${page+1}／${pages} 頁（第 ${fmt(page*PAGE+1,0)}–${fmt(Math.min(current.length,page*PAGE+PAGE),0)} 檔）</span><button type="button" data-p="1" ${page<pages-1?'':'disabled'}>下一頁</button>`:'';
 }
 $('pager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;page+=+b.dataset.p;hidePop();render();$('tblBox').scrollIntoView?.({block:'start'})});
@@ -276,7 +278,7 @@ function popHtml(x,det){
       <div><b>KD</b><span>${fmt(x.k,0)}／${fmt(x.d,0)}</span></div>
       <div><b>RSI</b><span>${fmt(x.rsi,0)}</span></div>
       <div><b>MACD 柱</b><span class="${cls(x.osc)}">${fmt(x.osc,dpOf(x.osc))}</span></div>
-      <div><b>量比</b><span>${fmt(x.vr,2)}</span></div>
+      <div><b>本益比</b><span>${peTxt(x.pe,x.pes)}</span></div>
       <div><b>52 週高</b><span>${fmt(x.hi52,dp)}</span></div>
       <div><b>52 週低</b><span>${fmt(x.lo52,dp)}</span></div>
     </div>
@@ -316,6 +318,16 @@ list.addEventListener('focusout',hidePop);
 addEventListener('scroll',hidePop,{passive:true});
 
 /* 完整分析 */
+/* 本益比：pes = ok 有數值、loss 近四季虧損、na 沒有資料 */
+function peTxt(pe,pes){return pe!=null?fmt(pe,pe>=100?0:1)+' 倍':pes==='loss'?'虧損':'—'}
+function peCells(x){
+  const v=x.val||{},src=v.src==='yahoo'?'Yahoo Finance':v.src==='twse'?'證交所':v.src==='tpex'?'櫃買中心':'';
+  const note=v.pes==='loss'?'近四季 EPS 為負':v.pes==='na'?(x.mkt==='us'?'沒有 EPS 資料':'虧損或未公布'):x.val?'':'ETF 或沒有資料';
+  if(x.mkt==='us')return cell('本益比（近四季）',peTxt(v.pe,v.pes),[v.eps!=null?`EPS ${fmt(v.eps,2)}`:'',note,src].filter(Boolean).join('・'))+
+    cell('預估本益比',v.fpe!=null?fmt(v.fpe,v.fpe>=100?0:1)+' 倍':'—',v.pb!=null?`股價淨值比 ${fmt(v.pb,2)}`:'');
+  return cell('本益比',peTxt(v.pe,v.pes),[note,src].filter(Boolean).join('・'))+
+    cell('殖利率／淨值比',`${v.dy!=null?fmt(v.dy,2)+'%':'—'}／${v.pb!=null?fmt(v.pb,2):'—'}`,src?`${src}公布`:'');
+}
 function cell(t,v,note){return`<div class="cell"><b>${esc(t)}</b><span>${v}</span>${note?`<em>${esc(note)}</em>`:''}</div>`}
 function openDlg(){const d=$('dlg');if(d.showModal&&!d.open)d.showModal();else d.setAttribute('open','')}
 function openDetail(key){
@@ -342,6 +354,7 @@ function openDetail(key){
       ${cell('布林上／下軌',`${fmt(x.bbu,dp)}<br>${fmt(x.bbl,dp)}`,'')}
       ${cell('量比',fmt(x.vr,2),x.vr>=1.5?'明顯放量':x.vr<.7?'量縮':'')}
       ${cell('日均成交值',money(x.tv,x.mkt),'近 20 個交易日')}
+      ${peCells(x)}
       ${cell('52 週位置',pos52==null?'—':pos52+'%',`高 ${fmt(x.hi52,dp)}／低 ${fmt(x.lo52,dp)}`)}
     </div>
     <b>費波納契回檔／反彈位</b>

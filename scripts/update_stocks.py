@@ -366,6 +366,9 @@ def build(entry, df):
                        "hd": f["hd"].strftime("%Y-%m-%d"), "ld": f["ld"].strftime("%Y-%m-%d"),
                        "days": FIB_DAYS, "lv": [[rr, r(p, pdp)] for rr, p in f["lv"]]}
     item["bias60"] = r((t.c / t.ma60 - 1) * 100) if pd.notna(t.ma60) and t.ma60 else None
+    val = val_of(entry.get("val"), float(t.c))
+    if val:
+        item["val"] = val
     c = x["c"]
     back = lambda k: c.iloc[-1 - k] if len(c) > k else None
     w = (t.c / back(5) - 1) * 100 if back(5) else None
@@ -379,12 +382,13 @@ def build(entry, df):
     row = [entry["sym"], item["name"], entry["mkt"], entry.get("etf", 0), item["date"],
            item["c"], item["pct"], r(w), r(m), r(rng), trend, item["k"], item["d"], item["rsi"],
            item["osc"], item["vr"], r(tv, 0), item["hi52"], item["lo52"], item["ma20"], item["ma60"],
-           score, [cd for _, _, _, cd in sig]]
+           score, [cd for _, _, _, cd in sig], val["pe"] if val else None,
+           (val["pes"] if val else None)]
     return item, row
 
 
 ROW_COLS = ["sym", "name", "mkt", "etf", "date", "c", "pct", "w", "m", "rng", "trend", "k", "d", "rsi",
-            "osc", "vr", "tv", "hi52", "lo52", "ma20", "ma60", "score", "sig"]
+            "osc", "vr", "tv", "hi52", "lo52", "ma20", "ma60", "score", "sig", "pe", "pes"]
 
 
 # ---------- 下載 ----------
@@ -434,6 +438,112 @@ def fetch(entries, chunk=150, period="1y"):
         time.sleep(60)
         todo, chunk = missing, 50
     return frames
+
+
+# ---------- 本益比 ----------
+
+def num(v):
+    try:
+        v = float(str(v).replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
+    return None if math.isnan(v) or math.isinf(v) else v
+
+
+def pick(d, *names):
+    low = {str(k).lower(): v for k, v in d.items()}
+    for n in names:
+        if n.lower() in low:
+            return low[n.lower()]
+    return None
+
+
+def val_tw():
+    """台股本益比：證交所（上市）與櫃買中心（上櫃）每日公布的本益比、殖利率、股價淨值比。"""
+    out = {}
+    src = [("tw", "https://openapi.twse.com.tw/v1/exchangeReport/BWIBBU_ALL",
+            ("Code",), ("PEratio", "PEratio(倍)"), ("DividendYield",), ("PBratio",)),
+           ("two", "https://www.tpex.org.tw/openapi/v1/tpex_mainboard_peratio_analysis",
+            ("SecuritiesCompanyCode", "Code"), ("PriceEarningRatio", "PEratio"), ("YieldRatio", "DividendYield"),
+            ("PriceBookRatio", "PBratio"))]
+    for mkt, url, kc, kp, ky, kb in src:
+        try:
+            rows = get(url).json()
+        except Exception as ex:
+            print(f"{mkt} 本益比下載失敗：", ex, file=sys.stderr)
+            continue
+        n = 0
+        for it in rows:
+            code = str(pick(it, *kc) or "").strip()
+            if not code:
+                continue
+            pe = num(pick(it, *kp))
+            out[f"{mkt}_{code}"] = {"pe": pe if pe and pe > 0 else None, "dy": num(pick(it, *ky)),
+                                     "pb": num(pick(it, *kb)), "src": "twse" if mkt == "tw" else "tpex"}
+            n += pe is not None and pe > 0
+        print(f"{mkt} 本益比：{len(rows)} 檔，其中 {n} 檔有本益比", flush=True)
+        if rows:
+            print("  欄位：", list(rows[0].keys()), flush=True)
+    return out
+
+
+def val_us(entries, chunk=150):
+    """美股本益比：Yahoo Finance 報價資料的近四季本益比（trailingPE）、近四季 EPS 與預估本益比。"""
+    out = {}
+    try:
+        from yfinance.data import YfData
+        yd = YfData()
+    except Exception as ex:
+        print("美股本益比：yfinance 無法使用", ex, file=sys.stderr)
+        return out
+    syms = {yahoo_symbol(e["sym"], e["mkt"]): key_of(e) for e in entries}
+    keys = list(syms)
+    fields = "trailingPE,forwardPE,epsTrailingTwelveMonths,priceToBook,quoteType"
+    for i in range(0, len(keys), chunk):
+        part = keys[i:i + chunk]
+        res = None
+        for tries in range(3):
+            try:
+                res = yd.get_raw_json("https://query1.finance.yahoo.com/v7/finance/quote",
+                                      params={"symbols": ",".join(part), "fields": fields})
+                break
+            except Exception as ex:
+                print("美股本益比下載失敗，稍後重試：", ex, file=sys.stderr)
+                time.sleep(10 * (tries + 1))
+        for q in ((res or {}).get("quoteResponse") or {}).get("result") or []:
+            k = syms.get(q.get("symbol"))
+            if not k:
+                continue
+            pe, eps = num(q.get("trailingPE")), num(q.get("epsTrailingTwelveMonths"))
+            out[k] = {"pe": pe if pe and pe > 0 else None, "eps": eps, "fpe": num(q.get("forwardPE")),
+                      "pb": num(q.get("priceToBook")), "src": "yahoo"}
+        time.sleep(0.5)
+    n = sum(1 for v in out.values() if v["pe"])
+    print(f"美股本益比：取得 {len(out)}/{len(keys)} 檔，其中 {n} 檔有本益比", flush=True)
+    return out
+
+
+def val_of(v, price):
+    """整理成頁面用的欄位；pes：ok 有本益比、loss 近四季虧損、na 沒有資料。"""
+    if not v:
+        return None
+    pe = v.get("pe")
+    eps = v.get("eps")
+    if pe is None and eps and eps > 0 and price:
+        pe = price / eps
+    if pe:
+        pes = "ok"
+    elif eps is not None and eps <= 0:
+        pes = "loss"
+    else:
+        pes = "na"
+    d = {"pe": r(pe), "pes": pes, "src": v.get("src")}
+    for k in ("eps", "fpe", "pb", "dy"):
+        if v.get(k) is not None:
+            d[k] = r(v[k])
+    if d.get("fpe") is not None and d["fpe"] <= 0:
+        d["fpe"] = None
+    return d
 
 
 # ---------- 主程式 ----------
@@ -488,6 +598,18 @@ def main():
     t0 = time.time()
     frames = fetch(list(todo.values()))
     print(f"下載完成，{len(frames)}/{len(todo)} 檔，用了 {time.time() - t0:.0f} 秒", flush=True)
+
+    t0 = time.time()
+    vals = {}
+    if any(group_of(e["mkt"]) == "tw" for e in todo.values()):
+        vals.update(val_tw())
+    us_e = [e for k, e in todo.items() if e["mkt"] == "us" and k in frames]
+    if us_e:
+        vals.update(val_us(us_e))
+    for k, e in todo.items():
+        if k in vals:
+            e["val"] = vals[k]
+    print(f"本益比下載完成，用了 {time.time() - t0:.0f} 秒", flush=True)
 
     items = {}
     for k, df in frames.items():
