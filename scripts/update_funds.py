@@ -252,16 +252,14 @@ def mdj_holdings(code, dom):
     page = "a4" if dom else "b4"
     t = text(get(f"https://m.moneydj.com/{page}.aspx?a={code}"))
     res = {}
-    for key, name in (("依產業", "ind"), ("依區域", "reg"), ("依地區", "reg"), ("依國家", "reg"), ("依資產", "asset")):
-        if name in res:
+    for key, name, dim in (("依產業", "ind", "IndustryClass"), ("依區域", "reg", "AreaClass")):
+        if key not in t:
             continue
-        pr = _pairs_after(t, key)
+        pr = mdj_alloc(code, dim)
         if pr:
             d = re.search(key + r"\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
-            res[name] = {"date": d.group(1) if d else "", "items": pr[:12]}
-        elif key in t:
-            i = t.find(key)
-            log("持股頁有", key, "但沒解析到：", re.sub(r"\s+", " ", t[i:i + 400]))
+            res[name] = {"date": d.group(1) if d else "", "items": sorted(pr, key=lambda x: -x[1])[:12]}
+        time.sleep(0.5)
     rows = re.findall(r"<td[^>]*>\s*([^<>]{2,80}?),([^<>,]{1,12}),([^<>,]{1,12})\s*</td>\s*<td[^>]*>\s*([\d.]+)\s*</td>", t)
     if rows:
         d = re.search(r"持股明細\(資料日期[:：](\d{4}/\d{2}/\d{2})", t)
@@ -270,23 +268,42 @@ def mdj_holdings(code, dom):
     return res
 
 
-def mdj_chart_probe():
-    """找手機版持股圖表的資料網址：讀 b4 頁面引用的 MoneyDJ 腳本，記下圖表元件怎麼抓資料。"""
-    t = text(get("https://m.moneydj.com/b4.aspx?a=SHZA54"))
-    srcs = re.findall(r"<script[^>]+src=[\"']([^\"']+)", t)
-    for src in srcs:
-        if src.startswith("//"):
-            src = "https:" + src
-        elif src.startswith("/"):
-            src = "https://m.moneydj.com" + src
-        elif not src.startswith("http"):
-            src = "https://m.moneydj.com/" + src
-        if "moneydj.com" not in src:
-            continue
-        js = text(get(src))
-        for key in ("FundStockHolidingChart", "DataDimension", "MDJChartView"):
-            for m in list(re.finditer(key, js))[:3]:
-                log("圖表腳本", src[-60:], key, re.sub(r"\s+", " ", js[max(0, m.start() - 250):m.start() + 450]))
+def mdj_alloc(code, dim):
+    """MoneyDJ 手機版持股圖的資料（IndustryClass 產業、AreaClass 區域）。"""
+    url = f"https://m.moneydj.com/MobileDJDataService.svc/getFundStockHoldingChartData/{code}/{dim}"
+    raw = text(get(url, referer=f"https://m.moneydj.com/b4.aspx?a={code}")).strip()
+    try:
+        j = json.loads(raw)
+    except ValueError:
+        log("配置資料不是 JSON", code, dim, raw[:200])
+        return []
+    if isinstance(j, dict):
+        for k in ("d", "Data", "data", "Result", "result"):
+            if k in j:
+                j = j[k]
+                break
+    if isinstance(j, str):
+        try:
+            j = json.loads(j)
+        except ValueError:
+            pass
+    out = []
+    if isinstance(j, list):
+        for it in j:
+            lab = val = None
+            if isinstance(it, dict):
+                for v in it.values():
+                    if lab is None and isinstance(v, str) and num(v) is None and v.strip():
+                        lab = v.strip()
+                    elif val is None and num(v) is not None and not isinstance(v, bool):
+                        val = num(v)
+            elif isinstance(it, (list, tuple)) and len(it) >= 2:
+                lab, val = str(it[0]), num(it[1])
+            if lab and val is not None and val > 0:
+                out.append((lab, val))
+    if not out:
+        log("配置資料沒解析到", code, dim, raw[:300])
+    return out
 
 
 def twse_month(d):
@@ -484,10 +501,6 @@ def main():
         time.sleep(1.5)
     (cdir / "codes.json").write_text(json.dumps(codes, ensure_ascii=False))
 
-    try:
-        mdj_chart_probe()
-    except Exception as ex:
-        log("圖表腳本讀取失敗", repr(ex)[:120])
     hold = load("holdings.json")
     for f in cfg["funds"]:
         code = codes.get(f["id"])
