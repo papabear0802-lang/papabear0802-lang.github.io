@@ -270,6 +270,25 @@ def mdj_holdings(code, dom):
     return res
 
 
+def mdj_chart_probe():
+    """找手機版持股圖表的資料網址：讀 b4 頁面引用的 MoneyDJ 腳本，記下圖表元件怎麼抓資料。"""
+    t = text(get("https://m.moneydj.com/b4.aspx?a=SHZA54"))
+    srcs = re.findall(r"<script[^>]+src=[\"']([^\"']+)", t)
+    for src in srcs:
+        if src.startswith("//"):
+            src = "https:" + src
+        elif src.startswith("/"):
+            src = "https://m.moneydj.com" + src
+        elif not src.startswith("http"):
+            src = "https://m.moneydj.com/" + src
+        if "moneydj.com" not in src:
+            continue
+        js = text(get(src))
+        for key in ("FundStockHolidingChart", "DataDimension", "MDJChartView"):
+            for m in list(re.finditer(key, js))[:3]:
+                log("圖表腳本", src[-60:], key, re.sub(r"\s+", " ", js[max(0, m.start() - 250):m.start() + 450]))
+
+
 def twse_month(d):
     ymd = f"{d.year}{d.month:02d}01"
     for url in (f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={ymd}&response=json",
@@ -465,6 +484,10 @@ def main():
         time.sleep(1.5)
     (cdir / "codes.json").write_text(json.dumps(codes, ensure_ascii=False))
 
+    try:
+        mdj_chart_probe()
+    except Exception as ex:
+        log("圖表腳本讀取失敗", repr(ex)[:120])
     hold = load("holdings.json")
     for f in cfg["funds"]:
         code = codes.get(f["id"])
@@ -545,7 +568,7 @@ def main():
         "series": series,
         "codes": codes,
         "holdings": hold,
-        "log": LOG[-60:],
+        "log": LOG[-120:],
     }
     (out / "funds.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     log("完成", (out / "funds.json").stat().st_size, "bytes")

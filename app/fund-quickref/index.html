@@ -140,57 +140,37 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .chg li.up i{background:#c62828}.chg li.down i{background:#1b7a3d}
 .heat{margin-top:18px}.heat td.hm{color:var(--ink)}.heat tr.g td{background:var(--card);font-weight:700}.heat tr.b td{font-weight:700}
 @media(max-width:760px){.flow,.concl{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pies{display:grid;gap:10px}
+.pie .pt{font-weight:700;font-size:13.5px;margin:0 0 4px}.pie .pt small{font-weight:400;color:var(--mute)}
+.pw{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:center}
+.pw svg{width:92px;height:92px}
+.pw ul{list-style:none;margin:0;padding:0;font-size:12.5px;display:grid;gap:2px}
+.pw li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:6px;align-items:center}
+.pw li i{width:10px;height:10px;border-radius:2px}.pw li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pw li b{font-variant-numeric:tabular-nums}
+.ct{font-weight:700;font-size:13.5px}.ct small{font-weight:400;color:var(--mute);margin-left:6px}
+table.cls{font-size:12.5px}table.cls th,table.cls td{padding:5px 6px}
+table.cls a{color:var(--teal);font-family:ui-monospace,monospace;font-weight:700}
+table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
+.me-t{display:inline-block;margin-left:6px;font-size:11px;background:#8a5a00;color:#fff;border-radius:4px;padding:0 5px}
+.note2{color:var(--mute)}
+.go{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;background:#0e8a5f;color:#fff;text-decoration:none;font-weight:700}
+.hist td.vol{font-weight:700;color:var(--ink)}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="../../assets/xmas.css?v=4">
 <script src="../../assets/xmas.js?v=4" defer></script>
-<script src="analysis.js?v=2" defer></script>
+<script src="analysis.js?v=3" defer></script>
 </head>
 <body>
 <main class="band">
-  <h1>本季精選基金：走勢、跌幅與配息速查</h1>
-  <p class="sub">10 檔精選基金跟台股加權指數、標普 500 比走勢和震盪月的跌幅；下方有基金卡片、重點結論、全球資金流向，以及配息速查。</p>
+  <h1>本季精選基金：速查、走勢與跌幅比較</h1>
+  <p class="sub">10 檔精選基金跟台股加權指數、標普 500 比走勢和震盪月的跌幅；最上方是基金速查，下方有基金卡片、重點結論和全球資金流向。</p>
 
-
-  <section class="fq" id="fq-trend">
-    <div class="fq-top">
-      <h2>走勢比較：精選基金 vs 台股加權指數 vs 標普 500<small>期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
-      <div class="seg" id="fq-range" role="group" aria-label="期間">
-        <button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
-      </div>
-    </div>
-    <div class="chips" id="fq-chips"></div>
-    <div class="cw"><svg id="fq-chart" viewBox="0 0 1000 400" role="img" aria-label="基金與指數的報酬走勢"></svg><div class="tip" id="fq-tip" hidden></div></div>
-    <p class="per" id="fq-period"></p>
-    <h2>基金分析：歷史漲跌幅比較<small>年度／月份報酬率（%），依每天最新淨值重算：各基金以原幣計、配息再投入。欄位自動挑選：台股全年下跌的年度，以及近 12 個月台股跌超過 3% 的月份（最深的 4 個）。點基金名稱可加入或取消上方走勢比較。</small></h2>
-    <div class="scroll"><table class="hist" id="fq-hist"><thead></thead><tbody></tbody></table></div>
-    <p class="note">「未成立」表示基金還沒成立；「—」表示查無那段期間的淨值。PIMCO 收益增長 2023/11/29 前是另一個策略，本頁只算 2023/11/30 之後。</p>
-    <h3 id="fq-months-h" style="margin-top:22px">震盪月份重點觀察</h3>
-    <div class="obsg" id="fq-months"></div>
-    <p class="note" id="fq-upd"></p>
-  </section>
 
   <section class="fq">
-    <h2>精選基金卡片<small>淨值相關數字每天更新；規模、前 5 大持股、同類排名為鉅亨網資料，日期寫在各欄。</small></h2>
-    <div class="cards" id="fq-cards"></div>
-  </section>
-
-  <section class="fq">
-    <div class="concl"><div class="lead">重點結論</div><ol id="fq-concl"></ol></div>
-  </section>
-
-  <section class="fq">
-    <h2>市場資金流向<small>全球股票型、債券型與貨幣型基金的每週淨流入／流出（EPFR），經摩根資產管理「市場聚焦」整理，資料截至 2026/12/09。這一區目前不會自動更新。</small></h2>
-    <div class="flow">
-      <div><h3 id="fq-flow-h"></h3><div id="fq-bars"></div></div>
-      <div><h3>該注意的變化</h3><ul class="chg" id="fq-chg"></ul><p class="note">資料來源：EPFR Global，經摩根資產管理「市場聚焦」整理（資料截至 2026/12/09，含 ETF 與共同基金）。</p></div>
-    </div>
-    <div class="scroll heat"><table id="fq-heat"></table></div>
-    <p class="note">顏色深淺：同一列裡，週資料跟週資料比、年度跟年度比。紅＝淨流入、綠＝淨流出。</p>
-  </section>
-
-  <section class="fq">
-    <h2>配息速查（MoneyDJ）</h2>
+    <h2>基金速查</h2>
   <p class="sub" style="margin-bottom:14px">10 檔基金（摩根多重收益列出 2 個級別）分三大主軸，下拉選擇後自動帶出 MoneyDJ 最新年化配息、淨值、今年以來報酬，以及文宣特色。<br><span id="upd"></span></p>
   <div class="picker">
     <div class="f">
@@ -216,6 +196,41 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
     </div>
     <p class="note">MoneyDJ 數據每日自動更新：年化配息率為該級別最近一次除息的年化配息率（每單位配息 ÷ 除息前一日淨值 × 年配息次數），淨值與今年以來報酬取自 MoneyDJ 績效表，日期以各欄標示為準。「文宣配息」、標籤與基金特色取自本季推薦文宣。各級別配息率不同，請以實際申購級別為準。配息率不代表報酬率，配息來源可能為本金；過去績效不代表未來表現。</p>
   </section>
+  <section class="fq" id="fq-trend">
+    <div class="fq-top">
+      <h2>走勢比較：精選基金 vs 台股加權指數 vs 標普 500<small>期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
+      <div class="seg" id="fq-range" role="group" aria-label="期間">
+        <button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
+      </div>
+    </div>
+    <div class="chips" id="fq-chips"></div>
+    <div class="cw"><svg id="fq-chart" viewBox="0 0 1000 400" role="img" aria-label="基金與指數的報酬走勢"></svg><div class="tip" id="fq-tip" hidden></div></div>
+    <p class="per" id="fq-period"></p>
+    <h2>基金分析：歷史漲跌幅比較<small>年度／月份報酬率（%），依每天最新淨值重算：各基金以原幣計、配息再投入。欄位：今年 1 月、近 12 個月台股跌超過 3% 的月份（最深的 4 個）、本月至今、今年以來和近 1 年波動度。點基金名稱可加入或取消上方走勢比較。</small></h2>
+    <div class="scroll"><table class="hist" id="fq-hist"><thead></thead><tbody></tbody></table></div>
+    <p class="note">「未成立」表示基金還沒成立；「—」表示查無那段期間的淨值。波動度是近 1 年日報酬的年化標準差。PIMCO 收益增長 2023/11/29 前是另一個策略，本頁只算 2023/11/30 之後。</p>
+    <p class="note" id="fq-upd"></p>
+  </section>
+
+  <section class="fq">
+    <h2>精選基金卡片<small>淨值相關數字每天更新；前 5 大持股、產業和區域配置取自 MoneyDJ，日期寫在各圖；規模為鉅亨網資料。</small></h2>
+    <div class="cards" id="fq-cards"></div>
+  </section>
+
+  <section class="fq">
+    <div class="concl"><div class="lead">重點結論</div><ol id="fq-concl"></ol></div>
+  </section>
+
+  <section class="fq">
+    <h2>市場資金流向<small>全球股票型、債券型與貨幣型基金的每週淨流入／流出（EPFR），經摩根資產管理「市場聚焦」整理，資料截至 2026/12/09。這一區目前不會自動更新。</small></h2>
+    <div class="flow">
+      <div><h3 id="fq-flow-h"></h3><div id="fq-bars"></div></div>
+      <div><h3>該注意的變化</h3><ul class="chg" id="fq-chg"></ul><p class="note">資料來源：EPFR Global，經摩根資產管理「市場聚焦」整理（資料截至 2026/12/09，含 ETF 與共同基金）。</p></div>
+    </div>
+    <div class="scroll heat"><table id="fq-heat"></table></div>
+    <p class="note">顏色深淺：同一列裡，週資料跟週資料比、年度跟年度比。紅＝淨流入、綠＝淨流出。</p>
+  </section>
+
 </main>
 
 <script>

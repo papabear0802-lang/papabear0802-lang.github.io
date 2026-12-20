@@ -131,14 +131,14 @@ function toggle(id) {
 // ---------- 歷史漲跌幅比較 ----------
 function table() {
   const cols = D.cols;
-  $('#fq-hist thead').innerHTML = `<tr><th>基金／採用級別</th>${cols.map(c => `<th class="n">${esc(c.lab)}</th>`).join('')}</tr>`;
+  $('#fq-hist thead').innerHTML = `<tr><th>基金／採用級別</th>${cols.map(c => `<th class="n">${esc(c.lab)}</th>`).join('')}<th class="n">波動度<br><small>近 1 年年化</small></th></tr>`;
   const rowsAll = [IDX[0], ...F];
   $('#fq-hist tbody').innerHTML = rowsAll.map(s => {
     const r = D.table[s.id] || {}, idx = !!s.idx;
     return `<tr class="${idx ? 'idx' : ''}${sel.has(s.id) ? ' sel' : ''}" data-id="${s.id}"><td><button type="button" class="nm" title="點一下加入或取消走勢比較"><i style="background:${s.color}"></i>${esc(s.short)}${s.new ? '<span class="nw">新增</span>' : ''}</button><small>${esc(idx ? s.sub : s.cls)}</small></td>${cols.map(c => {
       const v = r[c.k];
       return `<td class="n ${v === 'na' ? 'na' : cls(v)}">${v === 'na' ? '未成立' : pct(v)}</td>`;
-    }).join('')}</tr>`;
+    }).join('')}<td class="n vol">${D.metrics[s.id]?.vol1y != null ? D.metrics[s.id].vol1y.toFixed(1) + '%' : '—'}</td></tr>`;
   }).join('');
 }
 
@@ -166,31 +166,52 @@ function months() {
 }
 
 // ---------- 基金卡片 ----------
+const PIE = ['#2e86de', '#e4572e', '#17a589', '#f4b400', '#8e44ad', '#c0392b', '#0aa37f', '#d68910', '#6c5ce7', '#5d6d7e', '#b9770e', '#1abc9c'];
+function pie(title, date, items) {
+  if (!items || !items.length) return '';
+  let rows = items.map(x => [String(x[0]), +x[1]]).filter(x => x[1] > 0);
+  const sum = rows.reduce((a, b) => a + b[1], 0);
+  if (sum < 99.5) rows.push(['其他', +(100 - sum).toFixed(2)]);
+  const tot = rows.reduce((a, b) => a + b[1], 0);
+  let ang = -Math.PI / 2, arcs = '';
+  rows.forEach((r, i) => {
+    const a = r[1] / tot * Math.PI * 2, c = r[0] === '其他' ? '#c8ced6' : PIE[i % PIE.length];
+    const x0 = 50 + 40 * Math.cos(ang), y0 = 50 + 40 * Math.sin(ang), x1 = 50 + 40 * Math.cos(ang + a), y1 = 50 + 40 * Math.sin(ang + a);
+    arcs += a >= Math.PI * 2 - 1e-6 ? `<circle cx="50" cy="50" r="40" fill="none" stroke="${c}" stroke-width="18"/>`
+      : `<path d="M${x0.toFixed(2)} ${y0.toFixed(2)} A40 40 0 ${a > Math.PI ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}" fill="none" stroke="${c}" stroke-width="18"/>`;
+    r.c = c; ang += a;
+  });
+  return `<div class="pie"><p class="pt">${esc(title)}${date ? `<small>（${esc(date)}）</small>` : ''}</p><div class="pw"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><ul>${rows.map(r => `<li><i style="background:${r.c}"></i><span>${esc(r[0])}</span><b>${r[1].toFixed(1)}%</b></li>`).join('')}</ul></div></div>`;
+}
+function top5(f, h) {
+  if (h?.top?.items?.length) return {date: h.top.date, items: h.top.items.slice(0, 5).map(x => [x[0], x[1]])};
+  const items = [...f.top5.split('；')[0].matchAll(/(.+?)\s([\d.]+)%(?:、|$)/g)].map(m => [m[1].replace(/^、/, '').trim(), +m[2]]);
+  return {date: f.top5date, items};
+}
 function tile(lab, v, sub, raw) {
   return `<div class="tl"><span>${esc(lab)}</span><b class="${raw ? '' : cls(v)}">${raw ?? pct(v, 1)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 }
 function cards() {
-  const tw = D.metrics.twii || {};
+  const tw = D.metrics.twii || {}, H = D.holdings || {}, U = C.cathay_url;
   $('#fq-cards').innerHTML = F.map(f => {
-    const m = D.metrics[f.id] || {}, young = (new Date(D.last) - new Date(f.inception)) / DAY < 365;
-    const ratio = m.vol1y && tw.vol1y ? (m.vol1y / tw.vol1y).toFixed(1) : null;
-    const risk = young ? `成立未滿 1 年，績效紀錄還短。` : m.vol1y == null ? `淨值歷史還在累積，近 1 年的跌幅和波動之後會出現。` + (f.ccy === 'USD' ? '以美元計價，換回台幣會受匯率影響。' : '')
-      : `近 1 年最大跌幅 ${pct(m.mdd1y, 1)}，台股同期 ${pct(tw.mdd1y, 1)}。年化波動 ${m.vol1y ?? '—'}%，約台股的 ${ratio ?? '—'} 倍。` + (f.tech ? `前十大持股有 ${f.tech}% 在科技類，產業集中。` : '') + (f.ccy === 'USD' ? '以美元計價，換回台幣會受匯率影響。' : '');
-    const unit = f.ccy === 'USD' ? 'USD' : 'TWD';
+    const m = D.metrics[f.id] || {}, h = H[f.id] || {}, young = (new Date(D.last) - new Date(f.inception)) / DAY < 365;
+    const unit = f.ccy === 'USD' ? 'USD' : 'TWD', t5 = top5(f, h);
+    const cl = (f.classes || []).map(c => `<tr${c[0] === f.cathay ? ' class="me"' : ''}><td><a href="${U}${encodeURIComponent(c[0])}" target="_blank" rel="noopener">${esc(c[0])}</a>${c[0] === f.cathay ? '<span class="me-t">本頁</span>' : ''}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td><td>${esc(c[3])}</td></tr>`).join('');
     return `<article class="card${f.new ? ' nw' : ''}">
       <header><h3>${esc(f.name)}</h3><span class="tag">${f.new ? '新增・' : ''}${esc(f.tag)}</span></header>
       <p class="meta">${esc(f.cls)}｜${esc(f.inception.replaceAll('-', '/'))} 成立｜${esc(f.rr)}</p>
       <div class="tiles">
         ${tile(m.ytdLab || '今年以來', m.ytd)}${tile('近 1 年', young ? null : m.r1y)}${tile('近 1 年最大跌幅', young ? null : m.mdd1y)}
-        ${tile('年化報酬', m.ann, m.annLab)}${tile('年化波動', null, young ? '' : `近 1 年・台股 ${tw.vol1y ?? '—'}%`, young || m.vol1y == null ? '—' : m.vol1y + '%')}${tile('同類排名', null, f.rank ? '近 1 年・' + f.rank[1] : '', f.rank ? f.rank[0] : '—')}
+        ${tile('年化報酬', m.ann, m.annLab)}${tile('年化波動', null, young || m.vol1y == null ? '' : `近 1 年・台股 ${tw.vol1y ?? '—'}%`, young || m.vol1y == null ? '—' : m.vol1y + '%')}
       </div>
       <p class="desc">${esc(f.desc)}</p>
-      <p class="top"><b>前 5 大持股（${esc(f.top5date)}）：</b>${esc(f.top5)}</p>
-      <p class="risk">風險：${esc(risk)}</p>
-      ${f.note ? `<p class="risk">${esc(f.note)}</p>` : ''}
+      <div class="pies">${pie('前 5 大持股', t5.date, t5.items)}${pie('產業配置', h.ind?.date, h.ind?.items)}${pie('區域配置', h.reg?.date, h.reg?.items)}</div>
+      ${f.note ? `<p class="note2">${esc(f.note)}</p>` : ''}
+      <p class="ct">基金代號級別・${(f.classes || []).length} 個級別<small>點代號到國泰世華看該級別</small></p>
+      <div class="scroll"><table class="cls"><thead><tr><th>商品代碼</th><th>幣別</th><th>級別/類型</th><th>風險屬性</th></tr></thead><tbody>${cl}</tbody></table></div>
       <footer>
-        <div class="code">國泰世華申購代號 <code>${esc(f.cathay)}</code><button type="button" class="cp" data-code="${esc(f.cathay)}">複製</button></div>
-        <p class="src">最新淨值 ${m.nav != null ? esc(+m.nav.toFixed(4)) + ' ' + unit : '—'}（${esc((m.navDate || '').replaceAll('-', '/'))}）｜淨值：MoneyDJ；規模、持股、排名：鉅亨網</p>
+        <a class="go" href="${U}${encodeURIComponent(f.cathay)}" target="_blank" rel="noopener">到國泰世華看這檔 ↗</a>
+        <p class="src">最新淨值 ${m.nav != null ? esc(+m.nav.toFixed(4)) + ' ' + unit : '—'}（${esc((m.navDate || '').replaceAll('-', '/'))}）｜淨值：MoneyDJ；持股與配置：MoneyDJ；規模：鉅亨網</p>
       </footer>
     </article>`;
   }).join('');
@@ -249,7 +270,7 @@ function flows() {
 
 // ---------- 啟動 ----------
 function render() {
-  chips(); drawChart(); table(); months(); cards(); conclude();
+  chips(); drawChart(); table(); cards(); conclude();
   $('#fq-upd').textContent = `淨值與指數更新：${D.updated}（台北時間），最新資料日 ${D.last.replaceAll('-', '/')}`;
 }
 async function init() {
