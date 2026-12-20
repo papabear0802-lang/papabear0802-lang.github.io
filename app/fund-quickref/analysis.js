@@ -174,7 +174,7 @@ function cards() {
   $('#fq-cards').innerHTML = F.map(f => {
     const m = D.metrics[f.id] || {}, young = (new Date(D.last) - new Date(f.inception)) / DAY < 365;
     const ratio = m.vol1y && tw.vol1y ? (m.vol1y / tw.vol1y).toFixed(1) : null;
-    const risk = young ? `成立未滿 1 年，績效紀錄還短。`
+    const risk = young ? `成立未滿 1 年，績效紀錄還短。` : m.vol1y == null ? `淨值歷史還在累積，近 1 年的跌幅和波動之後會出現。` + (f.ccy === 'USD' ? '以美元計價，換回台幣會受匯率影響。' : '')
       : `近 1 年最大跌幅 ${pct(m.mdd1y, 1)}，台股同期 ${pct(tw.mdd1y, 1)}。年化波動 ${m.vol1y ?? '—'}%，約台股的 ${ratio ?? '—'} 倍。` + (f.tech ? `前十大持股有 ${f.tech}% 在科技類，產業集中。` : '') + (f.ccy === 'USD' ? '以美元計價，換回台幣會受匯率影響。' : '');
     const unit = f.ccy === 'USD' ? 'USD' : 'TWD';
     return `<article class="card${f.new ? ' nw' : ''}">
@@ -210,10 +210,10 @@ function conclude() {
   const r1 = F.filter(f => typeof M[f.id]?.r1y === 'number').sort((a, b) => M[b.id].r1y - M[a.id].r1y);
   if (r1.length) {
     const beat = r1.filter(f => M[f.id].r1y > (tw.r1y ?? Infinity)).length, low = r1.at(-1);
-    out.push(`<b>近 1 年報酬最高：${esc(r1[0].short)} ${pct(M[r1[0].id].r1y, 1)}。</b>台股 ${pct(tw.r1y, 1)}、標普 500 ${pct(sp.r1y, 1)}；${r1.length} 檔中有 ${beat} 檔贏過台股，最低的是 ${esc(low.short)}（${pct(M[low.id].r1y, 1)}）。`);
+    out.push(`<b>近 1 年報酬最高：${esc(r1[0].short)} ${pct(M[r1[0].id].r1y, 1)}。</b>台股 ${pct(tw.r1y, 1)}、標普 500 ${pct(sp.r1y, 1)}；${r1.length} 檔中有 ${beat} 檔贏過台股，最低的是${esc(low.short)}（${pct(M[low.id].r1y, 1)}）。`);
   }
   const vv = F.filter(f => typeof M[f.id]?.vol1y === 'number').sort((a, b) => M[a.id].vol1y - M[b.id].vol1y);
-  if (vv.length) out.push(`<b>波動最低：${esc(vv[0].short)}（年化 ${M[vv[0].id].vol1y}%）。</b>但近 1 年最大跌幅仍有 ${pct(M[vv[0].id].mdd1y, 1)}，低波動不等於保本；波動最高的是 ${esc(vv.at(-1).short)}（${M[vv.at(-1).id].vol1y}%）。`);
+  if (vv.length) out.push(`<b>波動最低：${esc(vv[0].short)}（年化 ${M[vv[0].id].vol1y}%）。</b>但近 1 年最大跌幅仍有 ${pct(M[vv[0].id].mdd1y, 1)}，低波動不等於保本；波動最高的是${esc(vv.at(-1).short)}（${M[vv.at(-1).id].vol1y}%）。`);
   const eq = FLOW.groups[0][1].filter(r => !r[2]), wk = 4;
   const inn = [...eq].sort((a, b) => b[1][wk] - a[1][wk])[0], outf = [...eq].sort((a, b) => a[1][wk] - b[1][wk])[0];
   const mmf = FLOW.groups[1][1].find(r => r[0] === '貨幣型');
