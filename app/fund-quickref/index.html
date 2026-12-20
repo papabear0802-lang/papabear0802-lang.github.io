@@ -69,16 +69,129 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 .note{font-size:13px;color:var(--mute);margin-top:16px}
 @media(max-width:760px){.cardx{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+
+/* ---- 走勢比較、歷史漲跌幅、基金卡片、重點結論、資金流向 ---- */
+.fq{margin-top:34px}
+.fq h2 small{font:400 14px/1.4 "Noto Sans TC",sans-serif;color:var(--mute);display:block;margin-top:6px}
+.up{color:light-dark(#c62828,#ff8a80)}.dn{color:light-dark(#1b7a3d,#7bd88f)}.z{color:var(--mute)}
+.fq-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:flex-end}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:7px 12px;border-radius:8px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--rule);background:var(--bg);color:var(--mute);border-radius:99px;padding:6px 13px;font:inherit;font-size:14px;cursor:pointer;min-height:36px}
+.chip i{width:16px;height:0;border-top:2px solid var(--c);opacity:.5}.chip i.dash{border-top-style:dashed}
+.chip.on{color:var(--ink);border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);font-weight:700}.chip.on i{opacity:1;border-top-width:3px}
+.cw{position:relative}
+#fq-chart{width:100%;height:auto;display:block;touch-action:pan-y}
+#fq-chart .gl{stroke:var(--rule);stroke-width:1}#fq-chart .z0{stroke:var(--mute);stroke-width:1}
+#fq-chart .ax{fill:var(--mute);font-size:12px}#fq-chart .lb{fill:var(--ink);font-size:12.5px}
+#fq-chart .up{fill:light-dark(#c62828,#ff8a80)}#fq-chart .dn{fill:light-dark(#1b7a3d,#7bd88f)}#fq-chart .z{fill:var(--mute)}
+#fq-chart .xh{stroke:var(--mute);stroke-dasharray:3 3}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:190px;z-index:2}
+.tip div{display:flex;align-items:center;gap:6px}.tip i{width:10px;height:3px;display:inline-block}.tip span{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.per{font-size:13px;color:var(--mute);margin:6px 0 18px}
+.hist th{white-space:nowrap}.hist td.n{white-space:nowrap;font-weight:700}
+.hist tr.idx{background:light-dark(#fbf6e9,#2a2517)}.hist tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--teal)}
+.hist .nm{all:unset;cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.hist .nm:hover{text-decoration:underline}.hist .nm:focus-visible{outline:3px solid #f4c430}
+.hist .nm i{width:10px;height:3px;display:inline-block}
+.hist small{display:block;color:var(--mute);font-size:12px}
+.hist td.na{color:var(--mute);font-weight:400}
+.nw{font-size:11px;color:#0b7a4b;background:#e3f6ec;border-radius:4px;padding:1px 5px;margin-left:4px;font-weight:700}
+.obsg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:10px}
+.obs{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px;font-size:14px}
+.obs b{display:block;margin-bottom:4px}.obs.red{background:light-dark(#fdecea,#3a1d1b);border-color:light-dark(#f6c9c4,#5a2a26)}.obs.red b{color:light-dark(#b42318,#ff8a80)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px;margin-top:12px}
+.card{background:var(--bg);border:1px solid var(--rule);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.card.nw{border-color:light-dark(#f5c2cf,#5a2a36)}
+.card header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card h3{margin:0;font:700 19px/1.3 "Noto Serif TC",serif}
+.card .tag{font-size:12px;white-space:nowrap;background:light-dark(#fff3d6,#3a2f12);color:light-dark(#8a5a00,#f4c430);border-radius:99px;padding:3px 9px;font-weight:700}
+.card.nw .tag{background:light-dark(#fde4ea,#3a1d24);color:light-dark(#b4234a,#ff9ab3)}
+.card .meta{margin:0;font-size:13px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tl{background:var(--card);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--mute);display:flex;flex-direction:column}
+.tl b{font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}.tl b.up{color:light-dark(#c62828,#ff8a80)}.tl b.dn{color:light-dark(#1b7a3d,#7bd88f)}
+.tl small{font-size:11px}
+.card p{margin:0;font-size:13.5px}.card .desc{color:var(--mute)}
+.card .risk{color:light-dark(#8a5a00,#f4c430)}
+.card footer{margin-top:auto;border-top:1px dashed var(--rule);padding-top:10px;font-size:13px}
+.card .code{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card code{font:700 15px ui-monospace,monospace;background:var(--card);border-radius:6px;padding:3px 8px}
+.cp{border:1px solid var(--rule);background:var(--bg);color:var(--ink);border-radius:6px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer;min-height:30px}
+.card .src{color:var(--mute);margin-top:8px}
+.concl{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:14px;margin-top:12px}
+.concl .lead{background:#141a3a;color:#f4c430;border-radius:16px;display:grid;place-items:center;font:700 24px "Noto Serif TC",serif;padding:20px}
+.concl ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.concl li{background:var(--bg);border:1px solid var(--rule);border-radius:14px;padding:14px;display:flex;gap:10px;font-size:14px}
+.concl li>span{flex:none;width:26px;height:26px;border-radius:50%;background:#f4c430;color:#141a3a;display:grid;place-items:center;font-weight:700}
+.concl p{margin:0}
+.flow{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;margin-top:12px}
+.flow h3{font-size:16px;margin:0 0 10px}
+.grp{font-size:12px;color:var(--mute);margin:10px 0 4px}
+.fb{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.6em;gap:8px;align-items:center;font-size:13.5px;margin:3px 0}
+.fb .trk{position:relative;height:12px}.fb .trk::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--rule)}
+.fb .trk i{position:absolute;top:0;bottom:0;border-radius:2px}.fb i.pos{background:#c62828}.fb i.neg{background:#1b7a3d}
+.fb b{text-align:right;font-variant-numeric:tabular-nums}
+.chg{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chg li{background:var(--card);border-radius:10px;padding:10px 12px;font-size:14px;display:flex;gap:10px;align-items:center}
+.chg li i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:13px;background:#6c5ce7}
+.chg li.up i{background:#c62828}.chg li.down i{background:#1b7a3d}
+.heat{margin-top:18px}.heat td.hm{color:var(--ink)}.heat tr.g td{background:var(--card);font-weight:700}.heat tr.b td{font-weight:700}
+@media(max-width:760px){.flow,.concl{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="../../assets/xmas.css?v=4">
 <script src="../../assets/xmas.js?v=4" defer></script>
+<script src="analysis.js?v=1" defer></script>
 </head>
 <body>
 <main class="band">
-  <h1>本季精選基金：選一檔，看配息與特色</h1>
-  <p class="sub">10 檔基金（摩根多重收益列出 2 個級別）分三大主軸，下拉選擇後自動帶出 MoneyDJ 最新年化配息、淨值、今年以來報酬，以及文宣特色。<br><span id="upd"></span></p>
+  <h1>本季精選基金：走勢、跌幅與配息速查</h1>
+  <p class="sub">10 檔精選基金跟台股加權指數、標普 500 比走勢和震盪月的跌幅；下方有基金卡片、重點結論、全球資金流向，以及配息速查。</p>
 
+
+  <section class="fq" id="fq-trend">
+    <div class="fq-top">
+      <h2>走勢比較：精選基金 vs 台股加權指數 vs 標普 500<small>期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
+      <div class="seg" id="fq-range" role="group" aria-label="期間">
+        <button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
+      </div>
+    </div>
+    <div class="chips" id="fq-chips"></div>
+    <div class="cw"><svg id="fq-chart" viewBox="0 0 1000 400" role="img" aria-label="基金與指數的報酬走勢"></svg><div class="tip" id="fq-tip" hidden></div></div>
+    <p class="per" id="fq-period"></p>
+    <h2>基金分析：歷史漲跌幅比較<small>年度／月份報酬率（%），依每天最新淨值重算：各基金以原幣計、配息再投入。欄位自動挑選：台股全年下跌的年度，以及近 12 個月台股跌超過 3% 的月份（最深的 4 個）。點基金名稱可加入或取消上方走勢比較。</small></h2>
+    <div class="scroll"><table class="hist" id="fq-hist"><thead></thead><tbody></tbody></table></div>
+    <p class="note">「未成立」表示基金還沒成立；「—」表示查無那段期間的淨值。PIMCO 收益增長 2023/11/29 前是另一個策略，本頁只算 2023/11/30 之後。</p>
+    <h3 id="fq-months-h" style="margin-top:22px">震盪月份重點觀察</h3>
+    <div class="obsg" id="fq-months"></div>
+    <p class="note" id="fq-upd"></p>
+  </section>
+
+  <section class="fq">
+    <h2>精選基金卡片<small>淨值相關數字每天更新；規模、前 5 大持股、同類排名為鉅亨網資料，日期寫在各欄。</small></h2>
+    <div class="cards" id="fq-cards"></div>
+  </section>
+
+  <section class="fq">
+    <div class="concl"><div class="lead">重點結論</div><ol id="fq-concl"></ol></div>
+  </section>
+
+  <section class="fq">
+    <h2>市場資金流向<small>全球股票型、債券型與貨幣型基金的每週淨流入／流出（EPFR），經摩根資產管理「市場聚焦」整理，資料截至 2026/12/09。這一區目前不會自動更新。</small></h2>
+    <div class="flow">
+      <div><h3 id="fq-flow-h"></h3><div id="fq-bars"></div></div>
+      <div><h3>該注意的變化</h3><ul class="chg" id="fq-chg"></ul><p class="note">資料來源：EPFR Global，經摩根資產管理「市場聚焦」整理（資料截至 2026/12/09，含 ETF 與共同基金）。</p></div>
+    </div>
+    <div class="scroll heat"><table id="fq-heat"></table></div>
+    <p class="note">顏色深淺：同一列裡，週資料跟週資料比、年度跟年度比。紅＝淨流入、綠＝淨流出。</p>
+  </section>
+
+  <section class="fq">
+    <h2>配息速查（MoneyDJ）</h2>
+  <p class="sub" style="margin-bottom:14px">10 檔基金（摩根多重收益列出 2 個級別）分三大主軸，下拉選擇後自動帶出 MoneyDJ 最新年化配息、淨值、今年以來報酬，以及文宣特色。<br><span id="upd"></span></p>
   <div class="picker">
     <div class="f">
       <label for="sel">選擇基金</label>
@@ -92,6 +205,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--card)}
 
   <section id="out" aria-live="polite"></section>
 
+  </section>
   <section style="margin-top:40px">
     <h2>總覽</h2>
     <div class="scroll">

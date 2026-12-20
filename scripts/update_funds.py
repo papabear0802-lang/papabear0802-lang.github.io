@@ -34,14 +34,14 @@ def log(*a):
     LOG.append(s)
 
 
-def get(url, referer=None, tries=3):
+def get(url, referer=None, tries=3, timeout=40):
     h = {"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.5"}
     if referer:
         h["Referer"] = referer
     last = None
     for i in range(tries):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=timeout) as r:
                 return r.read()
         except Exception as ex:  # 網路偶爾不穩，等一下再試
             last = ex
@@ -93,22 +93,38 @@ def mdj_page(code, dom):
     return url, (m.group(1).strip() if m else "")
 
 
-def mdj_navs(code, dom, today):
-    url = (f"https://www.moneydj.com/funddj/bcd/tBCDNavList.djbcd?a={code}"
-           f"&B={START.year}-{START.month}-{START.day}&C={today.year}-{today.month}-{today.day}&D=")
-    path = "yp010000" if dom else "yp010001"
-    t = text(get(url, referer=f"https://www.moneydj.com/funddj/ya/{path}.djhtm?a={code}")).strip()
+def _bcd(a, d0, d1, ref):
+    url = (f"https://www.moneydj.com/funddj/bcd/tBCDNavList.djbcd?a={a}"
+           f"&B={d0.year}-{d0.month}-{d0.day}&C={d1.year}-{d1.month}-{d1.day}&D=")
+    t = text(get(url, referer=ref)).strip()
     parts = t.split()
-    if len(parts) < 2:
-        log("MoneyDJ 淨值沒有資料", code, repr(t[:120]))
-        return {}
-    ds, vs = parts[0].split(","), parts[1].split(",")
     out = {}
-    for d, v in zip(ds, vs):
-        dd, vv = pdate(d), num(v)
-        if dd and vv and vv > 0:
-            out[dd.isoformat()] = vv
-    return out
+    if len(parts) >= 2:
+        for d, v in zip(parts[0].split(","), parts[1].split(",")):
+            dd, vv = pdate(d), num(v)
+            if dd and vv and vv > 0:
+                out[dd.isoformat()] = vv
+    return out, t[:80]
+
+
+def mdj_navs(code, dom, today):
+    """境內基金直接用代碼；境外基金的代碼寫法不同，依序試幾種，記下哪一種有資料。"""
+    path = "yp010000" if dom else "yp010001"
+    ref = f"https://www.moneydj.com/funddj/ya/{path}.djhtm?a={code}"
+    variants = [code] if dom else [code, code.lower(), code + ".OT", code.lower() + ".ot"]
+    for a in variants:
+        got, head = _bcd(a, START, today, ref)
+        if not got:  # 有些代碼一次只給較短的區間，改成分年抓
+            for y in range(START.year, today.year + 1):
+                part, _ = _bcd(a, max(START, date(y, 1, 1)), min(today, date(y, 12, 31)), ref)
+                got.update(part)
+                if y == START.year + 1 and not got:
+                    break
+        log("MoneyDJ 淨值", a, "筆數", len(got), "" if got else repr(head))
+        if got:
+            return got
+        time.sleep(1)
+    return {}
 
 
 def resolve_code(f):
@@ -167,8 +183,8 @@ def taiex(cache, today):
 
 
 def sp500(cache):
-    t = text(get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500"))
     out = dict(cache)
+    t = text(get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500", tries=3, timeout=120))
     n = 0
     for row in csv.reader(io.StringIO(t)):
         if len(row) >= 2:
