@@ -275,7 +275,7 @@ def granville(x):
     return out
 
 
-FIB_DAYS = 250          # 費波納契以近一年（約 250 個交易日）的最高、最低點計算
+FIB_DAYS = 250          # 費波納契以近一年（約 250 個交易日）的最高、最低收盤價計算
 FIB_R = [0.236, 0.382, 0.5, 0.618, 0.786]
 FIB_KEY = (0.382, 0.5, 0.618)
 FIB_NEAR = 1.5          # 收盤或當日低／高點距離關鍵位 1.5% 以內算「到達」
@@ -285,10 +285,11 @@ def fib_levels(x):
     w = x.tail(FIB_DAYS)
     if len(w) < 40:
         return None
-    hi, lo = w["h"].max(), w["l"].min()
+    # 用收盤價的最高、最低點（不看上下影線），避免單日長影線拉高或壓低回檔位
+    hi, lo = w["c"].max(), w["c"].min()
     if pd.isna(hi) or pd.isna(lo) or lo <= 0 or hi / lo < 1.1:
         return None
-    hd, ld = w["h"].idxmax(), w["l"].idxmin()
+    hd, ld = w["c"].idxmax(), w["c"].idxmin()
     up = hd > ld  # 先低後高：上漲波段，看回檔支撐；先高後低：下跌波段，看反彈壓力
     lv = [(rr, hi - (hi - lo) * rr if up else lo + (hi - lo) * rr) for rr in FIB_R]
     return {"up": up, "hi": hi, "lo": lo, "hd": hd, "ld": ld, "lv": lv}

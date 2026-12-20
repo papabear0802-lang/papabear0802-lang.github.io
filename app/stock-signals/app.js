@@ -218,7 +218,7 @@ function chart(x,days,full){
       s+=`<text x="${W-R+4}" y="${a.ty+4}" font-size="11" fill="var(--fib)"${key?' font-weight="700"':''}>${a.r}｜${fmt(a.p,dpOf(a.p))}</text>`});
     const pt=(d,p,lbl,above)=>{const i=b.findIndex(z=>z.d===d);if(i<0)return;const cx=X(i),cy=Y(p),ty=above?cy-8:cy+16;
       s+=`<circle cx="${cx}" cy="${cy}" r="3.5" fill="none" stroke="var(--fib)" stroke-width="1.5"/><text x="${Math.min(Math.max(cx,L+40),W-R-40)}" y="${ty}" font-size="10.5" fill="var(--fib)" text-anchor="middle">${lbl} ${fmt(p,dpOf(p))}（${esc(d.slice(5).replace('-','/'))}）</text>`};
-    pt(FB.hd,FB.hi,'一年高',true);pt(FB.ld,FB.lo,'一年低',false);
+    pt(FB.hd,FB.hi,'一年收盤高',true);pt(FB.ld,FB.lo,'一年收盤低',false);
   }
   const last=b[n-1];s+=`<rect x="${W-R+1}" y="${Y(last.c)-8}" width="${Math.min(R-2,58)}" height="16" rx="3" fill="${last.c>=(b[n-2]||last).c?'var(--up)':'var(--dn)'}"/><text x="${W-R+4}" y="${Y(last.c)+4}" font-size="11" fill="#fff">${fmt(last.c,dpOf(last.c))}</text>`;
   if(full){
@@ -237,7 +237,7 @@ function fibHtml(x,dp){
   const f=x.fib;if(!f)return '<p class="small">近一年高低點差距不到 10%，不計算費波納契位置。</p>';
   const up=f.dir==='up',c=x.c,sup=f.lv.filter(([,p])=>p<c).sort((a,b)=>b[1]-a[1])[0],res=f.lv.filter(([,p])=>p>c).sort((a,b)=>a[1]-b[1])[0];
   const lvls=[[0,up?f.hi:f.lo],...f.lv,[1,up?f.lo:f.hi]];
-  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。高低點以每日最高價、最低價（含上下影線）計算。</p>
+  return `<p class="small">近一年${up?`先低後高（${esc(f.ld)} 低點 ${fmt(f.lo,dp)} → ${esc(f.hd)} 高點 ${fmt(f.hi,dp)}），各比例是從高點回檔的支撐位`:`先高後低（${esc(f.hd)} 高點 ${fmt(f.hi,dp)} → ${esc(f.ld)} 低點 ${fmt(f.lo,dp)}），各比例是從低點反彈的壓力位`}。高低點以每日收盤價計算，不含上下影線。</p>
     <div class="fib">${lvls.map(([r,p])=>`<div class="${p<c?'b':'a'}${r===.382||r===.5||r===.618?' k':''}"><b>${r}</b><span>${fmt(p,dp)}</span></div>`).join('')}</div>
     <p class="small">目前 ${fmt(c,dp)}：下方最近支撐 ${sup?`${sup[0]}（${fmt(sup[1],dp)}）`:'—'}，上方最近壓力 ${res?`${res[0]}（${fmt(res[1],dp)}）`:'—'}。</p>`;
 }
