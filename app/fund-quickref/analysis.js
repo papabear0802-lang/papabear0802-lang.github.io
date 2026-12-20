@@ -235,7 +235,7 @@ function render() {
 }
 async function init() {
   fetch('flows.json', {cache: 'no-store'}).then(r => r.json()).then(j => { FL = j; flows(); if (D) conclude(); })
-    .catch(() => { $('#fq-flow-upd').textContent = '資金流向資料載入失敗，請稍後重新整理。'; });
+    .catch(e => { $('#fq-flow-upd').textContent = '資金流向資料載入失敗，請稍後重新整理。（' + (e && e.message || e) + '）'; });
   try {
     const [d, c] = await Promise.all([fetch(RAW, {cache: 'no-store'}).then(r => r.json()), fetch(CFG, {cache: 'no-store'}).then(r => r.json())]);
     D = d; C = c; BASE0 = Date.parse(D.base + 'T00:00:00Z');
