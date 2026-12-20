@@ -100,6 +100,15 @@ svg{display:block;width:100%;height:auto}
   </div>
 
   <section>
+    <h2>換算</h2>
+    <div class="conv" style="margin-top:10px">
+      <input id="amt" type="number" inputmode="decimal" value="10000" min="0" step="any" aria-label="金額">
+      <select id="ca" aria-label="原幣"></select><span>＝</span><output id="cres">—</output><select id="cb" aria-label="目標幣"></select>
+    </div>
+    <p class="note" id="cnote"></p>
+  </section>
+
+  <section>
     <div class="head">
       <div><h2>各幣別兌換一覽</h2><p class="sub">點任一列看技術線型。紅色代表該幣對基準幣升值。</p></div>
       <label>以 <select id="base" aria-label="基準幣"></select> 計價</label>
@@ -138,15 +147,6 @@ svg{display:block;width:100%;height:auto}
   <section>
     <div class="head"><div><h2>交叉匯率表</h2><p class="sub">左邊 1 單位可換上方幣別多少；下方小字是今日漲跌。點格子看線型。</p></div></div>
     <div class="tbl" id="mx"></div>
-  </section>
-
-  <section>
-    <h2>換算</h2>
-    <div class="conv" style="margin-top:10px">
-      <input id="amt" type="number" inputmode="decimal" value="10000" min="0" step="any" aria-label="金額">
-      <select id="ca" aria-label="原幣"></select><span>＝</span><output id="cres">—</output><select id="cb" aria-label="目標幣"></select>
-    </div>
-    <p class="note" id="cnote"></p>
   </section>
 
   <p class="note" style="margin-top:28px" id="src"></p>
