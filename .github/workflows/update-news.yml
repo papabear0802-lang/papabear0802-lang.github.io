@@ -5,6 +5,8 @@ name: 更新財經新聞
 # 手動或接力啟動的那一次會連續跑約 5 小時 20 分，每 30 分鐘整理一次，
 # 結束前再自己啟動下一棒。排程只當備援，接力斷掉時也能補上。
 # 要停止接力：在 Actions 頁取消正在跑的這個工作即可（取消時不會交棒）。
+# 接力那一棒如果被 GitHub 中途斷線（runner lost communication），交棒步驟不會執行、接力就斷了；
+# 所以排程那次跑完會檢查有沒有接力在跑，沒有就自動重新接上。
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -74,3 +76,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run update-news.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f relay=true
+      - name: 接力斷了就重新接上（排程備援）
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=0
+          for st in in_progress queued pending waiting; do
+            c=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/update-news.yml/runs?event=workflow_dispatch&status=$st&per_page=5" --jq '.total_count')
+            n=$(( n + c ))
+          done
+          if [ "$n" -eq 0 ]; then
+            echo "沒有接力在跑，重新啟動接力"
+            gh workflow run update-news.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f relay=true
+          else
+            echo "接力正常（$n 個）"
+          fi
