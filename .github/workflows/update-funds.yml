@@ -1,0 +1,44 @@
+name: 更新本季精選基金
+
+# 每天台北時間 15:30 跑一次（UTC 07:30）。Eric 2026/12/20 同意新增。
+# 只讀 MoneyDJ 基金淨值、證交所加權指數、FRED 標普 500 的公開資料，不登入、不送出資料。
+on:
+  schedule:
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-funds
+  cancel-in-progress: false
+
+jobs:
+  funds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 取出上一份資料（funds 分支）
+        run: |
+          mkdir -p funds-out
+          if git fetch -q --depth=1 origin +funds:refs/remotes/origin/funds; then
+            git archive refs/remotes/origin/funds | tar -x -C funds-out
+          fi
+      - run: python scripts/update_funds.py --out funds-out
+      - name: 存到 funds 分支（只留最新一份）
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/funds.index
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          git --work-tree=funds-out add -A
+          tree=$(git write-tree)
+          commit=$(echo "本季精選基金 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')" | git commit-tree "$tree")
+          git push -q -f origin "$commit:refs/heads/funds"

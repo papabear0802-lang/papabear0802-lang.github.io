@@ -1,0 +1,373 @@
+"""每天更新本季精選基金的走勢與分析。
+
+GitHub Actions 依 .github/workflows/update-funds.yml 執行（Eric 2026/12/20 同意新增）。
+只讀公開資料，不登入：
+  - 基金淨值：MoneyDJ 淨值走勢資料（tBCDNavList），基金清單在 scripts/funds_config.json
+  - 台股加權指數：證交所每月收盤指數
+  - 標普 500：FRED 的 SP500（價格指數，不含股息）
+輸出 <out>/funds.json，由 workflow 推到 funds 分支，網頁從 raw.githubusercontent.com 讀取。
+<out>/cache/ 存歷史資料，某個來源當天抓不到時沿用上一份。
+"""
+import argparse
+import csv
+import io
+import json
+import math
+import re
+import sys
+import time
+import urllib.request
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+TPE = timezone(timedelta(hours=8))
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+      "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
+START = date(2017, 12, 1)
+BASE = date(2000, 1, 1)
+LOG = []
+
+
+def log(*a):
+    s = " ".join(str(x) for x in a)
+    print(s, file=sys.stderr)
+    LOG.append(s)
+
+
+def get(url, referer=None, tries=3):
+    h = {"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.5"}
+    if referer:
+        h["Referer"] = referer
+    last = None
+    for i in range(tries):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40) as r:
+                return r.read()
+        except Exception as ex:  # 網路偶爾不穩，等一下再試
+            last = ex
+            time.sleep(4 * (i + 1))
+    log("抓取失敗", url, repr(last))
+    return None
+
+
+def text(b):
+    if b is None:
+        return ""
+    for enc in ("utf-8", "cp950", "big5"):
+        try:
+            return b.decode(enc)
+        except UnicodeDecodeError:
+            pass
+    return b.decode("utf-8", "replace")
+
+
+def pdate(s):
+    s = s.strip()
+    m = re.match(r"^(\d{2,4})[/-](\d{1,2})[/-](\d{1,2})$", s)
+    if m:
+        y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if y < 1911:  # 民國年
+            y += 1911
+        return date(y, mo, d)
+    m = re.match(r"^(\d{4})(\d{2})(\d{2})$", s)
+    if m:
+        return date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    return None
+
+
+def num(s):
+    try:
+        v = float(str(s).replace(",", "").strip())
+        return v if math.isfinite(v) else None
+    except (TypeError, ValueError):
+        return None
+
+
+# ---------- 資料來源 ----------
+
+def mdj_page(code, dom):
+    path = "yp010000" if dom else "yp010001"
+    url = f"https://www.moneydj.com/funddj/ya/{path}.djhtm?a={code}"
+    t = text(get(url))
+    m = re.search(r"<title>(.*?)</title>", t, re.S | re.I)
+    return url, (m.group(1).strip() if m else "")
+
+
+def mdj_navs(code, dom, today):
+    url = (f"https://www.moneydj.com/funddj/bcd/tBCDNavList.djbcd?a={code}"
+           f"&B={START.year}-{START.month}-{START.day}&C={today.year}-{today.month}-{today.day}&D=")
+    path = "yp010000" if dom else "yp010001"
+    t = text(get(url, referer=f"https://www.moneydj.com/funddj/ya/{path}.djhtm?a={code}")).strip()
+    parts = t.split()
+    if len(parts) < 2:
+        log("MoneyDJ 淨值沒有資料", code, repr(t[:120]))
+        return {}
+    ds, vs = parts[0].split(","), parts[1].split(",")
+    out = {}
+    for d, v in zip(ds, vs):
+        dd, vv = pdate(d), num(v)
+        if dd and vv and vv > 0:
+            out[dd.isoformat()] = vv
+    return out
+
+
+def resolve_code(f):
+    """依序試設定裡的代碼，網頁標題要有基金名稱的關鍵字才採用。"""
+    dom = bool(f.get("dom"))
+    for code in f["mdj"]:
+        url, title = mdj_page(code, dom)
+        ok = f["expect"] in title and (not f.get("expect2") or f["expect2"].replace(" ", "") in title.replace(" ", ""))
+        log("MoneyDJ 代碼", code, "OK" if ok else "不符", title[:80])
+        if ok:
+            return code
+        time.sleep(1)
+    return None
+
+
+def twse_month(d):
+    ymd = f"{d.year}{d.month:02d}01"
+    for url in (f"https://www.twse.com.tw/rwd/zh/TAIEX/MI_5MINS_HIST?date={ymd}&response=json",
+                f"https://www.twse.com.tw/indicesReport/MI_5MINS_HIST?response=json&date={ymd}"):
+        t = text(get(url))
+        try:
+            j = json.loads(t)
+        except ValueError:
+            continue
+        rows = j.get("data") or []
+        if j.get("stat") not in (None, "OK") and not rows:
+            continue
+        out = {}
+        for r in rows:
+            dd, c = pdate(str(r[0])), num(r[-1])
+            if dd and c:
+                out[dd.isoformat()] = c
+        if out:
+            return out
+    return None
+
+
+def taiex(cache, today):
+    have = dict(cache)
+    months = []
+    m = date(START.year, START.month, 1)
+    while m <= today:
+        months.append(m)
+        m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    have_months = {k[:7] for k in have}
+    recent = set(x.isoformat()[:7] for x in months[-2:])
+    todo = [x for x in months if x.isoformat()[:7] not in have_months or x.isoformat()[:7] in recent]
+    for x in todo:
+        got = twse_month(x)
+        if got:
+            have.update(got)
+        else:
+            log("證交所指數沒抓到", x.isoformat()[:7])
+        time.sleep(2.5)  # 證交所限制查詢頻率
+    return have
+
+
+def sp500(cache):
+    t = text(get("https://fred.stlouisfed.org/graph/fredgraph.csv?id=SP500"))
+    out = dict(cache)
+    n = 0
+    for row in csv.reader(io.StringIO(t)):
+        if len(row) >= 2:
+            d, v = pdate(row[0]), num(row[1])
+            if d and v:
+                out[d.isoformat()] = v
+                n += 1
+    if not n:
+        log("FRED 標普 500 沒抓到，沿用上一份")
+    return out
+
+
+# ---------- 計算 ----------
+
+def ser(dic):
+    ks = sorted(dic)
+    return [(date.fromisoformat(k), dic[k]) for k in ks]
+
+
+def at_or_before(s, d):
+    """d 當天或之前最後一筆。"""
+    lo, hi, ans = 0, len(s) - 1, None
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if s[mid][0] <= d:
+            ans, lo = s[mid], mid + 1
+        else:
+            hi = mid - 1
+    return ans
+
+
+def ret(s, d0, d1, inception=None):
+    """d0 收盤到 d1 收盤的報酬（%）。基金在 d0 還沒成立回傳 'na'，沒資料回傳 None。"""
+    if inception and d0 < inception:
+        return "na"
+    a, b = at_or_before(s, d0), at_or_before(s, d1)
+    if not a or not b or b[0] <= a[0] or (d0 - a[0]).days > 12:
+        return None
+    return round((b[1] / a[1] - 1) * 100, 2)
+
+
+def window(s, d0):
+    return [x for x in s if x[0] >= d0]
+
+
+def mdd(s):
+    peak, worst = None, 0.0
+    for _, v in s:
+        peak = v if peak is None or v > peak else peak
+        worst = min(worst, v / peak - 1)
+    return round(worst * 100, 2) if s else None
+
+
+def vol(s):
+    if len(s) < 30:
+        return None
+    r = [math.log(s[i][1] / s[i - 1][1]) for i in range(1, len(s))]
+    m = sum(r) / len(r)
+    sd = math.sqrt(sum((x - m) ** 2 for x in r) / (len(r) - 1))
+    return round(sd * math.sqrt(252) * 100, 1)
+
+
+def month_end(y, m):
+    return date(y + (m == 12), m % 12 + 1, 1) - timedelta(days=1)
+
+
+def metrics(s, inception, last):
+    if not s:
+        return {}
+    s = [x for x in s if not inception or x[0] >= inception]
+    if not s:
+        return {}
+    navd, nav = s[-1]
+    y0 = date(last.year - 1, 12, 31)
+    ytd_lab = "今年以來"
+    ytd = ret(s, y0, last, inception)
+    if ytd == "na":
+        ytd, ytd_lab = round((nav / s[0][1] - 1) * 100, 2), "成立以來"
+    one = last - timedelta(days=365)
+    r1 = ret(s, one, last, inception)
+    w1 = window(s, one)
+    ann, ann_lab = None, "資料未滿 1 年"
+    three = last - timedelta(days=365 * 3 + 1)
+    if (inception or s[0][0]) <= three:
+        a = at_or_before(s, three)
+        if a:
+            yrs = (navd - a[0]).days / 365.25
+            ann, ann_lab = round(((nav / a[1]) ** (1 / yrs) - 1) * 100, 1), "近 3 年"
+    elif s and (navd - s[0][0]).days >= 365:
+        yrs = (navd - s[0][0]).days / 365.25
+        ann, ann_lab = round(((nav / s[0][1]) ** (1 / yrs) - 1) * 100, 1), "成立以來"
+    return {"nav": nav, "navDate": navd.isoformat(), "ytd": ytd, "ytdLab": ytd_lab,
+            "r1y": None if r1 == "na" else r1, "mdd1y": mdd(w1) if (navd - (w1[0][0] if w1 else navd)).days > 300 else None,
+            "vol1y": vol(w1) if w1 and (w1[-1][0] - w1[0][0]).days > 300 else None,
+            "ann": ann, "annLab": ann_lab}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--config", default="scripts/funds_config.json")
+    a = ap.parse_args()
+    out = Path(a.out)
+    cdir = out / "cache"
+    cdir.mkdir(parents=True, exist_ok=True)
+    cfg = json.loads(Path(a.config).read_text(encoding="utf-8"))
+    today = datetime.now(TPE).date()
+
+    def load(name):
+        p = cdir / name
+        return json.loads(p.read_text()) if p.exists() else {}
+
+    codes = load("codes.json")
+    navs = {}
+    for f in cfg["funds"]:
+        old = load(f"nav_{f['id']}.json")
+        code = codes.get(f["id"])
+        if not code or code not in f["mdj"]:
+            code = resolve_code(f)
+        got = mdj_navs(code, bool(f.get("dom")), today) if code else {}
+        if code and got:
+            codes[f["id"]] = code
+        merged = dict(old)
+        merged.update(got)
+        log(f["short"], "代碼", code, "本次", len(got), "筆，合計", len(merged), "筆，最新", max(merged) if merged else "—")
+        navs[f["id"]] = merged
+        (cdir / f"nav_{f['id']}.json").write_text(json.dumps(merged, separators=(",", ":")))
+        time.sleep(1.5)
+    (cdir / "codes.json").write_text(json.dumps(codes, ensure_ascii=False))
+
+    tw = taiex(load("taiex.json"), today)
+    (cdir / "taiex.json").write_text(json.dumps(tw, separators=(",", ":")))
+    sp = sp500(load("sp500.json"))
+    (cdir / "sp500.json").write_text(json.dumps(sp, separators=(",", ":")))
+    log("加權指數", len(tw), "筆，最新", max(tw) if tw else "—", "；標普 500", len(sp), "筆，最新", max(sp) if sp else "—")
+
+    S = {"twii": ser(tw), "spx": ser(sp)}
+    inc = {}
+    for f in cfg["funds"]:
+        inc[f["id"]] = date.fromisoformat(f["inception"])
+        S[f["id"]] = [x for x in ser(navs[f["id"]]) if x[0] >= inc[f["id"]]]
+    if not S["twii"]:
+        raise SystemExit("加權指數沒有資料，不更新")
+    last = S["twii"][-1][0]
+
+    # 表格欄位：台股全年下跌的年度、近 12 個月台股跌超過 3% 的月份（最深 4 個）、本月至今、今年以來
+    tws = S["twii"]
+    cols = []
+    for y in range(2018, last.year):
+        r = ret(tws, date(y - 1, 12, 31), date(y, 12, 31))
+        if isinstance(r, float) and r < 0:
+            cols.append({"k": f"y{y}", "lab": f"{y} 全年", "d0": date(y - 1, 12, 31), "d1": date(y, 12, 31)})
+    mons = []
+    y, m = last.year, last.month
+    for _ in range(12):
+        m -= 1
+        if m == 0:
+            y, m = y - 1, 12
+        d0 = month_end(y, m - 1) if m > 1 else date(y - 1, 12, 31)
+        d1 = month_end(y, m)
+        r = ret(tws, d0, d1)
+        if isinstance(r, float) and r < -3:
+            mons.append((r, {"k": f"m{y}{m:02d}", "lab": f"{y} 年 {m} 月", "d0": d0, "d1": d1, "dd": True}))
+    for _, c in sorted(sorted(mons, key=lambda x: x[0])[:4], key=lambda x: x[1]["k"]):
+        cols.append(c)
+    cur0 = month_end(last.year, last.month - 1) if last.month > 1 else date(last.year - 1, 12, 31)
+    cols.append({"k": "mtd", "lab": f"{last.year} 年 {last.month} 月（至 {last.month}/{last.day}）", "d0": cur0, "d1": last, "dd": True})
+    cols.append({"k": "ytd", "lab": f"{last.year} 今年以來", "d0": date(last.year - 1, 12, 31), "d1": last})
+
+    table = {}
+    for k, s in S.items():
+        i = inc.get(k)
+        table[k] = {c["k"]: ret(s, c["d0"], c["d1"], i) for c in cols}
+
+    M = {"twii": metrics(S["twii"], None, last), "spx": metrics(S["spx"], None, last)}
+    for f in cfg["funds"]:
+        M[f["id"]] = metrics(S[f["id"]], inc[f["id"]], last)
+
+    # 走勢圖：近 3 年多一點，日期用 2000/1/1 起的天數
+    c0 = last - timedelta(days=365 * 3 + 20)
+    series = {}
+    for k, s in S.items():
+        w = [x for x in s if x[0] >= c0]
+        series[k] = {"t": [(d - BASE).days for d, _ in w], "v": [round(v, 4) for _, v in w]}
+
+    res = {
+        "updated": datetime.now(TPE).strftime("%Y-%m-%d %H:%M"),
+        "last": last.isoformat(),
+        "base": BASE.isoformat(),
+        "cols": [{"k": c["k"], "lab": c["lab"], "dd": bool(c.get("dd"))} for c in cols],
+        "table": table,
+        "metrics": M,
+        "series": series,
+        "codes": codes,
+        "log": LOG[-60:],
+    }
+    (out / "funds.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    log("完成", (out / "funds.json").stat().st_size, "bytes")
+
+
+if __name__ == "__main__":
+    main()
