@@ -1,4 +1,4 @@
-/* 耶誕主題（首頁與各工具頁共用）：頁首包成綠色主視覺，加燈串、問候語、星光、聖誕樹、雪橇、背景光暈與飄雪 */
+/* 耶誕主題（首頁與各工具頁共用）：頁首包成綠色主視覺，加燈串、問候語、星光、聖誕樹、雪橇、背景光暈、背景人物與飄雪 */
 (function(){
   var RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(t,c){var e=document.createElement(t);if(c)e.className=c;e.setAttribute('aria-hidden','true');return e}
@@ -61,6 +61,81 @@
       b.style.setProperty('--dx',(Math.random()*90-45)+'px');w.appendChild(b)}
     document.body.appendChild(w);
   }
+  /* 背景人物：原創簡筆造型（聖誕老人、雪人、薑餅人、拐杖糖、禮物、掛飾），放在所有內容後面 */
+  var SANTA='<svg viewBox="0 0 160 200" aria-hidden="true">'
+   +'<ellipse cx="80" cy="192" rx="60" ry="7" fill="#000" opacity=".12"/>'
+   +'<rect x="50" y="160" width="22" height="30" rx="6" fill="#b71c1c"/><rect x="88" y="160" width="22" height="30" rx="6" fill="#b71c1c"/>'
+   +'<path d="M44 186 h32 a8 8 0 0 1 0 8 h-34 a6 6 0 0 1 2-8z M84 186 h32 a8 8 0 0 1 2 8 h-34 a8 8 0 0 1 0-8z" fill="#2b2b2b"/>'
+   +'<ellipse cx="80" cy="128" rx="48" ry="44" fill="#d32f2f"/>'
+   +'<rect x="76" y="86" width="8" height="84" fill="#fff" opacity=".95"/>'
+   +'<rect x="33" y="132" width="94" height="13" fill="#2b2b2b"/><rect x="71" y="129" width="18" height="19" rx="3" fill="none" stroke="#f2c14e" stroke-width="4"/>'
+   +'<path d="M34 112 Q14 118 16 146" fill="none" stroke="#d32f2f" stroke-width="16" stroke-linecap="round"/><circle cx="17" cy="150" r="8" fill="#fff"/>'
+   +'<g class="xwave"><path d="M126 110 Q148 98 146 72" fill="none" stroke="#d32f2f" stroke-width="16" stroke-linecap="round"/><circle cx="146" cy="66" r="8" fill="#fff"/></g>'
+   +'<circle cx="80" cy="66" r="27" fill="#f6d2b3"/>'
+   +'<path d="M52 66 Q52 112 80 116 Q108 112 108 66 Q100 82 80 82 Q60 82 52 66z" fill="#fff"/>'
+   +'<path d="M66 82 Q80 74 94 82 Q87 90 80 86 Q73 90 66 82z" fill="#f4f4f4"/>'
+   +'<circle cx="70" cy="62" r="3" fill="#2b2b2b"/><circle cx="90" cy="62" r="3" fill="#2b2b2b"/><circle cx="80" cy="72" r="4.5" fill="#e88b7a"/>'
+   +'<circle cx="62" cy="72" r="4" fill="#f4a3a3" opacity=".7"/><circle cx="98" cy="72" r="4" fill="#f4a3a3" opacity=".7"/>'
+   +'<path d="M52 50 Q60 14 98 18 Q118 22 126 44" fill="#d32f2f"/><circle cx="128" cy="46" r="9" fill="#fff"/>'
+   +'<rect x="48" y="44" width="64" height="12" rx="6" fill="#fff"/>'
+   +'</svg>';
+  var SNOWMAN='<svg viewBox="0 0 140 200" aria-hidden="true">'
+   +'<ellipse cx="70" cy="193" rx="58" ry="7" fill="#7fa6c2" opacity=".25"/>'
+   +'<circle cx="70" cy="150" r="44" fill="#fdfdfd" stroke="#cfe0ec" stroke-width="2"/>'
+   +'<circle cx="70" cy="92" r="32" fill="#fdfdfd" stroke="#cfe0ec" stroke-width="2"/>'
+   +'<circle cx="70" cy="46" r="24" fill="#fdfdfd" stroke="#cfe0ec" stroke-width="2"/>'
+   +'<path d="M40 88 L8 66 M16 72 L6 76 M16 72 L14 60" stroke="#6b4226" stroke-width="3.5" stroke-linecap="round" fill="none"/>'
+   +'<path d="M100 88 L132 66 M124 72 L134 76 M124 72 L126 60" stroke="#6b4226" stroke-width="3.5" stroke-linecap="round" fill="none"/>'
+   +'<path d="M46 66 Q70 76 94 66 L96 74 Q70 84 44 74 Z" fill="#c62828"/><path d="M84 72 L92 104 L80 104 L76 74 Z" fill="#c62828"/>'
+   +'<path d="M84 80 L90 80 M86 90 L91 90" stroke="#fff" stroke-width="2"/>'
+   +'<circle cx="62" cy="42" r="3" fill="#2b2b2b"/><circle cx="78" cy="42" r="3" fill="#2b2b2b"/>'
+   +'<path d="M70 48 L90 52 L70 54 Z" fill="#f57c00"/>'
+   +'<path d="M60 58 Q70 63 80 58" fill="none" stroke="#2b2b2b" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round"/>'
+   +'<circle cx="70" cy="90" r="3.5" fill="#2b2b2b"/><circle cx="70" cy="104" r="3.5" fill="#2b2b2b"/><circle cx="70" cy="140" r="3.5" fill="#2b2b2b"/>'
+   +'<rect x="46" y="24" width="48" height="6" rx="3" fill="#263238"/><rect x="54" y="2" width="32" height="24" rx="3" fill="#263238"/>'
+   +'<rect x="54" y="18" width="32" height="5" fill="#2e7d32"/><circle cx="82" cy="20" r="3" fill="#c62828"/>'
+   +'</svg>';
+  var GINGER='<svg viewBox="0 0 120 150" aria-hidden="true">'
+   +'<path d="M60 6 a22 22 0 0 1 22 22 a22 22 0 0 1-6 15 H104 a12 12 0 0 1 0 24 H84 V82 L100 126 a12 12 0 0 1-22 9 L60 102 L42 135 a12 12 0 0 1-22-9 L36 82 V67 H16 a12 12 0 0 1 0-24 H44 a22 22 0 0 1-6-15 A22 22 0 0 1 60 6z" fill="#b5693a" stroke="#8a4b24" stroke-width="2"/>'
+   +'<path d="M14 50 q3 6 0 12 M106 50 q-3 6 0 12 M30 120 q6 2 10-4 M90 120 q-6 2-10-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
+   +'<circle cx="52" cy="24" r="3.2" fill="#fff"/><circle cx="68" cy="24" r="3.2" fill="#fff"/>'
+   +'<path d="M50 34 Q60 42 70 34" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
+   +'<circle cx="60" cy="58" r="4.5" fill="#e53935"/><circle cx="60" cy="72" r="4.5" fill="#43a047"/><circle cx="60" cy="86" r="4.5" fill="#e53935"/>'
+   +'<path d="M48 48 L60 53 L72 48 L72 58 L60 53 L48 58 Z" fill="#c62828"/>'
+   +'</svg>';
+  var CANE='<svg viewBox="0 0 90 160" aria-hidden="true"><defs><pattern id="xcs" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="14" height="14" fill="#fff"/><rect width="7" height="14" fill="#e53935"/></pattern></defs>'
+   +'<path d="M22 156 V46 A22 22 0 0 1 66 46 V58" fill="none" stroke="#c9c9c9" stroke-width="17" stroke-linecap="round"/>'
+   +'<path d="M22 156 V46 A22 22 0 0 1 66 46 V58" fill="none" stroke="url(#xcs)" stroke-width="15" stroke-linecap="round"/>'
+   +'<path d="M14 30 Q4 22 10 12 Q20 14 22 26 Z" fill="#2e7d32"/><path d="M30 26 Q34 12 46 14 Q46 26 32 30 Z" fill="#388e3c"/>'
+   +'<circle cx="22" cy="30" r="5" fill="#c62828"/><circle cx="29" cy="33" r="4.5" fill="#d32f2f"/></svg>';
+  var GIFTS='<svg viewBox="0 0 150 90" aria-hidden="true">'
+   +'<rect x="6" y="34" width="60" height="52" rx="4" fill="#1e88e5"/><rect x="31" y="34" width="10" height="52" fill="#f2c14e"/><rect x="6" y="52" width="60" height="9" fill="#f2c14e"/>'
+   +'<path d="M36 34 Q20 18 26 12 Q34 10 36 30 Q38 10 46 12 Q52 18 36 34z" fill="#f2c14e"/>'
+   +'<rect x="72" y="20" width="44" height="66" rx="4" fill="#c62828"/><rect x="90" y="20" width="8" height="66" fill="#fff"/>'
+   +'<path d="M94 20 Q80 6 86 2 Q92 0 94 16 Q96 0 102 2 Q108 6 94 20z" fill="#fff"/>'
+   +'<rect x="112" y="54" width="34" height="32" rx="3" fill="#43a047"/><rect x="126" y="54" width="6" height="32" fill="#c62828"/><rect x="112" y="66" width="34" height="6" fill="#c62828"/>'
+   +'</svg>';
+  function ORN(c){return '<svg viewBox="0 0 40 120" aria-hidden="true"><path d="M20 0 V78" stroke="#c9a640" stroke-width="1.5"/>'
+   +'<rect x="14" y="76" width="12" height="9" rx="2" fill="#c9a640"/><circle cx="20" cy="100" r="18" fill="'+c+'"/>'
+   +'<path d="M6 96 Q20 106 34 96" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/><circle cx="13" cy="93" r="4" fill="#fff" opacity=".55"/></svg>'}
+  function scene(){
+    if(document.querySelector('.xscene'))return;
+    var w=el('div','xscene');
+    w.innerHTML='<div class="xf xsanta">'+SANTA+'</div><div class="xf xgifts">'+GIFTS+'</div>'
+      +'<div class="xf xsnowman">'+SNOWMAN+'</div><div class="xf xginger">'+GINGER+'</div>'
+      +'<div class="xf xcane">'+CANE+'</div>'
+      +'<div class="xf xorn o1">'+ORN('#e53935')+'</div><div class="xf xorn o2">'+ORN('#f2c14e')+'</div>'
+      +'<div class="xf xorn o3">'+ORN('#1e88e5')+'</div><div class="xf xorn o4">'+ORN('#43a047')+'</div>';
+    document.body.appendChild(w);
+    roomy();addEventListener('resize',roomy);
+  }
+  /* 兩側留白夠寬時人物完整顯示；不夠寬時淡淡的放在內容後面，不影響閱讀 */
+  function roomy(){
+    var w=document.querySelector('.xscene');if(!w)return;
+    var m=document.querySelector('.band')||document.querySelector('main')||document.body,r=m.getBoundingClientRect();
+    var c=getComputedStyle(m),pad=parseFloat(c.paddingLeft)||0;
+    w.classList.toggle('xroom',r.left+pad>=150);
+  }
   function setup(){
     var hero=document.querySelector('.xhero')||document.querySelector('.hero');
     if(!hero){
@@ -72,7 +147,7 @@
       hero.classList.add('xhero');hero.insertBefore(lights(),hero.firstChild);
       var h=hero.querySelector('h1');h.parentNode.insertBefore(greet(),h);
     }
-    decorate(hero);bokeh();snow();
+    decorate(hero);bokeh();scene();snow();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
   window.addEventListener('pageshow',setup);
