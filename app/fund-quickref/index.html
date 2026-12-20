@@ -161,12 +161,12 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="../../assets/xmas.css?v=4">
 <script src="../../assets/xmas.js?v=4" defer></script>
-<script src="analysis.js?v=5" defer></script>
+<script src="analysis.js?v=7" defer></script>
 </head>
 <body>
 <main class="band">
   <h1>本季精選基金：速查、走勢與跌幅比較</h1>
-  <p class="sub">10 檔精選基金跟台股加權指數、標普 500 比走勢和震盪月的跌幅；最上方是基金速查，下方有基金卡片、重點結論和全球資金流向。</p>
+  <p class="sub">10 檔精選基金跟台股加權、標普 500、NASDAQ、全球股市比走勢和震盪月的跌幅；最上方是基金速查，下方有基金卡片、重點結論和全球資金流向。</p>
 
 
   <section class="fq">
@@ -198,7 +198,7 @@ table.cls tr.me{background:light-dark(#fff7e0,#2a2517)}
   </section>
   <section class="fq" id="fq-trend">
     <div class="fq-top">
-      <h2>走勢比較：精選基金 vs 台股加權指數 vs 標普 500<small>期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
+      <h2>精選基金走勢<small>和台股加權、標普 500、NASDAQ、全球股市（MSCI ACWI）比較。期間起點 = 0%，各以原幣淨值或指數計算。點上方名稱加入或取消比較，可同時選多檔。</small></h2>
       <div class="seg" id="fq-range" role="group" aria-label="期間">
         <button type="button" data-r="3m" aria-pressed="false">3 個月</button><button type="button" data-r="6m" aria-pressed="false">6 個月</button><button type="button" data-r="ytd" aria-pressed="false">今年以來</button><button type="button" data-r="1y" aria-pressed="true">1 年</button><button type="button" data-r="3y" aria-pressed="false">3 年</button>
       </div>

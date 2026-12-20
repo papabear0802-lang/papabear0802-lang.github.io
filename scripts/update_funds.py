@@ -374,6 +374,16 @@ def sp500(cache):
     return out
 
 
+def yahoo_index(cache, syms, minrows=500):
+    """依序試 Yahoo 代碼，用第一個資料夠多的；都失敗就沿用快取。回傳 (資料, 代碼)。"""
+    for sym in syms:
+        got = yahoo_hist(sym, START)
+        if len(got) >= minrows:
+            return got, sym
+        log("Yahoo 指數資料不足", sym, len(got), "筆")
+    return {k: v for k, v in cache.items() if k != "_sym"}, cache.get("_sym")
+
+
 # ---------- 計算 ----------
 
 def ser(dic):
@@ -531,7 +541,17 @@ def main():
     (cdir / "sp500.json").write_text(json.dumps(sp, separators=(",", ":")))
     log("加權指數", len(tw), "筆，最新", max(tw) if tw else "—", "；標普 500", len(sp), "筆，最新", max(sp) if sp else "—")
 
+    extra = {}
+    for key, syms in (("ndx", ["^IXIC"]), ("acwi", ["^892400-USD-STRD", "ACWI"])):
+        got, sym = yahoo_index(load(f"{key}.json"), syms)
+        if got:
+            (cdir / f"{key}.json").write_text(json.dumps({**got, "_sym": sym}, separators=(",", ":")))
+            extra[key] = (got, sym)
+        log(key, "用", sym, len(got), "筆，最新", max(got) if got else "—")
+
     S = {"twii": ser(tw), "spx": ser(sp)}
+    for key, (got, _) in extra.items():
+        S[key] = ser(got)
     inc = {}
     for f in cfg["funds"]:
         inc[f["id"]] = date.fromisoformat(f["inception"])
@@ -569,7 +589,7 @@ def main():
         i = inc.get(k)
         table[k] = {c["k"]: ret(s, c["d0"], c["d1"], i) for c in cols}
 
-    M = {"twii": metrics(S["twii"], None, last), "spx": metrics(S["spx"], None, last)}
+    M = {k: metrics(S[k], None, last) for k in ("twii", "spx", *extra)}
     for f in cfg["funds"]:
         M[f["id"]] = metrics(S[f["id"]], inc[f["id"]], last)
 
@@ -590,6 +610,7 @@ def main():
         "series": series,
         "codes": codes,
         "holdings": hold,
+        "idxsym": {k: sym for k, (_, sym) in extra.items()},
         "log": LOG[-120:],
     }
     (out / "funds.json").write_text(json.dumps(res, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

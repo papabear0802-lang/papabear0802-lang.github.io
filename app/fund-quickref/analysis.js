@@ -10,7 +10,9 @@ const pct = (v, d = 2) => v == null || v === 'na' || !isFinite(v) ? '—' : (v >
 const cls = v => typeof v !== 'number' ? 'z' : v > 0 ? 'up' : v < 0 ? 'dn' : 'z';
 const IDX = [
   {id: 'twii', short: '台股加權', name: '台灣加權指數', sub: '證交所收盤指數', color: '#1d1d1f', dash: ''},
-  {id: 'spx', short: '標普 500', name: '標普 500 指數', sub: 'FRED，價格指數', color: '#8a8f98', dash: '5 4'},
+  {id: 'spx', short: '標普 500', name: '標普 500 指數', sub: '價格指數', color: '#8a8f98', dash: '5 4'},
+  {id: 'ndx', short: 'NASDAQ', name: 'NASDAQ 綜合指數', sub: '價格指數', color: '#5b6b8c', dash: '2 3'},
+  {id: 'acwi', short: '全球股市', name: 'MSCI ACWI 全球指數', sub: '價格指數', color: '#a0785a', dash: '8 3 2 3'},
 ];
 const PAL = ['#e4572e', '#2e86de', '#17a589', '#8e44ad', '#0aa37f', '#c0392b', '#d68910', '#1f6feb', '#6c5ce7', '#b9770e'];
 let D, C, F = [], ALL = [], sel, range = '1y';
@@ -103,7 +105,7 @@ function drawChart() {
   svg.innerHTML = g + p + t + `<line id="fq-x" y1="${pt}" y2="${H - pb}" class="xh" visibility="hidden"/>`;
   svg._m = {L, X, t0, t1, pl, pr, W};
   const late = L.filter(l => l.late).map(l => l.s.short);
-  $('#fq-period').textContent = `期間：${md(tDate(t0))} 起到最新。標普 500 為價格指數（不含股息）；基金為原幣淨值報酬（累積級別，已含息）。` + (late.length ? `${late.join('、')} 在期間開始後才成立，從成立日起算。` : '');
+  $('#fq-period').textContent = `期間：${md(tDate(t0))} 起到最新。標普 500、NASDAQ、全球股市（MSCI ACWI）為價格指數（不含股息）；基金為原幣淨值報酬（累積級別，已含息）。` + (late.length ? `${late.join('、')} 在期間開始後才成立，從成立日起算。` : '');
 }
 function hover(e) {
   const svg = $('#fq-chart'), m = svg._m, tip = $('#fq-tip');
@@ -283,7 +285,9 @@ async function init() {
     return;
   }
   F = C.funds.map((f, i) => ({...f, color: PAL[i % PAL.length]}));
-  ALL = [...IDX.map(s => ({...s, idx: 1})), ...F];
+  const ys = D.idxsym || {};
+  if (ys.acwi === 'ACWI') Object.assign(IDX.find(x => x.id === 'acwi'), {name: 'MSCI ACWI 全球指數（以 iShares ACWI ETF 價格代表）'});
+  ALL = [...IDX.filter(s => D.series[s.id]?.t?.length).map(s => ({...s, idx: 1})), ...F];
   const def = ['twii', 'spx', 'pimco', 'blk_figo', 'cathay_twhd'];
   try { const s = JSON.parse(localStorage.getItem('fqSel')); sel = new Set(Array.isArray(s) && s.length ? s : def); } catch (e) { sel = new Set(def); }
   render();
