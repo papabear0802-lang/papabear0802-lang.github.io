@@ -226,6 +226,48 @@ function flows() {
   $('#fq-flows').innerHTML = FL.sections.map(sec => `<article class="fl"><h3>${esc(sec.title)}<small>${esc(sec.period)}・${esc(sec.source)}</small></h3>` +
     sec.groups.map(g => (g.title ? `<p class="grp">${esc(g.title)}</p>` : '') + `<ul>${g.items.map(it =>
       `<li>${it.lead ? `<b>${esc(it.lead)}：</b>` : ''}${esc(it.text)}${it.src ? `<span class="src">${esc(it.src)}</span>` : ''}</li>`).join('')}</ul>`).join('') + '</article>').join('');
+  flowChart();
+}
+// 長條圖（最新一週）＋ 變化提示 ＋ 熱度表（每週一欄）；數字只來自 flows.json 的 chart，沒有就留空
+function flowChart() {
+  const ch = FL.chart, box = $('#fq-flowchart');
+  if (!ch || !ch.weeks?.length) { box.hidden = true; return; }
+  box.hidden = false;
+  const W = ch.weeks, last = W.length - 1, u = ch.unit || '億美元';
+  const num = v => typeof v === 'number' && isFinite(v);
+  $('#fq-flow-h').textContent = `${W[last]}各類基金淨流入／流出（${u}）`;
+  $('#fq-bars').innerHTML = ch.groups.map(g => {
+    const rs = g.rows.filter(r => num(r.values[last]));
+    if (!rs.length) return '';
+    const mx = Math.max(...rs.map(r => Math.abs(r.values[last])));
+    return `<p class="grp">${esc(g.title)}</p>` + rs.map(r => {
+      const v = r.values[last], w = Math.abs(v) / mx * 50;
+      return `<div class="fb"><span${r.bold ? ' style="font-weight:700"' : ''}>${esc(r.name)}</span><div class="trk"><i class="${v < 0 ? 'neg' : 'pos'}" style="${v < 0 ? `right:50%;width:${w}%` : `left:50%;width:${w}%`}"></i></div><b class="${cls(v)}">${fnum(v)} 億</b></div>`;
+    }).join('');
+  }).join('');
+  const rows = ch.groups.flatMap(g => g.rows), notes = [];
+  if (last > 0) for (const r of rows) {
+    const a = r.values[last - 1], b = r.values[last];
+    if (!num(a) || !num(b)) continue;
+    if (a < 0 && b > 0) notes.push(['flip', `${r.name}由流出轉為流入，${W[last]} ${fnum(b)} ${u}。`]);
+    else if (a > 0 && b < 0) notes.push(['down', `${r.name}由流入轉為流出，${W[last]} ${fnum(b)} ${u}。`]);
+  }
+  const big = rows.filter(r => num(r.values[last])).sort((x, y) => y.values[last] - x.values[last]);
+  if (big.length) {
+    notes.push(['up', `${W[last]}流入最多：${big[0].name} ${fnum(big[0].values[last])} ${u}。`]);
+    notes.push(['down', `${W[last]}流出最多：${big.at(-1).name} ${fnum(big.at(-1).values[last])} ${u}。`]);
+  }
+  $('#fq-chg').innerHTML = notes.map(([k, t]) => `<li class="${k}"><i>${k === 'flip' ? '⇄' : k === 'up' ? '↑' : '↓'}</i>${esc(t)}</li>`).join('');
+  $('#fq-chart-src').textContent = `數值來源：${ch.source || ''}；只放新聞裡有寫的數字，沒有的留空，不推估。`;
+  const head = `<tr><th>${esc(u)}</th>${W.map(w => `<th class="n">${esc(w)}</th>`).join('')}</tr>`;
+  const all = rows.flatMap(r => r.values.filter(num).map(Math.abs)), mx = Math.max(...all, 1);
+  const body = ch.groups.map(g => `<tr class="g"><td colspan="${W.length + 1}">${esc(g.title)}</td></tr>` + g.rows.map(r => `<tr${r.bold ? ' class="b"' : ''}><td>${esc(r.name)}</td>${W.map((_, i) => {
+    const x = r.values[i];
+    if (!num(x)) return '<td class="n hm">—</td>';
+    const a = Math.min(1, Math.sqrt(Math.abs(x) / mx)) * 0.75;
+    return `<td class="n hm" style="background:${x >= 0 ? `rgba(214,69,65,${a.toFixed(2)})` : `rgba(39,140,90,${a.toFixed(2)})`}">${fnum(x)}</td>`;
+  }).join('')}</tr>`).join('')).join('');
+  $('#fq-heat').innerHTML = `<thead>${head}</thead><tbody>${body}</tbody>`;
 }
 
 // ---------- 啟動 ----------
