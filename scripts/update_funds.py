@@ -186,10 +186,18 @@ def match(a, b):
     return diffs[len(diffs) // 2]
 
 
-def yahoo_symbol(f, recent):
+def mdj_isin(code):
+    t = text(get(f"https://www.moneydj.com/funddj/yp/yp011001.djhtm?a={code}"))
+    m = re.search(r"ISIN[^<]*</t[dh]>\s*<td[^>]*>\s*([A-Z]{2}[A-Z0-9]{9}\d)", t) or re.search(r"\b((?:LU|IE|GB)[A-Z0-9]{9}\d)\b", t)
+    return m.group(1) if m else None
+
+
+def yahoo_symbol(f, recent, code):
     import yfinance as yf
     seen = []
-    for q in f.get("yq", []):
+    isin = mdj_isin(code)
+    log(f["short"], "MoneyDJ ISIN", isin)
+    for q in ([isin] if isin else []) + f.get("yq", []):
         try:
             res = yf.Search(q, max_results=15).quotes
             log("Yahoo 搜尋", q, "結果", len(res))
@@ -390,7 +398,7 @@ def main():
                     log(f["short"], "Yahoo", ysym, "和 MoneyDJ 對不上，重新找")
                     ysym = None
             if not ysym and recent:
-                ysym = yahoo_symbol(f, recent)
+                ysym = yahoo_symbol(f, recent, code)
             if ysym:
                 codes[f["id"] + "_y"] = ysym
                 got = yahoo_hist(ysym, START)
