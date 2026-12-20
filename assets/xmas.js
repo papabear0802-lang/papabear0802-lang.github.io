@@ -61,7 +61,7 @@
       b.style.setProperty('--dx',(Math.random()*90-45)+'px');w.appendChild(b)}
     document.body.appendChild(w);
   }
-  /* 背景人物：原創簡筆造型（聖誕老人、雪人、薑餅人、拐杖糖、禮物、掛飾），放在所有內容後面 */
+  /* 背景人物：原創簡筆造型（聖誕老人、雪人、禮物、掛飾），放在所有內容後面 */
   var SANTA='<svg viewBox="0 0 160 200" aria-hidden="true">'
    +'<ellipse cx="80" cy="192" rx="60" ry="7" fill="#000" opacity=".12"/>'
    +'<rect x="50" y="160" width="22" height="30" rx="6" fill="#b71c1c"/><rect x="88" y="160" width="22" height="30" rx="6" fill="#b71c1c"/>'
@@ -95,19 +95,6 @@
    +'<rect x="46" y="24" width="48" height="6" rx="3" fill="#263238"/><rect x="54" y="2" width="32" height="24" rx="3" fill="#263238"/>'
    +'<rect x="54" y="18" width="32" height="5" fill="#2e7d32"/><circle cx="82" cy="20" r="3" fill="#c62828"/>'
    +'</svg>';
-  var GINGER='<svg viewBox="0 0 120 150" aria-hidden="true">'
-   +'<path d="M60 6 a22 22 0 0 1 22 22 a22 22 0 0 1-6 15 H104 a12 12 0 0 1 0 24 H84 V82 L100 126 a12 12 0 0 1-22 9 L60 102 L42 135 a12 12 0 0 1-22-9 L36 82 V67 H16 a12 12 0 0 1 0-24 H44 a22 22 0 0 1-6-15 A22 22 0 0 1 60 6z" fill="#b5693a" stroke="#8a4b24" stroke-width="2"/>'
-   +'<path d="M14 50 q3 6 0 12 M106 50 q-3 6 0 12 M30 120 q6 2 10-4 M90 120 q-6 2-10-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
-   +'<circle cx="52" cy="24" r="3.2" fill="#fff"/><circle cx="68" cy="24" r="3.2" fill="#fff"/>'
-   +'<path d="M50 34 Q60 42 70 34" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>'
-   +'<circle cx="60" cy="58" r="4.5" fill="#e53935"/><circle cx="60" cy="72" r="4.5" fill="#43a047"/><circle cx="60" cy="86" r="4.5" fill="#e53935"/>'
-   +'<path d="M48 48 L60 53 L72 48 L72 58 L60 53 L48 58 Z" fill="#c62828"/>'
-   +'</svg>';
-  var CANE='<svg viewBox="0 0 90 160" aria-hidden="true"><defs><pattern id="xcs" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="14" height="14" fill="#fff"/><rect width="7" height="14" fill="#e53935"/></pattern></defs>'
-   +'<path d="M22 156 V46 A22 22 0 0 1 66 46 V58" fill="none" stroke="#c9c9c9" stroke-width="17" stroke-linecap="round"/>'
-   +'<path d="M22 156 V46 A22 22 0 0 1 66 46 V58" fill="none" stroke="url(#xcs)" stroke-width="15" stroke-linecap="round"/>'
-   +'<path d="M14 30 Q4 22 10 12 Q20 14 22 26 Z" fill="#2e7d32"/><path d="M30 26 Q34 12 46 14 Q46 26 32 30 Z" fill="#388e3c"/>'
-   +'<circle cx="22" cy="30" r="5" fill="#c62828"/><circle cx="29" cy="33" r="4.5" fill="#d32f2f"/></svg>';
   var GIFTS='<svg viewBox="0 0 150 90" aria-hidden="true">'
    +'<rect x="6" y="34" width="60" height="52" rx="4" fill="#1e88e5"/><rect x="31" y="34" width="10" height="52" fill="#f2c14e"/><rect x="6" y="52" width="60" height="9" fill="#f2c14e"/>'
    +'<path d="M36 34 Q20 18 26 12 Q34 10 36 30 Q38 10 46 12 Q52 18 36 34z" fill="#f2c14e"/>'
@@ -122,8 +109,7 @@
     if(document.querySelector('.xscene'))return;
     var w=el('div','xscene');
     w.innerHTML='<div class="xf xsanta">'+SANTA+'</div><div class="xf xgifts">'+GIFTS+'</div>'
-      +'<div class="xf xsnowman">'+SNOWMAN+'</div><div class="xf xginger">'+GINGER+'</div>'
-      +'<div class="xf xcane">'+CANE+'</div>'
+      +'<div class="xf xsnowman">'+SNOWMAN+'</div>'
       +'<div class="xf xorn o1">'+ORN('#e53935')+'</div><div class="xf xorn o2">'+ORN('#f2c14e')+'</div>'
       +'<div class="xf xorn o3">'+ORN('#1e88e5')+'</div><div class="xf xorn o4">'+ORN('#43a047')+'</div>';
     document.body.appendChild(w);
