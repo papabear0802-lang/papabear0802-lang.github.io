@@ -378,6 +378,7 @@ def yahoo_index(cache, syms, minrows=500):
     """依序試 Yahoo 代碼，用第一個資料夠多的；都失敗就沿用快取。回傳 (資料, 代碼)。"""
     for sym in syms:
         got = yahoo_hist(sym, START)
+        got = {k: v for k, v in got.items() if date.fromisoformat(k).weekday() < 5}  # 去掉週末的暫時報價
         if len(got) >= minrows:
             return got, sym
         log("Yahoo 指數資料不足", sym, len(got), "筆")
