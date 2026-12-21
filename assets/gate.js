@@ -23,8 +23,8 @@
   '#gate button:focus-visible,#gate input:focus-visible{outline:3px solid #f4c430;outline-offset:2px}'+
   '#gate .err{color:light-dark(#c62828,#ff7a7a);font-size:14px;min-height:22px;margin:8px 0 0}';
   document.head.appendChild(st);
-  var BG='<img class="gbg" src="assets/gate-bg.svg?v=2" alt="">';
-  var FARM='<img class="gfarm" src="assets/gate-farmer.svg?v=2" alt="戴斗笠、穿白色汗衫、肩上揹一綑稻穗的中年農夫站在稻田裡">';
+  var BG='<img class="gbg" src="assets/gate-bg.svg?v=3" alt="">';
+  var FARM='<img class="gfarm" src="assets/gate-farmer.svg?v=3" alt="戴斗笠、穿白色汗衫、肩上揹一綑稻穗的中年農夫站在稻田裡">';
   function hex(buf){return Array.prototype.map.call(new Uint8Array(buf),function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
   function show(){
     if(document.getElementById('gate'))return;
