@@ -12,7 +12,7 @@
   '#gate .gfarm{position:absolute;bottom:0;right:max(2vw,calc(50% - 560px));height:min(70vh,560px);width:auto;filter:drop-shadow(0 6px 10px rgba(60,40,10,.25))}'+
   '#gate form{position:relative;z-index:1}'+
   '@media (max-width:1100px){#gate .gfarm{height:min(55vh,440px)}}'+
-  '@media (max-width:760px){#gate{place-items:start center;padding-top:7vh}#gate .gfarm{height:min(46vh,380px);right:-4vw}}'+
+  '@media (max-width:760px){#gate{place-items:start center;padding-top:7vh}#gate .gfarm{height:min(46vh,380px);right:0}}'+
   '@media (max-width:760px) and (max-height:640px){#gate .gfarm{height:34vh}}'+
   '#gate form{width:min(360px,100%);background:light-dark(#ffffff,#111d20);color:light-dark(#14161a,#e6eef0);border-radius:18px;padding:26px 24px;box-shadow:0 12px 40px rgba(0,0,0,.35);border-top:6px solid transparent;border-image:repeating-linear-gradient(135deg,#c62828 0 10px,#fff 10px 20px) 6}'+
   '#gate h1{font:700 24px/1.2 "Noto Serif TC",serif;margin:0 0 4px}'+
