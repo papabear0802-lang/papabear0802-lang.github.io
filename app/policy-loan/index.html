@@ -127,6 +127,11 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <div class="cards" id="sides" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
 <div class="scroll"><table id="cmpTbl"></table></div>
 <div class="plan" id="plan2"><h3>比較結論（自動產生）</h3><ul></ul></div>
+<h3>四大天王比較：直接投保與保費融資</h3>
+<p class="sub" id="k4sub">用上方同一位被保險人、同一筆實繳保費，比較恆美傳世、鑽美鑫、美添增富、鑽美滿各自的直接投保與保費融資（首日質借抵保費）。綠底是該列最佳。</p>
+<div class="msg" id="k4msg" aria-live="polite"></div>
+<div class="scroll"><table id="k4Tbl"></table></div>
+<div class="plan" id="plan4"><h3>四大天王結論（自動產生）</h3><ul></ul></div>
 </section>
 
 <footer>
@@ -406,6 +411,49 @@ async function render2(){
   pts.push(shortName()+"若搭配上方的質借再購，可在相同自有資金下提高身故保障，但要每年負擔貸款息並承擔利率上升風險。");
   pts.push("稅務傳承：身故保險金給付予指定受益人時，依保險法第 112 條不作為被保險人遺產，但仍受實質課稅原則規範。");
   $("plan2").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
+  render4();
+}
+let K4SEQ=0;
+async function render4(){
+  const seq=++K4SEQ,m=$("k4msg");if(!R||!H)return;
+  const sex=H.insured.sex,age=H.insured.age,budget=R.p0.prem,codes=["HM","WJA","ABD","WUS"],out=[];
+  for(const c of codes){
+    let Hx=null,err="";
+    try{Hx=await buildDirect(sex,age,c)}catch(e){err=e.message||"資料讀取失敗"}
+    if(!Hx){out.push({c,err});continue}
+    const sv={H,mode:st.mode,val:st.val,nBuy:st.nBuy,src:st.src};let r;
+    try{const same=c===prodCodeOf(sv.H.product);H=same?sv.H:Hx;if(!same){st.mode="prem";st.val=budget}st.nBuy=0;st.src="自備";r=calc()}finally{H=sv.H;st.mode=sv.mode;st.val=sv.val;st.nBuy=sv.nBuy;st.src=sv.src}
+    out.push({c,Hx:c===prodCodeOf(sv.H.product)?sv.H:Hx,r,ok:r.pols[0].ok,why:r.pols[0].why});
+  }
+  if(seq!==K4SEQ)return;
+  m.className="msg";m.textContent=`比較基準：${sexTxt(sex)} ${age} 歲、實繳保費約 ${fmt(budget)} 美元（躉繳），保單質借利率 ${st.rLoan}%、可貸成數 ${st.lr}%。`+(out.some(o=>o.err)?" ⚠ "+out.filter(o=>o.err).map(o=>o.err).join("；"):"");
+  const cols=[];out.forEach(o=>{if(o.err)return;cols.push({o,s:o.r.scn[0],lab:`${PNAME[o.c]}｜直接投保`});cols.push({o,s:o.r.scn[4],lab:`${PNAME[o.c]}｜保費融資`})});
+  if(!cols.length){$("k4Tbl").innerHTML="";$("plan4").querySelector("ul").innerHTML="";return}
+  const v=(s,y,k)=>{const x=s.rows[y-1];return x?x[k]:null},rat=(s,y,k)=>{const x=v(s,y,k);return x!=null&&s.own>0?x/s.own:null};
+  const L=[["投保金額（千美元）",c=>fmt(c.o.r.p0.u)],["實繳保費",c=>fmt(c.o.r.p0.prem)],["高保額優惠",c=>pct(c.o.r.p0.d,1)],["假設宣告利率",c=>pct(c.o.Hx.declared)],
+    ["首日解約金",c=>fmt(c.o.r.pols[0].fd)],["投保檢核",c=>c.o.why],["自備保費",c=>fmt(c.s.own)],["累計借款",c=>fmt(c.s.loan)],["每年貸款息",c=>fmt(c.s.intY)]];
+  for(const y of [1,10,20,30]){
+    L.push([`第 ${y} 年淨現金值`,c=>{const x=v(c.s,y,"net");return x==null?"—":fmt(x)}]);
+    L.push([`第 ${y} 年淨身故保險金`,c=>{const x=v(c.s,y,"netD");return x==null?"—":fmt(x)}]);
+    L.push([`第 ${y} 年淨現金值／自備保費`,c=>{const x=rat(c.s,y,"net");return x==null?"—":pct(x,0)},c=>rat(c.s,y,"net")]);
+    L.push([`第 ${y} 年淨保險金／自備保費`,c=>{const x=rat(c.s,y,"netD");return x==null?"—":pct(x,0)},c=>rat(c.s,y,"netD")]);
+  }
+  for(const y of [10,20,30,40])L.push([`自有資金 IRR（第 ${y} 年）`,c=>{const x=c.s.irr(y);return x==null?"—":pct(x)},c=>c.s.irr(y)]);
+  let h="<thead><tr><th>項目</th>"+cols.map(c=>`<th>${esc(c.lab)}</th>`).join("")+"</tr></thead><tbody>";
+  L.forEach(([n,f,sc])=>{let win=[];if(sc){const vv=cols.map(c=>c.o.ok?sc(c):null),okv=vv.filter(x=>x!=null&&isFinite(x));if(okv.length>=2){const mx=Math.max(...okv);if(okv.filter(x=>Math.abs(x-mx)<1e-9).length===1)win=vv.map(x=>x!=null&&Math.abs(x-mx)<1e-9)}}
+    h+=`<tr><td>${esc(n)}</td>`+cols.map((c,i)=>`<td class="${win[i]?"win":""}${n==="投保檢核"&&!c.o.ok?" neg":""}">${esc(f(c))}</td>`).join("")+"</tr>"});
+  $("k4Tbl").innerHTML=h+"</tbody>";
+  const good=cols.filter(c=>c.o.ok),pts=[];
+  const top=(lab,sc,fv)=>{const a=good.map(c=>[c,sc(c)]).filter(x=>x[1]!=null&&isFinite(x[1])).sort((p,q)=>q[1]-p[1]);if(a.length)pts.push(`${lab}：${a[0][0].lab} 最高（${fv(a[0][1])}）`+(a[1]?`，其次 ${a[1][0].lab}（${fv(a[1][1])}）。`:"。"))};
+  top("第 20 年自有資金 IRR",c=>c.s.irr(20),x=>pct(x));
+  top("第 10 年淨現金值／自備保費",c=>rat(c.s,10,"net"),x=>pct(x,0));
+  top("第 20 年淨保險金／自備保費",c=>rat(c.s,20,"netD"),x=>pct(x,0));
+  const dir=good.filter(c=>c.s===c.o.r.scn[0]);
+  {const a=dir.map(c=>[c,v(c.s,20,"net")]).filter(x=>x[1]!=null).sort((p,q)=>q[1]-p[1]);if(a.length>=2)pts.push(`同樣保費直接投保，第 20 年淨現金值以 ${PNAME[a[0][0].o.c]} 最高（${fmt(a[0][1])}），比 ${PNAME[a[a.length-1][0].o.c]} 多 ${fmt(a[0][1]-a[a.length-1][1])}。`)}
+  out.filter(o=>o.r&&!o.ok).forEach(o=>pts.push(`${PNAME[o.c]}：${o.why}，表內數字僅供參考。`));
+  out.filter(o=>o.err).forEach(o=>pts.push(`${PNAME[o.c]}：${o.err}`));
+  pts.push("保費融資的自備保費較低，比率看起來較高，但要每年負擔貸款息並承擔利率上升與解約金不足以償還借款的風險。");
+  $("plan4").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
 }
 
 function bind1(){
