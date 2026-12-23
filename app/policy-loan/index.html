@@ -154,7 +154,7 @@ const sexTxt=s=>s==="F"?"女性":"男性";
 function loadLib(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("lib"));document.head.appendChild(sc)})}
 async function readProposal(file){
   await loadLib();
-  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",sheets:["建議書資料輸入","利益分析表_基本","保單質借"],bookVBA:false,cellFormula:false,cellHTML:false,cellText:false});
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",sheets:["建議書資料輸入","利益分析表_基本","保單質借","SET"],bookVBA:false,cellFormula:false,cellHTML:false,cellText:false});
   const g=(sh,a)=>{const w=wb.Sheets[sh],c=w&&w[a];return c?c.v:undefined},n=v=>typeof v==="number"?v:0;
   if(!wb.Sheets["建議書資料輸入"]||!wb.Sheets["利益分析表_基本"])throw new Error("這個檔案沒有「建議書資料輸入」或「利益分析表_基本」工作表，請選恆美傳世的建議書試算檔。");
   const years=[];
@@ -164,10 +164,13 @@ async function readProposal(file){
   if(!term.includes("躉繳"))throw new Error(`這份建議書的繳費年期是「${term}」，目前只支援躉繳。`);
   let rate=g("保單質借","BD5");if(!(rate>0)){const k=n(g(I,"K33"))+n(g(I,"K29"));rate=Math.round(prem/units/(1-k)*10)/10}
   const product=String(g(I,"B12")||"恆美傳世");
-  return{product,cur:"USD",insured:{sex:sex.includes("女")?"F":"M",age},baseUnits:units,basePrem:prem,rate,firstDayCV:fd,declared:n(g(I,"C35")),loanRate:n(g(I,"C55"))||0.0238,loanRatio:n(g(I,"G55"))||0.765,term:"躉繳",years,source:file.name,loadedAt:new Date().toISOString().slice(0,10),warn:product.includes("恆美傳世")?"":"這份不是恆美傳世，再購的高保額優惠沿用恆美傳世規則，數字僅供參考。"};
+  let minU=g("SET","O25"),maxU=g("SET","P25");const sx=sex.includes("女")?"F":"M";
+  if(!(minU>0)&&H&&H.limits&&H.limits[sx]&&H.limits[sx][age]){[minU,maxU]=H.limits[sx][age]}
+  return{product,cur:"USD",insured:{sex:sex.includes("女")?"F":"M",age},baseUnits:units,basePrem:prem,rate,firstDayCV:fd,declared:n(g(I,"C35")),loanRate:n(g(I,"C55"))||0.0238,loanRatio:n(g(I,"G55"))||0.765,term:"躉繳",years,minUnits:minU>0?minU:null,maxUnits:maxU>0?maxU:null,limits:H&&H.limits,source:file.name,loadedAt:new Date().toISOString().slice(0,10),warn:product.includes("恆美傳世")?"":"這份不是恆美傳世，再購的高保額優惠沿用恆美傳世規則，數字僅供參考。"};
 }
 function applyH(j,fromFile){
   H=j;
+  if(!H.minUnits&&H.limits&&H.limits[H.insured.sex]&&H.limits[H.insured.sex][H.insured.age]){[H.minUnits,H.maxUnits]=H.limits[H.insured.sex][H.insured.age]}
   if(fromFile){st.mode="amt";st.val=H.baseUnits;st.rLoan=+(H.loanRate*100).toFixed(2);st.lr=+(H.loanRatio*100).toFixed(1);
     for(const k of ["B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
     for(const [id,key] of [["mode","mode"],["val","val"],["rLoan","rLoan"],["lr","lr"]])$(id).value=st[key]}
@@ -185,6 +188,9 @@ function calc(){
   const pols=[Object.assign({name:"初始保單"},p0)];
   pols[0].fd=Math.round(p0.u*H.firstDayCV/H.baseUnits);
   for(let k=1;k<=3;k++){const prev=pols[k-1],loan=prev.fd*LR,p=buyByPrem(loan);p.name=`再購第 ${k} 張`;p.loanBase=loan;p.fd=Math.round(p.u*H.firstDayCV/H.baseUnits);pols.push(p)}
+  const mn=H.minUnits,mx=H.maxUnits;
+  pols.forEach(p=>{p.ok=!((mn&&p.u<mn)||(mx&&p.u>mx));p.why=mn&&p.u<mn?`低於最低保額 ${fmt(mn)} 千美元，買不成`:mx&&p.u>mx?`超過最高保額 ${fmt(mx)} 千美元`:"可投保"});
+  let feasible=-1;for(let k=0;k<pols.length;k++){if(!pols[k].ok)break;feasible=k}
   const N=H.years.length;
   const scn=[];
   for(let n=0;n<=3;n++){
@@ -208,22 +214,25 @@ function calc(){
     const irr=y=>{if(own<=0||y>N)return null;const cf=new Array(y+1).fill(-intY);cf[0]=-own;cf[y]+=rows[y-1].cv+rows[y-1].ben-loan;return irrOf(cf)};
     scn.push({key:"pf",name:"保費融資（首日質借抵保費）",n:0,pols:[pols[0]],loan,intY,rows,own,irr,totPrem:p0.prem,pf:true});
   }
-  return{p0,pols,scn};
+  return{p0,pols,scn,feasible};
 }
 
 const COLS=["#0a6b3e","#1f4e78","#c27c0e","#a3260f","#7b5ea7"];
 let R=null;
 function render1(){
-  R=calc();const{p0,pols,scn}=R;
+  R=calc();const{p0,pols,scn,feasible}=R;
+  const effN=Math.max(0,Math.min(st.nBuy,feasible));R.effN=effN;
   $("insured").innerHTML=[["被保險人",`${sexTxt(H.insured.sex)} ${H.insured.age} 歲`,H.source?"依建議書":"範例資料"],["建議書投保金額",`${fmt(H.baseUnits)} 千美元`,H.term],["建議書實繳保費",`${fmt(H.basePrem)} 美元`,`費率 ${H.rate}／千美元`],["首日解約金",`${fmt(H.firstDayCV)} 美元`,`可貸 ${fmt(H.firstDayCV*H.loanRatio)}`]].map(([k,v,x])=>`<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(x)}</div></div>`).join("");
   $("valLab").textContent=st.mode==="prem"?"預算保費（美元）":"投保金額（千美元）";
   $("m1").textContent=st.mode==="prem"?`換算投保金額 ${fmt(p0.u)} 千美元，實繳保費 ${fmt(p0.prem)} 美元（高保額優惠 ${pct(p0.d,1)}）`:`實繳保費 ${fmt(p0.prem)} 美元（表定 ${fmt(p0.u*H.rate)}，高保額優惠 ${pct(p0.d,1)}）`;
-  $("m1").className="msg"+(p0.u<1?" err":"");
-  const use=pols.slice(0,st.nBuy+1);
-  $("polTbl").innerHTML="<thead><tr><th>保單</th><th>投保金額（千美元）</th><th>實繳保費</th><th>高保額優惠</th><th>質借來源</th><th>首日解約金</th><th>可再質借</th></tr></thead><tbody>"+
-    use.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${fmt(p.u)}</td><td>${fmt(p.prem)}</td><td>${pct(p.d,1)}</td><td>${i?`前一張首日解約金 × ${st.lr}%`:(st.src==="自備"?"自備":esc(st.src)+"借款")}</td><td>${fmt(p.fd)}</td><td>${fmt(p.fd*st.lr/100)}</td></tr>`).join("")+
-    `<tr><td><b>合計</b></td><td><b>${fmt(use.reduce((a,p)=>a+p.u,0))}</b></td><td><b>${fmt(use.reduce((a,p)=>a+p.prem,0))}</b></td><td></td><td></td><td></td><td></td></tr></tbody>`;
-  const S=scn[st.nBuy],D0=scn[0];
+  {const bad=pols.slice(0,st.nBuy+1).find(p=>!p.ok);
+   if(bad){$("m1").textContent+=`。⚠ ${bad.name}保額 ${fmt(bad.u)} 千美元，${bad.why}（${sexTxt(H.insured.sex)} ${H.insured.age} 歲）`+(bad===pols[0]?"，請調高預算保費或投保金額。":`；以下結果以可投保的${effN?`質借再購 ${effN} 次`:"直接投保"}計算。`)}
+   $("m1").className="msg"+(bad||p0.u<1?" err":"")}
+  const show=pols.slice(0,st.nBuy+1),use=pols.slice(0,effN+1);
+  $("polTbl").innerHTML="<thead><tr><th>保單</th><th>投保金額（千美元）</th><th>實繳保費</th><th>高保額優惠</th><th>質借來源</th><th>首日解約金</th><th>可再質借</th><th>投保檢核</th></tr></thead><tbody>"+
+    show.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${fmt(p.u)}</td><td>${fmt(p.prem)}</td><td>${pct(p.d,1)}</td><td>${i?`前一張首日解約金 × ${st.lr}%`:(st.src==="自備"?"自備":esc(st.src)+"借款")}</td><td>${fmt(p.fd)}</td><td>${fmt(p.fd*st.lr/100)}</td><td class="${p.ok?"":"neg"}">${esc(p.why)}</td></tr>`).join("")+
+    `<tr><td><b>合計（可投保）</b></td><td><b>${fmt(use.reduce((a,p)=>a+p.u,0))}</b></td><td><b>${fmt(use.reduce((a,p)=>a+p.prem,0))}</b></td><td></td><td></td><td></td><td></td><td>${H.minUnits?`下限 ${fmt(H.minUnits)}／上限 ${fmt(H.maxUnits)}`:""}</td></tr></tbody>`;
+  const S=scn[effN],D0=scn[0];
   const at=(s,y)=>s.rows[y-1];
   $("kpi").innerHTML=[
     ["自備保費",S.own?fmt(S.own)+" 美元":"借款支付",S.pf?"保費 − 首日質借金額":(st.src==="自備"?"初始保費自備":`初始保費由${st.src}支付`)],
@@ -234,7 +243,7 @@ function render1(){
   ].map(([k,v,s])=>`<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join("");
   // scenario table
   const ys=[1,5,10,20,30,40];
-  const scs=scn.filter(s=>s.n<=st.nBuy||s.pf);
+  const scs=scn.filter(s=>s.n<=effN||s.pf);
   const line=(lab,f,hi)=>{const vals=scs.map(f);let win=-1;if(hi!=null){const ok=vals.map((v,i)=>[v,i]).filter(x=>x[0]!=null&&isFinite(x[0]));if(ok.length>1){ok.sort((a,b)=>hi?b[0]-a[0]:a[0]-b[0]);if(Math.abs(ok[0][0]-ok[1][0])>1e-9)win=ok[0][1]}}
     return `<tr><td>${esc(lab)}</td>`+vals.map((v,i)=>`<td class="${i===win?"win":""}${typeof v==="number"&&v<0?" neg":""}">${typeof v==="number"?(lab.includes("IRR")?pct(v):lab.includes("／自備保費")?pct(v,0):fmt(v)):esc(v??"—")}</td>`).join("")+"</tr>"};
   let h="<thead><tr><th>項目</th>"+scs.map(s=>`<th>${esc(s.name)}</th>`).join("")+"</tr></thead><tbody>";
@@ -253,10 +262,11 @@ function render1(){
   const best20=scs.filter(s=>s.irr(20)!=null).sort((a,b)=>b.irr(20)-a.irr(20))[0];
   const pts=[];
   pts.push(`直接投保：投保金額 ${fmt(p0.u)} 千美元、躉繳 ${fmt(p0.prem)} 美元，第 20 年淨現金值 ${fmt(at(D0,20).net)}、身故保障 ${fmt(at(D0,20).netD)}。`);
-  if(st.nBuy>0)pts.push(`質借再購 ${st.nBuy} 次：總投保金額提高到 ${fmt(S.pols.reduce((a,p)=>a+p.u,0))} 千美元，累計借款 ${fmt(S.loan)}，每年需繳貸款息 ${fmt(S.intY)}；第 20 年淨身故保險金 ${fmt(at(S,20).netD)}，比直接投保多 ${fmt(at(S,20).netD-at(D0,20).netD)}。`);
+  if(effN<st.nBuy)pts.push(`${pols[effN+1].name}保額 ${fmt(pols[effN+1].u)} 千美元${pols[effN+1].why}，所以最多只能質借再購 ${effN} 次。`);
+  if(effN>0)pts.push(`質借再購 ${effN} 次：總投保金額提高到 ${fmt(S.pols.reduce((a,p)=>a+p.u,0))} 千美元，累計借款 ${fmt(S.loan)}，每年需繳貸款息 ${fmt(S.intY)}；第 20 年淨身故保險金 ${fmt(at(S,20).netD)}，比直接投保多 ${fmt(at(S,20).netD-at(D0,20).netD)}。`);
   if(best20)pts.push(`以自有資金第 20 年 IRR 看，${best20.name} 最高（${pct(best20.irr(20))}）。`);
   const firstNeg=S.rows.findIndex(r=>r.net<0);
-  if(st.nBuy>0||st.src!=="自備"){const be=S.rows.find(r=>r.net>=(st.src==="自備"?p0.prem:0));pts.push(be?`${S.name}的淨現金值在第 ${be.t} 年（${be.age} 歲）回到${st.src==="自備"?"初始保費":"0"}以上。`:`${S.name}的淨現金值在試算期間都沒有回到${st.src==="自備"?"初始保費":"0"}以上。`)}
+  if(effN>0||st.src!=="自備"){const be=S.rows.find(r=>r.net>=(st.src==="自備"?p0.prem:0));pts.push(be?`${S.name}的淨現金值在第 ${be.t} 年（${be.age} 歲）回到${st.src==="自備"?"初始保費":"0"}以上。`:`${S.name}的淨現金值在試算期間都沒有回到${st.src==="自備"?"初始保費":"0"}以上。`)}
   if(st.src!=="自備")pts.push(`預算保費來源是${st.src}：初始保費 ${fmt(p0.prem)} 也計入借款，每年另付 ${st.rBud}% 利息。`);
   pts.push(`利率風險：保單質借利率每升 0.5%，${S.name}每年貸款息約增加 ${fmt(S.loan*0.005)} 美元。`);
   {const pf=scn[4],y=Math.min(20,pf.rows.length);if(pf.own>0)pts.push(`保費融資：自備保費 ${fmt(pf.own)}（保費 ${fmt(p0.prem)} − 首日質借 ${fmt(pf.loan)}），第 ${y} 年淨現金值／自備保費 ${pct(pf.rows[y-1].net/pf.own,0)}、淨保險金／自備保費 ${pct(pf.rows[y-1].netD/pf.own,0)}。`)}
@@ -396,7 +406,9 @@ function bind1(){
 }
 
 let saved=null;try{saved=JSON.parse(localStorage.getItem(HM_KEY))}catch(e){}
-(saved&&saved.years?Promise.resolve(saved):fetch("hm.json").then(r=>r.json())).then(j=>{
+fetch("hm.json").then(r=>r.json()).then(base=>{
+  let j=base;
+  if(saved&&saved.years){j=saved;if(!j.limits)j.limits=base.limits;if(!j.minUnits&&j.limits[j.insured.sex]&&j.limits[j.insured.sex][j.insured.age]){[j.minUnits,j.maxUnits]=j.limits[j.insured.sex][j.insured.age]}}
   applyH(j,false);
   if(st.val==null){st.val=st.mode==="amt"?H.baseUnits:H.basePrem}
   if(st.rLoan==null)st.rLoan=+(H.loanRate*100).toFixed(2);
@@ -407,7 +419,7 @@ let saved=null;try{saved=JSON.parse(localStorage.getItem(HM_KEY))}catch(e){}
     catch(err){m.className="msg err";m.textContent=err.message==="lib"?"讀檔元件載入失敗，請確認網路後再試。":(err.message||"讀檔失敗，請確認是恆美傳世的建議書試算檔。")}
     e.target.value=""});
   $("resetH").addEventListener("click",()=>{try{localStorage.removeItem(HM_KEY)}catch(x){}fetch("hm.json").then(r=>r.json()).then(j=>{applyH(j,true);bindSides();render1();$("fileMsg").textContent="已改回範例資料。"})});
-  addEventListener("resize",()=>{if(R)drawChart(R.scn.filter(s=>s.n<=st.nBuy||s.pf),R.p0)});
+  addEventListener("resize",()=>{if(R)drawChart(R.scn.filter(s=>s.n<=R.effN||s.pf),R.p0)});
 }).catch(()=>{$("basis").textContent="試算資料載入失敗，請重新整理頁面。"});
 }
 </script>
