@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>恆美傳世／鑽美鑫保單質借再購與商品比較</title>
+<title>保單質借再購與商品比較（恆美傳世・鑽美鑫・美添增富）</title>
 <script src="lock.js?v=2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
@@ -71,20 +71,20 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <div class="wrap" style="padding-top:18px">
 <a class="back" href="../../">← 回首頁</a>
 <header class="top">
-<h1>恆美傳世／鑽美鑫保單質借再購與商品比較</h1>
+<h1>保單質借再購與商品比較（恆美傳世・鑽美鑫・美添增富）</h1>
 <p class="sub">輸入預算保費和利率，算出直接投保、用首日解約金質借再購 1～3 次、保費融資的逐年淨現金值與淨身故保險金，並和其他保險商品並排比較、自動產生規劃建議。</p>
 <div class="warnbox" id="basis"></div>
 </header>
 
 <section id="sec1">
 <h2>保單質借再購試算</h2>
-<p class="sub">黃色欄位可輸入，其他數字自動計算。再購每一張都用前一張的首日解約金 × 可貸成數質借，再買同一檔商品（恆美傳世或鑽美鑫）。</p>
+<p class="sub">黃色欄位可輸入，其他數字自動計算。再購每一張都用前一張的首日解約金 × 可貸成數質借，再買同一檔商品（恆美傳世、鑽美鑫或美添增富）。</p>
 <div class="loadbox">
  <div class="direct"><b>直接輸入被保險人</b><span class="hint">選商品、性別、填保險年齡，再在下方填投保金額或預算保費，就會自動帶入這個年齡的費率、首日解約金、逐年解約金與身故保障（躉繳，國壽試算檔各年齡利益表）。</span>
-  <div class="grid2"><label class="f">商品<select id="dProd"><option value="HM">恆美傳世</option><option value="WJA">鑽美鑫</option></select></label><label class="f">性別<select id="dSex"><option value="M">男性</option><option value="F">女性</option></select></label>
-  <label class="f">保險年齡（0–85 歲）<input id="dAge" type="number" min="0" max="85" step="1" inputmode="numeric"></label></div>
+  <div class="grid2"><label class="f">商品<select id="dProd"><option value="HM">恆美傳世</option><option value="WJA">鑽美鑫</option><option value="ABD">美添增富</option></select></label><label class="f">性別<select id="dSex"><option value="M">男性</option><option value="F">女性</option></select></label>
+  <label class="f">保險年齡<input id="dAge" type="number" min="0" max="88" step="1" inputmode="numeric"></label></div>
   <div class="msg" id="dMsg" aria-live="polite"></div></div>
- <label class="f">或從建議書檔帶入（恆美傳世或鑽美鑫 Excel 試算檔 .xlsm）<span class="hint">選檔後自動帶入被保險人年齡、性別、投保金額、保費、質借利率與逐年解約金。檔案只在這台裝置的瀏覽器讀取，不會上傳。</span><input id="file" type="file" accept=".xlsm,.xlsx"></label>
+ <label class="f">或從建議書檔帶入（恆美傳世、鑽美鑫或美添增富 Excel 試算檔 .xlsm）<span class="hint">選檔後自動帶入被保險人年齡、性別、投保金額、保費、質借利率與逐年解約金。檔案只在這台裝置的瀏覽器讀取，不會上傳。</span><input id="file" type="file" accept=".xlsm,.xlsx"></label>
  <div class="msg" id="fileMsg" aria-live="polite"></div>
  <button class="toggle" id="resetH" type="button" hidden>改回範例資料</button>
 </div>
@@ -123,14 +123,14 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 
 <section id="sec2">
 <h2>商品比較規劃</h2>
-<p class="sub">A 固定為上方商品（恆美傳世或鑽美鑫）的直接投保（初始保單），B、C 可選投資工具網站「保險商品比較」的 18 檔商品。金額各以原幣別計算。</p>
+<p class="sub">A 固定為上方商品（恆美傳世、鑽美鑫或美添增富）的直接投保（初始保單），B、C 可選投資工具網站「保險商品比較」的 18 檔商品。金額各以原幣別計算。</p>
 <div class="cards" id="sides" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
 <div class="scroll"><table id="cmpTbl"></table></div>
 <div class="plan" id="plan2"><h3>比較結論（自動產生）</h3><ul></ul></div>
 </section>
 
 <footer>
-資料來源：恆美傳世、鑽美鑫取自國泰人壽建議書試算檔（宣告利率 <span id="decl"></span> 假設，非保證）；其他商品取自本站「保險商品比較」資料。增值回饋分享金依假設宣告利率估算，實際以國泰人壽正式建議書為準。僅供內部評估參考，不得作為行銷使用，不得勸誘投保，注意錯幣風險。
+資料來源：恆美傳世、鑽美鑫、美添增富取自國泰人壽建議書試算檔（宣告利率 <span id="decl"></span> 假設，非保證）；其他商品取自本站「保險商品比較」資料。增值回饋分享金依假設宣告利率估算，實際以國泰人壽正式建議書為準。僅供內部評估參考，不得作為行銷使用，不得勸誘投保，注意錯幣風險。
 </footer>
 </div>
 
@@ -150,19 +150,22 @@ const save=()=>{try{localStorage.setItem(ST_KEY,JSON.stringify(st))}catch(e){}};
 let showAll=false;
 
 // 高保額優惠（依保費金額）
-const disc=b=>b>=1600000?0.07:b>=1200000?0.055:b>=800000?0.04:b>=500000?0.03:b>=200000?0.02:b>=50000?0.01:0;
+function disc(b){const L=LADDER[prodCodeOf(H&&H.product)];let d=0;for(const [t,r] of L)if(b>=t)d=r;return d}
 function buyByPrem(budget){const d=disc(budget),u=Math.floor(budget/(1-d)/H.rate+1e-9),l=Math.round(u*H.rate);return{u,d,prem:l-Math.round(l*d)}}
 function buyByUnits(u){const list=Math.round(u*H.rate),d=disc(list);return{u,d,prem:list-Math.round(list*d)}}
 const yr=(i,col)=>H.years[i][col];
 const HM_KEY="policy-loan-hm";
 const sexTxt=s=>s==="F"?"女性":"男性";
-const shortName=()=>H&&H.product&&H.product.includes("鑽美鑫")?"鑽美鑫":"恆美傳世";
+const prodCodeOf=n=>/鑽美鑫/.test(n||"")?"WJA":/美添增富/.test(n||"")?"ABD":"HM";
+const PNAME={HM:"恆美傳世",WJA:"鑽美鑫",ABD:"美添增富"};
+const LADDER={HM:[[0,0],[50000,0.01],[200000,0.02],[500000,0.03],[800000,0.04],[1200000,0.055],[1600000,0.07]],ABD:[[0,0],[100000,0.005],[200000,0.015]]};LADDER.WJA=LADDER.HM;
+const shortName=()=>PNAME[prodCodeOf(H&&H.product)];
 function loadLib(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("lib"));document.head.appendChild(sc)})}
 async function readProposal(file){
   await loadLib();
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",sheets:["建議書資料輸入","利益分析表_基本","保單質借","SET","大表 (2)"],bookVBA:false,cellFormula:false,cellHTML:false,cellText:false});
   const g=(sh,a)=>{const w=wb.Sheets[sh],c=w&&w[a];return c?c.v:undefined},n=v=>typeof v==="number"?v:0;
-  if(!wb.Sheets["建議書資料輸入"]||!wb.Sheets["利益分析表_基本"])throw new Error("這個檔案沒有「建議書資料輸入」或「利益分析表_基本」工作表，請選恆美傳世或鑽美鑫的建議書試算檔。");
+  if(!wb.Sheets["建議書資料輸入"]||!wb.Sheets["利益分析表_基本"])throw new Error("這個檔案沒有「建議書資料輸入」或「利益分析表_基本」工作表，請選恆美傳世、鑽美鑫或美添增富的建議書試算檔。");
   const years=[];
   for(let r=5;r<=109;r++){const L="利益分析表_基本",age=g(L,"C"+r);if(typeof age!=="number")break;years.push([g(L,"B"+r),age,n(g(L,"O"+r)),n(g(L,"Q"+r)),n(g(L,"R"+r)),n(g(L,"S"+r)),n(g(L,"U"+r)),n(g(L,"V"+r))])}
   const I="建議書資料輸入",units=g(I,"C29"),prem=g(I,"C48"),term=String(g(I,"C31")||""),fd=(g("大表 (2)","B39")>0?g("大表 (2)","B39"):g("利益分析表_基本","E120")),age=g(I,"C19"),sex=String(g(I,"E15")||"");
@@ -172,7 +175,7 @@ async function readProposal(file){
   const product=String(g(I,"B12")||"恆美傳世");
   let minU=g("SET","O25"),maxU=g("SET","P25");const sx=sex.includes("女")?"F":"M";
   if(!(minU>0)&&H&&H.limits&&H.limits[sx]&&H.limits[sx][age]){[minU,maxU]=H.limits[sx][age]}
-  return{product,cur:"USD",insured:{sex:sex.includes("女")?"F":"M",age},baseUnits:units,basePrem:prem,rate,firstDayCV:fd,declared:n(g(I,"C35")),loanRate:n(g(I,"C55"))||0.0238,loanRatio:n(g(I,"G55"))||0.765,term:"躉繳",years,minUnits:minU>0?minU:null,maxUnits:maxU>0?maxU:null,limits:H&&H.limits,source:file.name,loadedAt:new Date().toISOString().slice(0,10),warn:(product.includes("恆美傳世")||product.includes("鑽美鑫"))?"":"這份不是恆美傳世或鑽美鑫，再購的高保額優惠沿用這兩檔的規則，數字僅供參考。"};
+  return{product,cur:"USD",insured:{sex:sex.includes("女")?"F":"M",age},baseUnits:units,basePrem:prem,rate,firstDayCV:fd,declared:n(g(I,"C35")),loanRate:n(g(I,"C55"))||0.0238,loanRatio:n(g(I,"G55"))||0.765,term:"躉繳",years,minUnits:minU>0?minU:null,maxUnits:maxU>0?maxU:null,limits:H&&H.limits,source:file.name,loadedAt:new Date().toISOString().slice(0,10),warn:/恆美傳世|鑽美鑫|美添增富/.test(product)?"":"這份不是恆美傳世、鑽美鑫或美添增富，再購的高保額優惠沿用恆美傳世的規則，數字僅供參考。"};
 }
 function applyH(j,fromFile){
   H=j;
@@ -182,7 +185,7 @@ function applyH(j,fromFile){
     for(const k of ["B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
     for(const [id,key] of [["mode","mode"],["val","val"],["rLoan","rLoan"],["lr","lr"]])$(id).value=st[key]}
   $("basis").textContent=`試算基準：${H.product}，被保險人${sexTxt(H.insured.sex)} ${H.insured.age} 歲、${H.term}，假設宣告利率 ${pct(H.declared)}。`+(H.direct?"資料來自國壽試算檔該年齡、性別的利益表（每千美元換算，與建議書可能有 1～2 美元進位差）。":H.source?`資料來自「${H.source}」（${H.loadedAt} 帶入）。`:"目前是範例資料；可直接輸入年齡，或選建議書檔換成你的客戶。")+"解約金與身故保障依投保金額等比例換算，只適用這位被保險人的年齡與性別。";
-  $("dSex").value=H.insured.sex;$("dAge").value=H.insured.age;$("dProd").value=H.product&&H.product.includes("鑽美鑫")?"WJA":"HM";
+  $("dSex").value=H.insured.sex;$("dAge").value=H.insured.age;$("dProd").value=prodCodeOf(H.product);
   $("decl").textContent=pct(H.declared);
   $("resetH").hidden=!H.source;
 } // 0 t,1 age,2 cv,3 surv,4 death,5 pay,6 cumPay,7 store
@@ -419,19 +422,19 @@ async function loadAges(prod){
   let kb=null;try{kb=sessionStorage.getItem("pb_policy_loan_k")}catch(e){}
   if(!kb)throw new Error("請重新整理頁面並輸入工具密碼，才能讀取各年齡資料。");
   const key=await crypto.subtle.importKey("raw",Uint8Array.from(atob(kb),c=>c.charCodeAt(0)),"AES-GCM",false,["decrypt"]);
-  const buf=new Uint8Array(await (await fetch(prod==="WJA"?"wja-ages.bin?v=1":"hm-ages.bin?v=1")).arrayBuffer());
+  const buf=new Uint8Array(await (await fetch({WJA:"wja-ages.bin?v=1",ABD:"abd-ages.bin?v=1"}[prod]||"hm-ages.bin?v=1")).arrayBuffer());
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
   AGES[prod]=JSON.parse(new TextDecoder().decode(pt));return AGES[prod];
 }
 async function buildDirect(sex,age,prod){
   const A=await loadAges(prod),o=A[sex]&&A[sex][age];
-  if(!o)throw new Error("保險年齡要在 0 到 85 歲之間。");
+  if(!o){const ks=Object.keys(A[sex]||{}).map(Number);throw new Error(`${PNAME[prod||"HM"]}的保險年齡要在 ${Math.min(...ks)} 到 ${Math.max(...ks)} 歲之間。`)}
   return{product:A.product,cur:"USD",insured:{sex,age},baseUnits:o.u,basePrem:o.prem,rate:o.rate,firstDayCV:o.fd,declared:A.declared,
-    loanRate:(st.rLoan||2.38)/100,loanRatio:(st.lr||76.5)/100,term:A.term,years:o.y.map((y,i)=>[i+1,age+i,...y]),minUnits:o.min,maxUnits:o.max,direct:true,source:`直接輸入 ${A.product.includes("鑽美鑫")?"鑽美鑫":"恆美傳世"} ${sexTxt(sex)} ${age} 歲`,prodCode:prod,loadedAt:new Date().toISOString().slice(0,10)};
+    loanRate:(st.rLoan||2.38)/100,loanRatio:(st.lr||76.5)/100,term:A.term,years:o.y.map((y,i)=>[i+1,age+i,...y]),minUnits:o.min,maxUnits:o.max,direct:true,source:`直接輸入 ${PNAME[prodCodeOf(A.product)]} ${sexTxt(sex)} ${age} 歲`,prodCode:prod,loadedAt:new Date().toISOString().slice(0,10)};
 }
 async function applyDirect(quiet){
   const m=$("dMsg"),sex=$("dSex").value,age=parseInt($("dAge").value,10),prod=$("dProd").value;
-  if(!(age>=0&&age<=85)){m.className="msg err";m.textContent="保險年齡要在 0 到 85 歲之間。";return}
+  if(!(age>=0&&age<=120)){m.className="msg err";m.textContent="請輸入保險年齡。";return}
   m.className="msg";m.textContent="帶入中…";
   try{const j=await buildDirect(sex,age,prod);applyH(j,"direct");try{localStorage.setItem(DIRECT_KEY,JSON.stringify({sex,age,prod}));localStorage.removeItem(HM_KEY)}catch(x){}
     bindSides();render1();m.textContent=`已帶入${shortName()}・${sexTxt(sex)} ${age} 歲：每千美元表定保費 ${j.rate}，保額 ${fmt(j.minUnits)}～${fmt(j.maxUnits)} 千美元可投保。`}
@@ -453,7 +456,7 @@ fetch("hm.json").then(r=>r.json()).then(base=>{
      let has=false;try{has=!!sessionStorage.getItem("pb_policy_loan_k")}catch(e){};has?go():addEventListener("pb-unlocked",go,{once:true})}}
   $("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;const m=$("fileMsg");m.className="msg";m.textContent="讀取中…";
     try{const j=await readProposal(f);applyH(j,true);try{localStorage.setItem(HM_KEY,JSON.stringify(j));localStorage.removeItem(DIRECT_KEY)}catch(x){}bindSides();render1();m.textContent=`已帶入：${sexTxt(j.insured.sex)} ${j.insured.age} 歲、投保金額 ${fmt(j.baseUnits)} 千美元、實繳保費 ${fmt(j.basePrem)} 美元。`+(j.warn?" ⚠ "+j.warn:"")}
-    catch(err){m.className="msg err";m.textContent=err.message==="lib"?"讀檔元件載入失敗，請確認網路後再試。":(err.message||"讀檔失敗，請確認是恆美傳世或鑽美鑫的建議書試算檔。")}
+    catch(err){m.className="msg err";m.textContent=err.message==="lib"?"讀檔元件載入失敗，請確認網路後再試。":(err.message||"讀檔失敗，請確認是恆美傳世、鑽美鑫或美添增富的建議書試算檔。")}
     e.target.value=""});
   $("resetH").addEventListener("click",()=>{try{localStorage.removeItem(HM_KEY);localStorage.removeItem(DIRECT_KEY)}catch(x){}fetch("hm.json").then(r=>r.json()).then(j=>{applyH(j,true);bindSides();render1();$("fileMsg").textContent="已改回範例資料。"})});
   addEventListener("resize",()=>{if(R)drawChart(R.scn.filter(s=>s.n<=R.effN||s.pf),R.p0)});
