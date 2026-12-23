@@ -7,6 +7,8 @@ name: 更新財經新聞
 # 要停止接力：在 Actions 頁取消正在跑的這個工作即可（取消時不會交棒）。
 # 接力那一棒如果被 GitHub 中途斷線（runner lost communication），交棒步驟不會執行、接力就斷了；
 # 所以排程那次跑完會檢查有沒有接力在跑，沒有就自動重新接上。
+# 基金淨值的排程也常晚好幾小時（12/22 的 16:00 那次到 23:26 才跑），
+# 所以新聞每一輪順便檢查：台北 10:30、16:00 之後 3 小時內，若那個時段還沒有基金更新，就啟動一次。
 on:
   schedule:
     - cron: "7,37 * * * *"
@@ -42,8 +44,24 @@ jobs:
           GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GH_TOKEN: ${{ github.token }}
         run: |
+          funds_check() {
+            # 台北 10:30、16:00 = UTC 02:30、08:00
+            now=$(date +%s)
+            for hm in 02:30 08:00; do
+              slot=$(date -u -d "$(date -u +%F) $hm" +%s)
+              [ "$now" -ge "$slot" ] && [ "$now" -lt $(( slot + 10800 )) ] || continue
+              since=$(date -u -d "@$slot" +%Y-%m-%dT%H:%M:%SZ)
+              c=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/update-funds.yml/runs" -f created=">=$since" -f per_page=1 --jq .total_count) || continue
+              if [ "$c" = "0" ]; then
+                echo "台北 $(TZ=Asia/Taipei date -d "@$slot" +%H:%M) 的基金更新還沒跑，現在啟動"
+                gh workflow run update-funds.yml --repo "$GITHUB_REPOSITORY" --ref main || true
+              fi
+            done
+          }
           once() {
+            funds_check || true
             rm -rf news-out
             # 每一輪先拿 main 最新的整理程式，改了規則不用等接力換棒
             git fetch -q --depth=1 origin main && git checkout -q FETCH_HEAD -- scripts/ || true
