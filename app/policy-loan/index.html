@@ -35,6 +35,9 @@ td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:
 th:first-child{background:var(--panel)}
 td.win{background:var(--mint);color:#0a3d24;font-weight:700}
 td.neg{color:var(--warn)}
+#yrTbl th.hl{background:#d9efe3;color:#0a3d24}#yrTbl td.hl{background:#eef8f2;font-weight:700;color:#0a3d24}
+@media (prefers-color-scheme:dark){#yrTbl th.hl{background:#1d3a2c;color:#d8f3e4}#yrTbl td.hl{background:#14281f;color:#d8f3e4}}
+.addbar{margin:10px 0}
 tr.mark td{background:light-dark(#fff3c4,#3a3110)}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:14px 0}
 .card{background:var(--panel);border-radius:12px;padding:14px 16px}
@@ -105,11 +108,7 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 
 <div class="cards" id="kpi"></div>
 
-<div class="plan" id="plan1"><h3>規劃重點（自動產生）</h3><ul></ul></div>
 
-<h3>各方案比較</h3>
-<p class="sub">「再購」都以每年自行繳交貸款息計算。自備保費＝自己拿出的保費（保費融資＝保費 − 首日質借金額）；自有資金 IRR 以「自備保費＋每年貸款息」為投入、第 N 年淨現金值為回收。預算保費來源不是自備時沒有自備保費，比率與 IRR 不計。</p>
-<div class="scroll"><table id="scnTbl"></table></div>
 
 <h3>淨現金值走勢（÷ 自備保費）</h3>
 <div class="legend" id="lg1"></div>
@@ -125,13 +124,8 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <h2>商品比較規劃</h2>
 <p class="sub">A、B、C 三欄都可以選「亞灣保單四大天王」八個方案（恆美傳世、鑽美鑫、美添增富、鑽美滿各自的直接投保與保費融資），或投資工具網站「保險商品比較」的 18 檔商品；A 欄也可選上方試算的保單。保費融資欄的保費是自備保費，淨值已扣首日質借本金與累計貸款息。金額各以原幣別計算。</p>
 <div class="cards" id="sides" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
+<div class="addbar"><button class="toggle" id="addC" type="button">＋ 新增第三個商品（C）一起比較</button></div>
 <div class="scroll"><table id="cmpTbl"></table></div>
-<div class="plan" id="plan2"><h3>比較結論（自動產生）</h3><ul></ul></div>
-<h3>四大天王比較：直接投保與保費融資</h3>
-<p class="sub" id="k4sub">用上方同一位被保險人、同一筆實繳保費，比較恆美傳世、鑽美鑫、美添增富、鑽美滿各自的直接投保與保費融資（首日質借抵保費）。綠底是該列最佳。</p>
-<div class="msg" id="k4msg" aria-live="polite"></div>
-<div class="scroll"><table id="k4Tbl"></table></div>
-<div class="plan" id="plan4"><h3>四大天王結論（自動產生）</h3><ul></ul></div>
 </section>
 
 <footer>
@@ -274,7 +268,7 @@ function render1(){
   [1,10,20,30].forEach(y=>{h+=line(`第 ${y} 年淨現金值／自備保費`,s=>own(s,y,"net"),true)});
   [1,10,20,30].forEach(y=>{h+=line(`第 ${y} 年淨保險金／自備保費`,s=>own(s,y,"netD"),true)});
   [10,20,30,40].forEach(y=>{h+=line(`自有資金 IRR｜第 ${y} 年`,s=>s.irr(y),true)});
-  $("scnTbl").innerHTML=h+"</tbody>";
+  if($("scnTbl"))$("scnTbl").innerHTML=h+"</tbody>";
   // plan
   const best20=scs.filter(s=>s.irr(20)!=null).sort((a,b)=>b.irr(20)-a.irr(20))[0];
   const pts=[];
@@ -289,7 +283,7 @@ function render1(){
   {const pf=scn[4],y=Math.min(20,pf.rows.length);if(pf.own>0)pts.push(`保費融資：自備保費 ${fmt(pf.own)}（保費 ${fmt(p0.prem)} − 首日質借 ${fmt(pf.loan)}），第 ${y} 年淨現金值／自備保費 ${pct(pf.rows[y-1].net/pf.own,0)}、淨保險金／自備保費 ${pct(pf.rows[y-1].netD/pf.own,0)}。`)}
   pts.push("貸款息以每年單利、每年自行繳納計算；若不繳，利息會滾入質借本金，淨值會更低，並可能因質借本息超過解約金而停效。");
   pts.push("第 54 年（104 歲）解約金為 0，改由祝壽保險金給付，已計入淨現金值。");
-  $("plan1").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
+  if($("plan1"))$("plan1").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
   // chart
   drawChart(scs,p0);
   // tabs
@@ -298,9 +292,9 @@ function render1(){
   $("tabs1").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.tabKey=b.dataset.k;save();render1()});
   const T=scs.find(s=>s.key===st.tabKey);
   const names=T.pols.map(p=>p.name);
-  let y="<thead><tr><th>保單年度</th><th>保險年齡</th><th>累計借款</th><th>累計貸款息</th>"+names.map(n=>`<th>${esc(n)}<br>解約金</th>`).join("")+"<th>累計給付＋儲存生息</th><th>淨現金值</th><th>身故保障合計</th><th>淨身故保險金</th><th>自備保費</th><th>淨現金值<br>／自備保費</th><th>淨保險金<br>／自備保費</th></tr></thead><tbody>";
+  let y="<thead><tr><th>保單年度</th><th>保險年齡</th><th>累計借款</th><th>累計貸款息</th>"+names.map(n=>`<th>${esc(n)}<br>解約金</th>`).join("")+"<th>累計給付＋儲存生息</th><th>淨現金值</th><th>身故保障合計</th><th>淨身故保險金</th><th>自備保費</th><th class=hl>淨現金值<br>／自備保費</th><th class=hl>淨保險金<br>／自備保費</th></tr></thead><tbody>";
   T.rows.forEach(r=>{if(!showAll&&!(r.t<=10||r.t%5===0||r.t===T.rows.length))return;
-    y+=`<tr${r.t===T.rows.length?' class="mark"':""}><td>${r.t}</td><td>${r.age}</td><td>${fmt(r.loan)}</td><td>${fmt(r.int)}</td>`+r.parts.map(v=>`<td>${fmt(v)}</td>`).join("")+`<td>${fmt(r.ben)}</td><td class="${r.net<0?"neg":""}"><b>${fmt(r.net)}</b></td><td>${fmt(r.death)}</td><td class="${r.netD<0?"neg":""}"><b>${fmt(r.netD)}</b></td><td>${T.own?fmt(T.own):"—"}</td><td>${T.own?pct(r.net/T.own,0):"—"}</td><td>${T.own?pct(r.netD/T.own,0):"—"}</td></tr>`});
+    y+=`<tr${r.t===T.rows.length?' class="mark"':""}><td>${r.t}</td><td>${r.age}</td><td>${fmt(r.loan)}</td><td>${fmt(r.int)}</td>`+r.parts.map(v=>`<td>${fmt(v)}</td>`).join("")+`<td>${fmt(r.ben)}</td><td class="${r.net<0?"neg":""}"><b>${fmt(r.net)}</b></td><td>${fmt(r.death)}</td><td class="${r.netD<0?"neg":""}"><b>${fmt(r.netD)}</b></td><td>${T.own?fmt(T.own):"—"}</td><td class="hl">${T.own?pct(r.net/T.own,0):"—"}</td><td class="hl">${T.own?pct(r.netD/T.own,0):"—"}</td></tr>`});
   $("yrTbl").innerHTML=y+"</tbody>";
   $("all1").textContent=showAll?"只顯示重點年度":"顯示全部年度";
   render2();
@@ -387,20 +381,22 @@ function sideHTML(k){const s=st[k],opt=p=>`<option value="${p.code}"${p.code===s
  <label class="f"><span id="${k}vl"></span><input data-k="${k}" data-f="val" type="number" min="0" value="${s.val}" inputmode="decimal"></label>
  <div class="msg" id="${k}msg"></div></div>`}
 function bindSides(){
-  $("sides").innerHTML=sideHTML("A")+sideHTML("B")+sideHTML("C");
+  $("sides").innerHTML=sideHTML("A")+sideHTML("B")+(st.showC?sideHTML("C").replace('<div class="tag">C｜比較商品</div>','<div class="tag">C｜比較商品 <button class="toggle" id="rmC" type="button" style="float:right;padding:2px 10px;min-height:0">移除</button></div>'):"");
+  {const a=$("addC");if(a){a.hidden=!!st.showC;a.onclick=()=>{st.showC=true;save();bindSides();render2()}}const rm=$("rmC");if(rm)rm.onclick=()=>{st.showC=false;save();bindSides();render2()}}
   $("sides").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("change",e=>{const k=el.dataset.k,f=el.dataset.f;let v=el.value;if(f==="age")v=parseInt(v,10);if(f==="val")v=parseFloat(v);st[k][f]=v;if(f==="code")st[k].term=null;save();render2()}));
 }
 async function render2(){
-  for(const k of ["A","B","C"]){if(!PBY[st[k].code])st[k].code=DEF[k].code;const P=PBY[st[k].code];if(!P.k&&!P.top){try{await load(st[k].code)}catch(e){}}}
-  const res={};for(const k of ["A","B","C"]){const P=PBY[st[k].code];res[k]=metrics(P.top?Object.assign(hmProduct(),{msg:`沿用上方試算的初始保單：投保金額 ${fmt(R.p0.u)} 千美元・躉繳 ${fmt(R.p0.prem)} 美元（此欄的性別、年齡、金額不用填）`}):P.k?await kProduct(st[k]):cmpProduct(st[k]))}
-  for(const k of ["A","B","C"]){
+  const KS=st.showC?["A","B","C"]:["A","B"];
+  for(const k of KS){if(!PBY[st[k].code])st[k].code=DEF[k].code;const P=PBY[st[k].code];if(!P.k&&!P.top){try{await load(st[k].code)}catch(e){}}}
+  const res={};for(const k of KS){const P=PBY[st[k].code];res[k]=metrics(P.top?Object.assign(hmProduct(),{msg:`沿用上方試算的初始保單：投保金額 ${fmt(R.p0.u)} 千美元・躉繳 ${fmt(R.p0.prem)} 美元（此欄的性別、年齡、金額不用填）`}):P.k?await kProduct(st[k]):cmpProduct(st[k]))}
+  for(const k of KS){
     const P=PBY[st[k].code],D=cache[st[k].code],sel=$(k+"term");
     if(P.k||P.top)sel.innerHTML='<option value="1">躉繳</option>';
     else if(D)sel.innerHTML=Object.keys(D.terms).map(t=>`<option value="${t}"${String(t)===String(st[k].term)?" selected":""}>${t} 年期</option>`).join("");
     $(k+"vl").textContent=(P.k||P.top)?(st[k].mode==="prem"?"躉繳保費（美元）":"基本保險金額（千美元）"):st[k].mode==="prem"?`目標年繳實繳保費（${P.cur==="USD"?"美元":"元"}）`:`基本保險金額（${P.unit}）`;
     const r=res[k],m=$(k+"msg");m.textContent=r.ok?(r.msg||"")+(r.note?"⚠ "+r.note:""):r.msg;m.className="msg"+(r.ok&&!r.note?"":" err");
   }
-  const ks=["A","B","C"],RR=ks.map(k=>res[k]);
+  const ks=KS,RR=ks.map(k=>res[k]);
   const L=[["幣別",r=>r.ok?(r.cur==="USD"?"美元":"新臺幣"):"—"],["被保險人",r=>r.ok?r.ins:"—"],["基本保險金額",r=>r.ok?`${fmt(r.amt)} ${r.unit}`:"—"],
    ["年繳實繳保費",r=>r.ok?fmt(r.prem):"—"],["繳費年期",r=>r.ok?((r.code==="HM"||r.single)?"躉繳":r.term+" 年"):"—"],["總繳實繳保費",r=>r.ok?fmt(r.prem*r.term):"—"],
    ["假設宣告利率",r=>r.ok?(r.code==="HM"?r.rateTxt:r.P.rate):"—"],["第 1 年身故保障",r=>r.ok?fmt(r.rows[0].death):"—"],
@@ -424,12 +420,11 @@ async function render2(){
   if(new Set(ok.map(k=>res[k].cur)).size>1)pts.push("幣別不同：金額請以 IRR、回本年度與保障倍數比較，並提醒客戶美元商品的匯率風險。");
   pts.push(shortName()+"若搭配上方的質借再購，可在相同自有資金下提高身故保障，但要每年負擔貸款息並承擔利率上升風險。");
   pts.push("稅務傳承：身故保險金給付予指定受益人時，依保險法第 112 條不作為被保險人遺產，但仍受實質課稅原則規範。");
-  $("plan2").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
-  render4();
+  if($("plan2"))$("plan2").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
 }
 let K4SEQ=0;
 async function render4(){
-  const seq=++K4SEQ,m=$("k4msg");if(!R||!H)return;
+  const seq=++K4SEQ,m=$("k4msg");if(!R||!H||!m)return;
   const sex=H.insured.sex,age=H.insured.age,budget=R.p0.prem,codes=["HM","WJA","ABD","WUS"],out=[];
   for(const c of codes){
     let Hx=null,err="";
