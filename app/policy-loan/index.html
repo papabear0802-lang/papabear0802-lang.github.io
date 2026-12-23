@@ -57,6 +57,8 @@ svg{width:100%;height:320px;display:block}
 svg text{font-size:12px;fill:var(--mut)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:6px 0}
 .legend span::before{content:"";display:inline-block;width:14px;height:3px;background:var(--c);vertical-align:middle;margin-right:6px}
+.loadbox{background:var(--panel);border-radius:12px;padding:14px 16px;margin:0 0 16px;display:grid;gap:8px}
+input[type=file]{background:var(--bg)}
 .toggle{font:inherit;font-size:14px;margin-top:8px;background:none;border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--ink);cursor:pointer}
 footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 :focus-visible{outline:3px solid var(--mintInk);outline-offset:2px}
@@ -76,6 +78,12 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <section id="sec1">
 <h2>保單質借再購試算</h2>
 <p class="sub">黃色欄位可輸入，其他數字自動計算。再購每一張都用前一張的首日解約金 × 可貸成數質借，再買恆美傳世。</p>
+<div class="loadbox">
+ <label class="f">從建議書檔帶入（恆美傳世 Excel 試算檔 .xlsm）<span class="hint">選檔後自動帶入被保險人年齡、性別、投保金額、保費、質借利率與逐年解約金。檔案只在這台裝置的瀏覽器讀取，不會上傳。</span><input id="file" type="file" accept=".xlsm,.xlsx"></label>
+ <div class="msg" id="fileMsg" aria-live="polite"></div>
+ <button class="toggle" id="resetH" type="button" hidden>改回範例資料</button>
+</div>
+<div class="cards" id="insured"></div>
 <div class="grid">
  <label class="f">輸入方式<select id="mode"><option value="prem">預算保費（美元）</option><option value="amt">投保金額（千美元）</option></select></label>
  <label class="f"><span id="valLab">預算保費（美元）</span><input id="val" type="number" min="0" step="1" inputmode="decimal"></label>
@@ -95,12 +103,12 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <div class="plan" id="plan1"><h3>規劃重點（自動產生）</h3><ul></ul></div>
 
 <h3>各方案比較</h3>
-<p class="sub">「再購」都以每年自行繳交貸款息計算；自有資金 IRR 以「初始保費＋每年貸款息」為投入、第 N 年淨現金值為回收。來源不是自備時沒有自有資金，不計 IRR。</p>
+<p class="sub">「再購」都以每年自行繳交貸款息計算。自備保費＝自己拿出的保費（保費融資＝保費 − 首日質借金額）；自有資金 IRR 以「自備保費＋每年貸款息」為投入、第 N 年淨現金值為回收。預算保費來源不是自備時沒有自備保費，比率與 IRR 不計。</p>
 <div class="scroll"><table id="scnTbl"></table></div>
 
-<h3>淨現金值走勢（÷ 初始保費）</h3>
+<h3>淨現金值走勢（÷ 自備保費）</h3>
 <div class="legend" id="lg1"></div>
-<div class="chartbox"><svg id="ch1" role="img" aria-label="各方案淨現金值除以初始保費的逐年走勢"></svg></div>
+<div class="chartbox"><svg id="ch1" role="img" aria-label="各方案淨現金值除以自備保費的逐年走勢"></svg></div>
 
 <h3>逐年明細</h3>
 <div class="tabs" id="tabs1" role="group" aria-label="方案"></div>
@@ -140,7 +148,33 @@ let showAll=false;
 const disc=b=>b>=1600000?0.07:b>=1200000?0.055:b>=800000?0.04:b>=500000?0.03:b>=200000?0.02:b>=50000?0.01:0;
 function buyByPrem(budget){const d=disc(budget),u=Math.floor(budget/(1-d)/H.rate+1e-9);return{u,d,prem:Math.round(u*H.rate*(1-d))}}
 function buyByUnits(u){const list=u*H.rate,d=disc(list);return{u,d,prem:Math.round(list*(1-d))}}
-const yr=(i,col)=>H.years[i][col]; // 0 t,1 age,2 cv,3 surv,4 death,5 pay,6 cumPay,7 store
+const yr=(i,col)=>H.years[i][col];
+const HM_KEY="policy-loan-hm";
+const sexTxt=s=>s==="F"?"女性":"男性";
+function loadLib(){return window.XLSX?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("lib"));document.head.appendChild(sc)})}
+async function readProposal(file){
+  await loadLib();
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",sheets:["建議書資料輸入","利益分析表_基本","保單質借"],bookVBA:false,cellFormula:false,cellHTML:false,cellText:false});
+  const g=(sh,a)=>{const w=wb.Sheets[sh],c=w&&w[a];return c?c.v:undefined},n=v=>typeof v==="number"?v:0;
+  if(!wb.Sheets["建議書資料輸入"]||!wb.Sheets["利益分析表_基本"])throw new Error("這個檔案沒有「建議書資料輸入」或「利益分析表_基本」工作表，請選恆美傳世的建議書試算檔。");
+  const years=[];
+  for(let r=5;r<=109;r++){const L="利益分析表_基本",age=g(L,"C"+r);if(typeof age!=="number")break;years.push([g(L,"B"+r),age,n(g(L,"O"+r)),n(g(L,"Q"+r)),n(g(L,"R"+r)),n(g(L,"S"+r)),n(g(L,"U"+r)),n(g(L,"V"+r))])}
+  const I="建議書資料輸入",units=g(I,"C29"),prem=g(I,"C48"),term=String(g(I,"C31")||""),fd=g("利益分析表_基本","E120"),age=g(I,"C19"),sex=String(g(I,"E15")||"");
+  if(!years.length||!(units>0)||!(prem>0)||!(fd>0)||typeof age!=="number")throw new Error("讀不到逐年解約金、保額、保費或首日解約金，請先在 Excel 開啟並存檔後再選一次。");
+  if(!term.includes("躉繳"))throw new Error(`這份建議書的繳費年期是「${term}」，目前只支援躉繳。`);
+  let rate=g("保單質借","BD5");if(!(rate>0)){const k=n(g(I,"K33"))+n(g(I,"K29"));rate=Math.round(prem/units/(1-k)*10)/10}
+  const product=String(g(I,"B12")||"恆美傳世");
+  return{product,cur:"USD",insured:{sex:sex.includes("女")?"F":"M",age},baseUnits:units,basePrem:prem,rate,firstDayCV:fd,declared:n(g(I,"C35")),loanRate:n(g(I,"C55"))||0.0238,loanRatio:n(g(I,"G55"))||0.765,term:"躉繳",years,source:file.name,loadedAt:new Date().toISOString().slice(0,10),warn:product.includes("恆美傳世")?"":"這份不是恆美傳世，再購的高保額優惠沿用恆美傳世規則，數字僅供參考。"};
+}
+function applyH(j,fromFile){
+  H=j;
+  if(fromFile){st.mode="amt";st.val=H.baseUnits;st.rLoan=+(H.loanRate*100).toFixed(2);st.lr=+(H.loanRatio*100).toFixed(1);
+    for(const k of ["B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
+    for(const [id,key] of [["mode","mode"],["val","val"],["rLoan","rLoan"],["lr","lr"]])$(id).value=st[key]}
+  $("basis").textContent=`試算基準：${H.product}，被保險人${sexTxt(H.insured.sex)} ${H.insured.age} 歲、${H.term}，假設宣告利率 ${pct(H.declared)}。`+(H.source?`資料來自「${H.source}」（${H.loadedAt} 帶入）。`:"目前是範例資料；選建議書檔可換成你的客戶。")+"解約金與身故保障依建議書等比例換算，只適用這位被保險人的年齡與性別。";
+  $("decl").textContent=pct(H.declared);
+  $("resetH").hidden=!H.source;
+} // 0 t,1 age,2 cv,3 surv,4 death,5 pay,6 cumPay,7 store
 function polVals(u,i){const k=u/H.baseUnits;return{cv:(yr(i,2)+yr(i,3))*k,death:yr(i,4)*k,ben:(yr(i,6)+yr(i,7))*k}}
 
 function irrOf(cf){const npv=x=>cf.reduce((a,c,i)=>a+c/Math.pow(1+x,i),0);let lo=-0.99,hi=1;if(npv(lo)*npv(hi)>0)return null;for(let i=0;i<120;i++){const m=(lo+hi)/2;(npv(lo)*npv(m)<=0)?hi=m:lo=m}return(lo+hi)/2}
@@ -181,6 +215,7 @@ const COLS=["#0a6b3e","#1f4e78","#c27c0e","#a3260f","#7b5ea7"];
 let R=null;
 function render1(){
   R=calc();const{p0,pols,scn}=R;
+  $("insured").innerHTML=[["被保險人",`${sexTxt(H.insured.sex)} ${H.insured.age} 歲`,H.source?"依建議書":"範例資料"],["建議書投保金額",`${fmt(H.baseUnits)} 千美元`,H.term],["建議書實繳保費",`${fmt(H.basePrem)} 美元`,`費率 ${H.rate}／千美元`],["首日解約金",`${fmt(H.firstDayCV)} 美元`,`可貸 ${fmt(H.firstDayCV*H.loanRatio)}`]].map(([k,v,x])=>`<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div><div class="s">${esc(x)}</div></div>`).join("");
   $("valLab").textContent=st.mode==="prem"?"預算保費（美元）":"投保金額（千美元）";
   $("m1").textContent=st.mode==="prem"?`換算投保金額 ${fmt(p0.u)} 千美元，實繳保費 ${fmt(p0.prem)} 美元（高保額優惠 ${pct(p0.d,1)}）`:`實繳保費 ${fmt(p0.prem)} 美元（表定 ${fmt(p0.u*H.rate)}，高保額優惠 ${pct(p0.d,1)}）`;
   $("m1").className="msg"+(p0.u<1?" err":"");
@@ -191,6 +226,7 @@ function render1(){
   const S=scn[st.nBuy],D0=scn[0];
   const at=(s,y)=>s.rows[y-1];
   $("kpi").innerHTML=[
+    ["自備保費",S.own?fmt(S.own)+" 美元":"借款支付",S.pf?"保費 − 首日質借金額":(st.src==="自備"?"初始保費自備":`初始保費由${st.src}支付`)],
     ["累計借款",fmt(S.loan)+" 美元",`每年貸款息 ${fmt(S.intY)} 美元`],
     ["總投保金額",fmt(S.pols.reduce((a,p)=>a+p.u,0))+" 千美元",`直接投保 ${fmt(p0.u)} 千美元`],
     ["第 20 年淨現金值",fmt(at(S,20).net),`直接投保 ${fmt(at(D0,20).net)}`],
@@ -200,15 +236,17 @@ function render1(){
   const ys=[1,5,10,20,30,40];
   const scs=scn.filter(s=>s.n<=st.nBuy||s.pf);
   const line=(lab,f,hi)=>{const vals=scs.map(f);let win=-1;if(hi!=null){const ok=vals.map((v,i)=>[v,i]).filter(x=>x[0]!=null&&isFinite(x[0]));if(ok.length>1){ok.sort((a,b)=>hi?b[0]-a[0]:a[0]-b[0]);if(Math.abs(ok[0][0]-ok[1][0])>1e-9)win=ok[0][1]}}
-    return `<tr><td>${esc(lab)}</td>`+vals.map((v,i)=>`<td class="${i===win?"win":""}${typeof v==="number"&&v<0?" neg":""}">${typeof v==="number"?(Math.abs(v)<20&&lab.includes("IRR")?pct(v):Math.abs(v)<50&&lab.includes("÷")?mul(v):fmt(v)):esc(v??"—")}</td>`).join("")+"</tr>"};
+    return `<tr><td>${esc(lab)}</td>`+vals.map((v,i)=>`<td class="${i===win?"win":""}${typeof v==="number"&&v<0?" neg":""}">${typeof v==="number"?(lab.includes("IRR")?pct(v):lab.includes("／自備保費")?pct(v,0):fmt(v)):esc(v??"—")}</td>`).join("")+"</tr>"};
   let h="<thead><tr><th>項目</th>"+scs.map(s=>`<th>${esc(s.name)}</th>`).join("")+"</tr></thead><tbody>";
   h+=line("總實繳保費",s=>s.totPrem);
-  h+=line("自有資金",s=>s.own||(st.src==="自備"?0:"借款"));
+  h+=line("自備保費",s=>s.own||"借款支付");
   h+=line("累計借款",s=>s.loan);
   h+=line("每年貸款息",s=>s.intY);
   ys.forEach(y=>{h+=line(`第 ${y} 年淨現金值`,s=>at(s,y)?at(s,y).net:null,true)});
   ys.forEach(y=>{h+=line(`第 ${y} 年淨身故保險金`,s=>at(s,y)?at(s,y).netD:null,true)});
-  [10,20,30].forEach(y=>{h+=line(`第 ${y} 年淨現金值 ÷ 初始保費`,s=>at(s,y)?at(s,y).net/p0.prem:null,true)});
+  const own=(s,y,k)=>s.own>0&&at(s,y)?at(s,y)[k]/s.own:null;
+  [1,10,20,30].forEach(y=>{h+=line(`第 ${y} 年淨現金值／自備保費`,s=>own(s,y,"net"),true)});
+  [1,10,20,30].forEach(y=>{h+=line(`第 ${y} 年淨保險金／自備保費`,s=>own(s,y,"netD"),true)});
   [10,20,30,40].forEach(y=>{h+=line(`自有資金 IRR｜第 ${y} 年`,s=>s.irr(y),true)});
   $("scnTbl").innerHTML=h+"</tbody>";
   // plan
@@ -221,6 +259,7 @@ function render1(){
   if(st.nBuy>0||st.src!=="自備"){const be=S.rows.find(r=>r.net>=(st.src==="自備"?p0.prem:0));pts.push(be?`${S.name}的淨現金值在第 ${be.t} 年（${be.age} 歲）回到${st.src==="自備"?"初始保費":"0"}以上。`:`${S.name}的淨現金值在試算期間都沒有回到${st.src==="自備"?"初始保費":"0"}以上。`)}
   if(st.src!=="自備")pts.push(`預算保費來源是${st.src}：初始保費 ${fmt(p0.prem)} 也計入借款，每年另付 ${st.rBud}% 利息。`);
   pts.push(`利率風險：保單質借利率每升 0.5%，${S.name}每年貸款息約增加 ${fmt(S.loan*0.005)} 美元。`);
+  {const pf=scn[4],y=Math.min(20,pf.rows.length);if(pf.own>0)pts.push(`保費融資：自備保費 ${fmt(pf.own)}（保費 ${fmt(p0.prem)} − 首日質借 ${fmt(pf.loan)}），第 ${y} 年淨現金值／自備保費 ${pct(pf.rows[y-1].net/pf.own,0)}、淨保險金／自備保費 ${pct(pf.rows[y-1].netD/pf.own,0)}。`)}
   pts.push("貸款息以每年單利、每年自行繳納計算；若不繳，利息會滾入質借本金，淨值會更低，並可能因質借本息超過解約金而停效。");
   pts.push("第 54 年（104 歲）解約金為 0，改由祝壽保險金給付，已計入淨現金值。");
   $("plan1").querySelector("ul").innerHTML=pts.map(t=>`<li>${esc(t)}</li>`).join("");
@@ -232,9 +271,9 @@ function render1(){
   $("tabs1").querySelectorAll("button").forEach(b=>b.onclick=()=>{st.tabKey=b.dataset.k;save();render1()});
   const T=scs.find(s=>s.key===st.tabKey);
   const names=T.pols.map(p=>p.name);
-  let y="<thead><tr><th>保單年度</th><th>保險年齡</th><th>累計借款</th><th>累計貸款息</th>"+names.map(n=>`<th>${esc(n)}<br>解約金</th>`).join("")+"<th>累計給付＋儲存生息</th><th>淨現金值</th><th>身故保障合計</th><th>淨身故保險金</th><th>淨現金值<br>÷ 初始保費</th></tr></thead><tbody>";
+  let y="<thead><tr><th>保單年度</th><th>保險年齡</th><th>累計借款</th><th>累計貸款息</th>"+names.map(n=>`<th>${esc(n)}<br>解約金</th>`).join("")+"<th>累計給付＋儲存生息</th><th>淨現金值</th><th>身故保障合計</th><th>淨身故保險金</th><th>自備保費</th><th>淨現金值<br>／自備保費</th><th>淨保險金<br>／自備保費</th></tr></thead><tbody>";
   T.rows.forEach(r=>{if(!showAll&&!(r.t<=10||r.t%5===0||r.t===T.rows.length))return;
-    y+=`<tr${r.t===T.rows.length?' class="mark"':""}><td>${r.t}</td><td>${r.age}</td><td>${fmt(r.loan)}</td><td>${fmt(r.int)}</td>`+r.parts.map(v=>`<td>${fmt(v)}</td>`).join("")+`<td>${fmt(r.ben)}</td><td class="${r.net<0?"neg":""}"><b>${fmt(r.net)}</b></td><td>${fmt(r.death)}</td><td class="${r.netD<0?"neg":""}"><b>${fmt(r.netD)}</b></td><td>${pct(r.net/p0.prem,1)}</td></tr>`});
+    y+=`<tr${r.t===T.rows.length?' class="mark"':""}><td>${r.t}</td><td>${r.age}</td><td>${fmt(r.loan)}</td><td>${fmt(r.int)}</td>`+r.parts.map(v=>`<td>${fmt(v)}</td>`).join("")+`<td>${fmt(r.ben)}</td><td class="${r.net<0?"neg":""}"><b>${fmt(r.net)}</b></td><td>${fmt(r.death)}</td><td class="${r.netD<0?"neg":""}"><b>${fmt(r.netD)}</b></td><td>${T.own?fmt(T.own):"—"}</td><td>${T.own?pct(r.net/T.own,0):"—"}</td><td>${T.own?pct(r.netD/T.own,0):"—"}</td></tr>`});
   $("yrTbl").innerHTML=y+"</tbody>";
   $("all1").textContent=showAll?"只顯示重點年度":"顯示全部年度";
   render2();
@@ -242,7 +281,7 @@ function render1(){
 
 function drawChart(scs,p0){
   const svg=$("ch1"),W=svg.clientWidth||700,Hh=320,m={l:52,r:14,t:12,b:30};
-  const ser=scs.map(s=>s.rows.map(r=>({x:r.t,y:r.net/p0.prem})));
+  const ser=scs.map(s=>s.rows.map(r=>({x:r.t,y:r.net/(s.own>0?s.own:p0.prem)})));
   const maxX=Math.max(...ser.map(s=>s.length)),ys=ser.flat().map(p=>p.y);
   let minY=Math.min(0,...ys),maxY=Math.max(1.2,...ys);
   const X=x=>m.l+(x-1)/(maxX-1)*(W-m.l-m.r),Y=y=>m.t+(maxY-y)/(maxY-minY)*(Hh-m.t-m.b);
@@ -253,7 +292,7 @@ function drawChart(scs,p0){
   g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(1)}" y2="${Y(1)}" stroke="var(--mut)" stroke-dasharray="5 4"/>`;
   ser.forEach((s,i)=>{g+=`<path d="${s.map((p,j)=>(j?"L":"M")+X(p.x).toFixed(1)+" "+Y(p.y).toFixed(1)).join("")}" fill="none" stroke="${COLS[i%COLS.length]}" stroke-width="2.5"${scs[i].pf?' stroke-dasharray="6 4"':""}/>`});
   svg.setAttribute("viewBox",`0 0 ${W} ${Hh}`);svg.innerHTML=g;
-  $("lg1").innerHTML=scs.map((s,i)=>`<span style="--c:${COLS[i%COLS.length]}">${esc(s.name)}</span>`).join("")+'<span style="--c:var(--mut)">100%（初始保費）</span>';
+  $("lg1").innerHTML=scs.map((s,i)=>`<span style="--c:${COLS[i%COLS.length]}">${esc(s.name)}</span>`).join("")+'<span style="--c:var(--mut)">100%（自備保費；沒有自備時用初始保費）</span>';
 }
 
 // ---------- 商品比較 ----------
@@ -290,7 +329,7 @@ function cmpProduct(s){
 function hmProduct(){
   const p0=R.p0;let cum=0;
   const rows=H.years.map((y,i)=>{const v=polVals(p0.u,i),p=i===0?p0.prem:0;cum+=p;return{t:i+1,age:y[1],p,cum,cv:v.cv,death:v.death,ben:v.ben}});
-  return{ok:true,name:"恆美傳世（直接投保）",cur:"USD",unit:"千美元",amt:p0.u,prem:p0.prem,term:1,rows,ins:`男・${H.insured.age} 歲`,code:"HM",rateTxt:pct(H.declared)};
+  return{ok:true,name:"恆美傳世（直接投保）",cur:"USD",unit:"千美元",amt:p0.u,prem:p0.prem,term:1,rows,ins:`${H.insured.sex==="F"?"女":"男"}・${H.insured.age} 歲`,code:"HM",rateTxt:pct(H.declared)};
 }
 function metrics(r){
   if(!r.ok)return r;
@@ -308,7 +347,7 @@ function sideHTML(k){const s=st[k];return `<div class="side"><div class="tag">${
  <label class="f"><span id="${k}vl"></span><input data-k="${k}" data-f="val" type="number" min="0" value="${s.val}" inputmode="decimal"></label>
  <div class="msg" id="${k}msg"></div></div>`}
 function bindSides(){
-  $("sides").innerHTML=`<div class="side"><div class="tag">A｜恆美傳世（直接投保）</div><div class="msg">沿用上方試算的初始保單：男性 ${H.insured.age} 歲、躉繳。要改金額請在上方輸入。</div><div class="msg" id="Amsg"></div></div>`+sideHTML("B")+sideHTML("C");
+  $("sides").innerHTML=`<div class="side"><div class="tag">A｜恆美傳世（直接投保）</div><div class="msg">沿用上方試算的初始保單：${sexTxt(H.insured.sex)} ${H.insured.age} 歲、躉繳。要改金額請在上方輸入。</div><div class="msg" id="Amsg"></div></div>`+sideHTML("B")+sideHTML("C");
   $("sides").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("change",e=>{const k=el.dataset.k,f=el.dataset.f;let v=el.value;if(f==="age")v=parseInt(v,10);if(f==="val")v=parseFloat(v);st[k][f]=v;if(f==="code")st[k].term=null;save();render2()}));
 }
 async function render2(){
@@ -356,14 +395,18 @@ function bind1(){
   $("all1").onclick=()=>{showAll=!showAll;render1()};
 }
 
-fetch("hm.json").then(r=>r.json()).then(j=>{
-  H=j;
+let saved=null;try{saved=JSON.parse(localStorage.getItem(HM_KEY))}catch(e){}
+(saved&&saved.years?Promise.resolve(saved):fetch("hm.json").then(r=>r.json())).then(j=>{
+  applyH(j,false);
   if(st.val==null){st.val=st.mode==="amt"?H.baseUnits:H.basePrem}
   if(st.rLoan==null)st.rLoan=+(H.loanRate*100).toFixed(2);
   if(st.lr==null)st.lr=+(H.loanRatio*100).toFixed(1);
-  $("basis").textContent=`試算基準：${H.product}，被保險人男性 ${H.insured.age} 歲、躉繳，假設宣告利率 ${pct(H.declared)}。解約金與身故保障依建議書等比例換算，只適用這個年齡與性別；其他年齡請以正式建議書試算。`;
-  $("decl").textContent=pct(H.declared);
   bind1();bindSides();render1();
+  $("file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;const m=$("fileMsg");m.className="msg";m.textContent="讀取中…";
+    try{const j=await readProposal(f);applyH(j,true);try{localStorage.setItem(HM_KEY,JSON.stringify(j))}catch(x){}bindSides();render1();m.textContent=`已帶入：${sexTxt(j.insured.sex)} ${j.insured.age} 歲、投保金額 ${fmt(j.baseUnits)} 千美元、實繳保費 ${fmt(j.basePrem)} 美元。`+(j.warn?" ⚠ "+j.warn:"")}
+    catch(err){m.className="msg err";m.textContent=err.message==="lib"?"讀檔元件載入失敗，請確認網路後再試。":(err.message||"讀檔失敗，請確認是恆美傳世的建議書試算檔。")}
+    e.target.value=""});
+  $("resetH").addEventListener("click",()=>{try{localStorage.removeItem(HM_KEY)}catch(x){}fetch("hm.json").then(r=>r.json()).then(j=>{applyH(j,true);bindSides();render1();$("fileMsg").textContent="已改回範例資料。"})});
   addEventListener("resize",()=>{if(R)drawChart(R.scn.filter(s=>s.n<=st.nBuy||s.pf),R.p0)});
 }).catch(()=>{$("basis").textContent="試算資料載入失敗，請重新整理頁面。"});
 }
