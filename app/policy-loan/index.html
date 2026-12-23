@@ -123,7 +123,7 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 
 <section id="sec2">
 <h2>商品比較規劃</h2>
-<p class="sub">A 固定為上方商品（恆美傳世、鑽美鑫、美添增富或鑽美滿）的直接投保（初始保單），B、C 可選投資工具網站「保險商品比較」的 18 檔商品。金額各以原幣別計算。</p>
+<p class="sub">A、B、C 三欄都可以選「亞灣保單四大天王」八個方案（恆美傳世、鑽美鑫、美添增富、鑽美滿各自的直接投保與保費融資），或投資工具網站「保險商品比較」的 18 檔商品；A 欄也可選上方試算的保單。保費融資欄的保費是自備保費，淨值已扣首日質借本金與累計貸款息。金額各以原幣別計算。</p>
 <div class="cards" id="sides" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
 <div class="scroll"><table id="cmpTbl"></table></div>
 <div class="plan" id="plan2"><h3>比較結論（自動產生）</h3><ul></ul></div>
@@ -149,8 +149,9 @@ const mul=v=>v==null||!isFinite(v)?"—":v.toFixed(2)+" 倍";
 let H=null;
 const ST_KEY="policy-loan-state";
 let st;try{st=JSON.parse(localStorage.getItem(ST_KEY))}catch(e){}
-const DEF={mode:"amt",val:null,src:"自備",rBud:2.6,rLoan:null,lr:null,nBuy:2,tab:2,B:{code:"WJF",term:"2",g:"M",age:51,mode:"prem",val:643407},C:{code:"WWB",term:"2",g:"M",age:51,mode:"prem",val:643407}};
+const DEF={mode:"amt",val:null,src:"自備",rBud:2.6,rLoan:null,lr:null,nBuy:2,tab:2,A:{code:"TOP",term:"1",g:"M",age:51,mode:"amt",val:3591},B:{code:"KWJAd",term:"1",g:"M",age:51,mode:"prem",val:1286813},C:{code:"KABDd",term:"1",g:"M",age:51,mode:"prem",val:1286813}};
 if(!st||!st.B)st=structuredClone(DEF);
+if(!st.A)st.A=structuredClone(DEF.A);
 const save=()=>{try{localStorage.setItem(ST_KEY,JSON.stringify(st))}catch(e){}};
 let showAll=false;
 
@@ -184,10 +185,10 @@ async function readProposal(file){
 }
 function applyH(j,fromFile){
   H=j;
-  if(fromFile==="direct"){for(const k of ["B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save()}
+  if(fromFile==="direct"){for(const k of ["A","B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save()}
   if(!H.minUnits&&H.limits&&H.limits[H.insured.sex]&&H.limits[H.insured.sex][H.insured.age]){[H.minUnits,H.maxUnits]=H.limits[H.insured.sex][H.insured.age]}
   if(fromFile){st.mode="amt";st.val=H.baseUnits;st.rLoan=+(H.loanRate*100).toFixed(2);st.lr=+(H.loanRatio*100).toFixed(1);
-    for(const k of ["B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
+    for(const k of ["A","B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
     for(const [id,key] of [["mode","mode"],["val","val"],["rLoan","rLoan"],["lr","lr"]])$(id).value=st[key]}
   $("basis").textContent=`試算基準：${H.product}，被保險人${sexTxt(H.insured.sex)} ${H.insured.age} 歲、${H.term}，假設宣告利率 ${pct(H.declared)}。`+(H.direct?"資料來自國壽試算檔該年齡、性別的利益表（每千美元換算，與建議書可能有 1～2 美元進位差）。":H.source?`資料來自「${H.source}」（${H.loadedAt} 帶入）。`:"目前是範例資料；可直接輸入年齡，或選建議書檔換成你的客戶。")+"解約金與身故保障依投保金額等比例換算，只適用這位被保險人的年齡與性別。";
   $("dSex").value=H.insured.sex;$("dAge").value=H.insured.age;$("dProd").value=prodCodeOf(H.product);
@@ -333,11 +334,24 @@ const PRODUCTS=[
  {code:"G3",name:"添美盛美元終身壽險",cur:"USD",unit:"千美元",rate:"—"},{code:"M3",name:"添美多美元終身壽險",cur:"USD",unit:"千美元",rate:"—"},
  {code:"P0",name:"盈利雙年利率變動型終身保險（國泰世華版）",cur:"TWD",unit:"萬元",rate:"2.75%"},{code:"BL",name:"旺利賜年利率變動型終身保險",cur:"TWD",unit:"萬元",rate:"2.25%"},
  {code:"EU",name:"珍鑫福終身壽險",cur:"TWD",unit:"萬元",rate:"—"},{code:"M4",name:"新添采終身壽險",cur:"TWD",unit:"萬元",rate:"—"}];
-const PBY=Object.fromEntries(PRODUCTS.map(p=>[p.code,p]));
+const KPRODS=[];for(const c of ["HM","WJA","ABD","WUS"])for(const kd of ["d","pf"])KPRODS.push({code:"K"+c+kd,pc:c,kind:kd,k:true,name:`${({HM:"恆美傳世",WJA:"鑽美鑫",ABD:"美添增富",WUS:"鑽美滿"})[c]}（${kd==="d"?"直接投保":"保費融資"}）`,cur:"USD",unit:"千美元",rate:c==="WUS"?"4.30%":"4.35%"});
+const TOPP={code:"TOP",name:"上方試算的保單（直接投保）",cur:"USD",unit:"千美元",top:true};
+const PBY=Object.fromEntries([TOPP,...KPRODS,...PRODUCTS].map(p=>[p.code,p]));
 const FIN=new Set(["WJF","WUO","WJB","WCJ","WWB","WWC","WSL","HM"]),CIS=new Set(["WCJ","WWB","WWC"]),WAIV=new Set(["WWB","WWC"]);
 const cache={},loading={};
 const load=code=>cache[code]?Promise.resolve(cache[code]):(loading[code]=loading[code]||fetch("../insurance-compare/data/"+code+".json").then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>cache[code]=j));
 function tierRate(t,b){let r=0;for(const [a,v] of t||[])if(b>=a)r=v;return r}
+async function kProduct(s){
+  const P=PBY[s.code];let Hx;
+  try{Hx=await buildDirect(s.g,s.age,P.pc)}catch(e){return{ok:false,msg:e.message||"資料讀取失敗"}}
+  if(!(s.val>0))return{ok:false,msg:"請輸入金額"};
+  const sv={H,mode:st.mode,val:st.val,nBuy:st.nBuy,src:st.src};let r;
+  try{H=Hx;st.mode=s.mode==="prem"?"prem":"amt";st.val=s.mode==="prem"?s.val:Math.floor(s.val);st.nBuy=0;st.src="自備";r=calc()}finally{H=sv.H;st.mode=sv.mode;st.val=sv.val;st.nBuy=sv.nBuy;st.src=sv.src}
+  const p0=r.p0,S0=r.scn[0],S4=r.scn[4],pf=P.kind==="pf";let cum=0;
+  const rows=(pf?S4:S0).rows.map(x=>{const p=x.t===1?(pf?S4.own:p0.prem):0;cum+=p;return pf?{t:x.t,age:x.age,p,cum,cv:x.cv-S4.loan,death:x.death-S4.loan,ben:x.ben-S4.intY*x.t}:{t:x.t,age:x.age,p,cum,cv:x.cv,death:x.death,ben:x.ben}});
+  const msg=pf?`保額 ${fmt(p0.u)} 千美元・保費 ${fmt(p0.prem)} − 首日質借 ${fmt(S4.loan)} ＝ 自備 ${fmt(S4.own)} 美元，每年貸款息 ${fmt(S4.intY)}（已從淨值扣除）`:`保額 ${fmt(p0.u)} 千美元・躉繳 ${fmt(p0.prem)} 美元`;
+  return{ok:true,P:{rate:pct(Hx.declared)},name:P.name,cur:"USD",unit:"千美元",amt:p0.u,prem:pf?S4.own:p0.prem,term:1,rows,ins:`${s.g==="M"?"男":"女"}・${s.age} 歲`,code:P.pc==="ABD"?"ABD":"HM",single:true,rateTxt:pct(Hx.declared),msg,note:r.pols[0].ok?"":r.pols[0].why};
+}
 function cmpProduct(s){
   const D=cache[s.code],P=PBY[s.code];
   if(!D)return{ok:false,msg:"載入商品資料中…"};
@@ -364,8 +378,8 @@ function metrics(r){
   const mv=n=>r.rows[n-1]&&r.rows[n-1].death!=null?r.rows[n-1].death/(r.prem*r.term):null;
   return Object.assign(r,{be,irr,mv});
 }
-function sideHTML(k){const s=st[k];return `<div class="side"><div class="tag">${k}｜比較商品</div>
- <label class="f">商品<select data-k="${k}" data-f="code">${PRODUCTS.map(p=>`<option value="${p.code}"${p.code===s.code?" selected":""}>${esc(p.name)}</option>`).join("")}</select></label>
+function sideHTML(k){const s=st[k],opt=p=>`<option value="${p.code}"${p.code===s.code?" selected":""}>${esc(p.name)}</option>`;return `<div class="side"><div class="tag">${k}｜比較商品</div>
+ <label class="f">商品<select data-k="${k}" data-f="code"><optgroup label="亞灣保單四大天王">${(k==="A"?[TOPP]:[]).concat(KPRODS).map(opt).join("")}</optgroup><optgroup label="保險商品比較（其他商品）">${PRODUCTS.map(opt).join("")}</optgroup></select></label>
  <label class="f">繳費年期<select data-k="${k}" data-f="term" id="${k}term"></select></label>
  <label class="f">性別<select data-k="${k}" data-f="g"><option value="M"${s.g==="M"?" selected":""}>男性</option><option value="F"${s.g==="F"?" selected":""}>女性</option></select></label>
  <label class="f">保險年齡<input data-k="${k}" data-f="age" type="number" min="0" max="90" value="${s.age}" inputmode="numeric"></label>
@@ -373,22 +387,22 @@ function sideHTML(k){const s=st[k];return `<div class="side"><div class="tag">${
  <label class="f"><span id="${k}vl"></span><input data-k="${k}" data-f="val" type="number" min="0" value="${s.val}" inputmode="decimal"></label>
  <div class="msg" id="${k}msg"></div></div>`}
 function bindSides(){
-  $("sides").innerHTML=`<div class="side"><div class="tag">A｜${esc(shortName())}（直接投保）</div><div class="msg">沿用上方試算的初始保單：${sexTxt(H.insured.sex)} ${H.insured.age} 歲、躉繳。要改金額請在上方輸入。</div><div class="msg" id="Amsg"></div></div>`+sideHTML("B")+sideHTML("C");
+  $("sides").innerHTML=sideHTML("A")+sideHTML("B")+sideHTML("C");
   $("sides").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("change",e=>{const k=el.dataset.k,f=el.dataset.f;let v=el.value;if(f==="age")v=parseInt(v,10);if(f==="val")v=parseFloat(v);st[k][f]=v;if(f==="code")st[k].term=null;save();render2()}));
 }
 async function render2(){
-  for(const k of ["B","C"]){try{await load(st[k].code)}catch(e){}}
-  const res={A:metrics(hmProduct()),B:metrics(cmpProduct(st.B)),C:metrics(cmpProduct(st.C))};
-  $("Amsg").textContent=`投保金額 ${fmt(res.A.amt)} 千美元・躉繳 ${fmt(res.A.prem)} 美元`;
-  for(const k of ["B","C"]){
-    const D=cache[st[k].code],sel=$(k+"term");
-    if(D)sel.innerHTML=Object.keys(D.terms).map(t=>`<option value="${t}"${String(t)===String(st[k].term)?" selected":""}>${t} 年期</option>`).join("");
-    const P=PBY[st[k].code];$(k+"vl").textContent=st[k].mode==="prem"?`目標年繳實繳保費（${P.cur==="USD"?"美元":"元"}）`:`基本保險金額（${P.unit}）`;
+  for(const k of ["A","B","C"]){if(!PBY[st[k].code])st[k].code=DEF[k].code;const P=PBY[st[k].code];if(!P.k&&!P.top){try{await load(st[k].code)}catch(e){}}}
+  const res={};for(const k of ["A","B","C"]){const P=PBY[st[k].code];res[k]=metrics(P.top?Object.assign(hmProduct(),{msg:`沿用上方試算的初始保單：投保金額 ${fmt(R.p0.u)} 千美元・躉繳 ${fmt(R.p0.prem)} 美元（此欄的性別、年齡、金額不用填）`}):P.k?await kProduct(st[k]):cmpProduct(st[k]))}
+  for(const k of ["A","B","C"]){
+    const P=PBY[st[k].code],D=cache[st[k].code],sel=$(k+"term");
+    if(P.k||P.top)sel.innerHTML='<option value="1">躉繳</option>';
+    else if(D)sel.innerHTML=Object.keys(D.terms).map(t=>`<option value="${t}"${String(t)===String(st[k].term)?" selected":""}>${t} 年期</option>`).join("");
+    $(k+"vl").textContent=(P.k||P.top)?(st[k].mode==="prem"?"躉繳保費（美元）":"基本保險金額（千美元）"):st[k].mode==="prem"?`目標年繳實繳保費（${P.cur==="USD"?"美元":"元"}）`:`基本保險金額（${P.unit}）`;
     const r=res[k],m=$(k+"msg");m.textContent=r.ok?(r.msg||"")+(r.note?"⚠ "+r.note:""):r.msg;m.className="msg"+(r.ok&&!r.note?"":" err");
   }
   const ks=["A","B","C"],RR=ks.map(k=>res[k]);
   const L=[["幣別",r=>r.ok?(r.cur==="USD"?"美元":"新臺幣"):"—"],["被保險人",r=>r.ok?r.ins:"—"],["基本保險金額",r=>r.ok?`${fmt(r.amt)} ${r.unit}`:"—"],
-   ["年繳實繳保費",r=>r.ok?fmt(r.prem):"—"],["繳費年期",r=>r.ok?(r.code==="HM"?"躉繳":r.term+" 年"):"—"],["總繳實繳保費",r=>r.ok?fmt(r.prem*r.term):"—"],
+   ["年繳實繳保費",r=>r.ok?fmt(r.prem):"—"],["繳費年期",r=>r.ok?((r.code==="HM"||r.single)?"躉繳":r.term+" 年"):"—"],["總繳實繳保費",r=>r.ok?fmt(r.prem*r.term):"—"],
    ["假設宣告利率",r=>r.ok?(r.code==="HM"?r.rateTxt:r.P.rate):"—"],["第 1 年身故保障",r=>r.ok?fmt(r.rows[0].death):"—"],
    ["身故保障倍數｜繳費期滿",r=>r.ok?mul(r.mv(r.term)):"—",r=>r.ok?r.mv(r.term):null],["身故保障倍數｜第 20 年",r=>r.ok?mul(r.mv(20)):"—",r=>r.ok?r.mv(20):null],
    ["回本年度（解約金＋給付 ≥ 累積保費）",r=>r.ok?(r.be?`第 ${r.be.t} 年（${r.be.age} 歲）`:"未回本"):"—",r=>r.ok&&r.be?-r.be.t:null],
