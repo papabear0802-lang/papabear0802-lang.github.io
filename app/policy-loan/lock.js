@@ -1,8 +1,8 @@
 /* 工具頁密碼：只存加鹽後的 SHA-256，不存明碼。通過後只記在這次瀏覽（sessionStorage），關掉分頁後要重新輸入。
-   注意：這是前端擋門；網站原始碼與資料在 GitHub 仍是公開的。 */
+   各年齡利益表（hm-ages.bin）以這組密碼經 PBKDF2 推導的 AES-GCM 金鑰加密；解鎖時推導金鑰並只存在這次瀏覽。 */
 (function(){
   var H='99db50dd2b5bae13937a79e8e62c25eb4d18e060e7db6c6d5ea620f6458e2679',K='pb_policy_loan',SALT='papabear-policy-loan:';
-  try{if(sessionStorage.getItem(K)===H)return}catch(e){}
+  try{if(sessionStorage.getItem(K)===H&&sessionStorage.getItem(K+'_k'))return}catch(e){}
   var st=document.createElement('style');
   st.textContent='body>*:not(#lock){display:none!important}'+
   '#lock{position:fixed;inset:0;z-index:99;display:grid;place-items:center;padding:16px;background:linear-gradient(160deg,#0f4d34,#0b2f22);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif}'+
@@ -29,7 +29,15 @@
       e.preventDefault();
       if(!(window.crypto&&crypto.subtle)){er.textContent='這個瀏覽器無法驗證密碼，請改用其他瀏覽器。';return}
       crypto.subtle.digest('SHA-256',new TextEncoder().encode(SALT+pw.value)).then(function(b){
-        if(hex(b)===H){try{sessionStorage.setItem(K,H)}catch(x){}g.remove();st.remove();dispatchEvent(new Event('resize'))}
+        if(hex(b)===H){
+          var enc=new TextEncoder();
+          crypto.subtle.importKey('raw',enc.encode(pw.value),'PBKDF2',false,['deriveKey']).then(function(bk){
+            return crypto.subtle.deriveKey({name:'PBKDF2',salt:enc.encode('papabear-hm-data:v1'),iterations:200000,hash:'SHA-256'},bk,{name:'AES-GCM',length:256},true,['decrypt'])
+          }).then(function(k){return crypto.subtle.exportKey('raw',k)}).then(function(raw){
+            try{sessionStorage.setItem(K,H);sessionStorage.setItem(K+'_k',btoa(String.fromCharCode.apply(null,new Uint8Array(raw))))}catch(x){}
+            g.remove();st.remove();dispatchEvent(new Event('resize'));dispatchEvent(new Event('pb-unlocked'))
+          }).catch(function(){try{sessionStorage.setItem(K,H)}catch(x){}g.remove();st.remove();dispatchEvent(new Event('resize'))})
+        }
         else{er.textContent='密碼不對，請再試一次。';pw.select()}
       });
     });
