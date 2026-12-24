@@ -97,7 +97,7 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
  <label class="f"><span id="valLab">基本保險金額（千美元）</span><input id="val" type="number" min="0" step="1" inputmode="decimal"></label>
  <label class="f">預算保費來源<select id="src"><option>自備</option><option>房貸</option><option>其他貸款</option></select></label>
  <label class="f">預算貸款利率（%）<span class="hint">來源不是自備時才用到</span><input id="rBud" type="number" step="0.01" min="0" inputmode="decimal"></label>
- <label class="f">保單質借利率（每年貸款息）<select id="rLoan"></select><span class="hint" id="rLoanHint"></span></label>
+ <label class="f">保費融資利率<select id="rLoan"></select></label>
  <label class="f">可貸成數（%）<input id="lr" type="number" step="0.1" min="0" max="100" inputmode="decimal"></label>
 </div>
 <div class="msg" id="m1" aria-live="polite"></div>
@@ -120,11 +120,6 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <button class="toggle" id="all1" type="button">顯示全部年度</button>
 </section>
 
-<section id="sec2">
-<h2>商品比較</h2>
-<p class="sub">四大天王八個方案（直接投保與保費融資）已併入「保險商品比較試算」，可和其他 18 檔商品並排比較，並用下拉選基本保險金額或年繳實繳保費。</p>
-<p><a class="toggle" href="../insurance-compare/">前往保險商品比較試算 →</a></p>
-</section>
 
 <footer>
 資料來源：恆美傳世、鑽美鑫、美添增富、鑽美滿取自國泰人壽建議書試算檔（宣告利率 <span id="decl"></span> 假設，非保證）；其他商品取自本站「保險商品比較」資料。增值回饋分享金依假設宣告利率估算，實際以國泰人壽正式建議書為準。僅供內部評估參考，不得作為行銷使用，不得勸誘投保，注意錯幣風險。
@@ -142,7 +137,7 @@ let H=null;
 const ST_KEY="policy-loan-state";
 let st;try{st=JSON.parse(localStorage.getItem(ST_KEY))}catch(e){}
 const RATES=[1.5,1.75,2,2.25,2.38,2.5,2.75,3,3.25,3.5,3.75,4,4.5,5,5.5,6];
-function rateSel(el,v){const L=[...RATES];if(v!=null&&!L.includes(+v))L.push(+v);L.sort((a,b)=>a-b);el.innerHTML=L.map(x=>`<option value="${x}">${x.toFixed(2)}%${x===2.38?"（國壽目前）":""}</option>`).join("");if(v!=null)el.value=String(+v)}
+function rateSel(el,v){const L=[...RATES];if(v!=null&&!L.includes(+v))L.push(+v);L.sort((a,b)=>a-b);el.innerHTML=L.map(x=>`<option value="${x}">${x.toFixed(2)}%</option>`).join("");if(v!=null)el.value=String(+v)}
 const DEF={mode:"amt",val:null,src:"自備",rBud:2.6,rLoan:null,lr:null,nBuy:0,tab:2,A:{code:"TOP",term:"1",g:"M",age:51,mode:"amt",val:3591},B:{code:"KWJAd",term:"1",g:"M",age:51,mode:"prem",val:1286813},C:{code:"KABDd",term:"1",g:"M",age:51,mode:"prem",val:1286813}};
 if(!st||!st.B)st=structuredClone(DEF);
 if(!st.A)st.A=structuredClone(DEF.A);
@@ -245,7 +240,6 @@ function render1(){
     show.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${fmt(p.u)}</td><td>${fmt(p.prem)}</td><td>${pct(p.d,1)}</td><td>${st.src==="自備"?"自備":esc(st.src)+"借款"}</td><td>${fmt(p.fd)}</td><td>${fmt(p.fd*st.lr/100)}</td><td class="${p.ok?"":"neg"}">${esc(p.why)}</td></tr>`).join("")+
     `<tr><td colspan="8">${H.minUnits?`投保金額下限 ${fmt(H.minUnits)}／上限 ${fmt(H.maxUnits)} 千美元`:""}</td></tr></tbody>`;
   const S=scn[effN],D0=scn[0];
-  {const PF=scn.find(x=>x.pf),h=$("rLoanHint");if(h)h.textContent=PF?`保費融資：借款 ${fmt(PF.loan)} × ${st.rLoan}% ＝ 每年貸款息 ${fmt(PF.intY)} 美元`:""}
   const at=(s,y)=>s.rows[y-1];
   $("kpi").innerHTML=[
     ["自備保費",S.own?fmt(S.own)+" 美元":"借款支付",S.pf?"保費 − 首日質借金額":(st.src==="自備"?"初始保費自備":`初始保費由${st.src}支付`)],

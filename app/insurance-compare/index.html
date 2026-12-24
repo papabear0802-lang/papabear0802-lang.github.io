@@ -74,6 +74,7 @@ label.f{display:grid;gap:4px;font-size:14px;font-weight:500}
 .amt .u{font-size:14px;font-weight:500}
 .msg{font-size:14px;min-height:1.4em}
 .msg.err{font-weight:600}
+input[type=range]{width:100%;accent-color:#0f4d34;min-height:32px}.rng{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 .klock{display:grid;gap:8px}.klock button{min-height:44px;padding:0 16px;border:0;border-radius:10px;background:#0f4d34;color:#fff8e7;font:700 15px/1 inherit;font-family:inherit;cursor:pointer}.klock .kerr{color:var(--warn);font-weight:600}
 .side.a .msg.err{color:#8a1c06}
 .side.b .msg.err{color:light-dark(#ff9b85,#a3260f)}
@@ -251,7 +252,7 @@ function sideHTML(k){
    <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:500">性別<div class="seg" role="group" aria-label="性別"><button type="button" data-g="M" aria-pressed="${s.g==="M"}"><span>男性</span></button><button type="button" data-g="F" aria-pressed="${s.g==="F"}"><span>女性</span></button></div></div>
    <label class="f">輸入方式<select id="${k}mode"><option value="amt"${s.mode==="amt"?" selected":""}>基本保險金額</option><option value="prem"${s.mode==="prem"?" selected":""}>年繳實繳保費</option></select></label>
   </div>
-  <label class="f" id="${k}rLw" hidden>保單質借利率（每年貸款息）<select id="${k}rL">${[1.5,1.75,2,2.25,2.38,2.5,2.75,3,3.25,3.5,3.75,4,4.5,5,5.5,6].map(x=>`<option value="${x}"${x===(s.rL||2.38)?" selected":""}>${x.toFixed(2)}%${x===2.38?"（國壽目前）":""}</option>`).join("")}</select></label>
+  <label class="f" id="${k}rLw" hidden>保費融資利率 <b id="${k}rLv">${(s.rL||2.38).toFixed(2)}%</b><input type="range" id="${k}rL" min="1.5" max="5.5" step="0.01" value="${s.rL||2.38}" aria-label="保費融資利率"><span class="rng"><span>1.5%</span><span>5.5%</span></span></label>
   <label class="f"><span id="${k}vlab"></span><span class="amt"><input type="number" id="${k}val" min="0" step="1" inputmode="decimal" value="${s.val}"><span class="u" id="${k}unit"></span></span></label>
   <div class="msg" id="${k}msg" aria-live="polite"></div>
   <div class="big" id="${k}big"></div>`;
@@ -264,7 +265,7 @@ function bindSide(k){
   el("age").addEventListener("input",e=>{st[k].age=parseInt(e.target.value,10);save();refresh()});
   el("val").addEventListener("input",e=>{st[k].val=parseFloat(e.target.value);save();refresh()});
   box.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{st[k].g=b.dataset.g;box.querySelectorAll("[data-g]").forEach(x=>x.setAttribute("aria-pressed",x===b));save();refresh()}));
-  el("rL").addEventListener("change",e=>{st[k].rL=parseFloat(e.target.value);save();refresh()});
+  el("rL").addEventListener("input",e=>{st[k].rL=parseFloat(e.target.value);el("rLv").textContent=st[k].rL.toFixed(2)+"%";save();refresh()});
   el("mode").addEventListener("change",e=>{
     const m=e.target.value,r=results[k];
     if(r&&r.ok){st[k].val=m==="amt"?r.amt:(r.P.pf?r.gross:r.prem);el("val").value=st[k].val}
