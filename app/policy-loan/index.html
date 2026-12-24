@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>亞灣保單四大天王</title>
-<script src="lock.js?v=3"></script>
+<title>亞灣保單</title>
+<script src="lock.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
 <style>
@@ -75,13 +75,13 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 <div class="wrap" style="padding-top:18px">
 <a class="back" href="../../">← 回首頁</a>
 <header class="top">
-<h1>亞灣保單四大天王</h1>
+<h1>亞灣保單</h1>
 <p class="sub">輸入基本保險金額或年繳實繳保費，算出直接投保與保費融資的逐年淨現金值與淨身故保險金，並和其他保險商品並排比較、自動產生規劃建議。</p>
 <div class="warnbox" id="basis"></div>
 </header>
 
 <section id="sec1">
-<h2>保單試算：直接投保與保費融資</h2>
+<h2>保單試算</h2>
 <p class="sub">黃色欄位可輸入，其他數字自動計算。保費融資是用首日解約金 × 可貸成數質借抵部分保費，自己只出差額。</p>
 <div class="loadbox">
  <div class="direct"><b>直接輸入被保險人</b><span class="hint">選商品、性別、填保險年齡，再在下方填投保金額或預算保費，就會自動帶入這個年齡的費率、首日解約金、逐年解約金與身故保障（躉繳，國壽試算檔各年齡利益表）。</span>
@@ -370,7 +370,7 @@ function metrics(r){
   return Object.assign(r,{be,irr,mv});
 }
 function sideHTML(k){const s=st[k],opt=p=>`<option value="${p.code}"${p.code===s.code?" selected":""}>${esc(p.name)}</option>`;return `<div class="side"><div class="tag">${k}｜比較商品</div>
- <label class="f">商品<select data-k="${k}" data-f="code"><optgroup label="亞灣保單四大天王">${(k==="A"?[TOPP]:[]).concat(KPRODS).map(opt).join("")}</optgroup><optgroup label="保險商品比較（其他商品）">${PRODUCTS.map(opt).join("")}</optgroup></select></label>
+ <label class="f">商品<select data-k="${k}" data-f="code"><optgroup label="亞灣保單">${(k==="A"?[TOPP]:[]).concat(KPRODS).map(opt).join("")}</optgroup><optgroup label="保險商品比較（其他商品）">${PRODUCTS.map(opt).join("")}</optgroup></select></label>
  <label class="f">繳費年期<select data-k="${k}" data-f="term" id="${k}term"></select></label>
  <label class="f">性別<select data-k="${k}" data-f="g"><option value="M"${s.g==="M"?" selected":""}>男性</option><option value="F"${s.g==="F"?" selected":""}>女性</option></select></label>
  <label class="f">保險年齡<input data-k="${k}" data-f="age" type="number" min="0" max="90" value="${s.age}" inputmode="numeric"></label>

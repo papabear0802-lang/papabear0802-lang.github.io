@@ -20,7 +20,7 @@
   function show(){
     if(document.getElementById('lock'))return;
     var g=document.createElement('div');g.id='lock';
-    g.innerHTML='<form autocomplete="off"><h1>亞灣保單四大天王</h1><p>這個工具需要密碼。每次重新打開都要輸入。</p>'+
+    g.innerHTML='<form autocomplete="off"><h1>亞灣保單</h1><p>這個工具需要密碼。每次重新打開都要輸入。</p>'+
       '<label for="lpw">密碼</label><input id="lpw" type="password" inputmode="numeric" required autofocus>'+
       '<button type="submit">進入</button><p class="err" id="lerr" role="alert"></p><a href="../../">← 回首頁</a></form>';
     document.body.appendChild(g);

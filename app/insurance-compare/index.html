@@ -243,7 +243,7 @@ async function load(code){
 function sideHTML(k){
   const s=st[k];
   return `<div class="tag"><b>${k}</b><span>商品 ${k}</span>${k==="C"?'<button type="button" class="rm" id="rmC">移除 C</button>':""}</div>
-  <label class="f">商品<select id="${k}code">${[["亞灣保單四大天王",PRODUCTS.filter(p=>p.k)],["保險商品",PRODUCTS.filter(p=>!p.k)]].map(([g,L])=>`<optgroup label="${g}">`+L.map(p=>`<option value="${p.code}"${p.code===s.code?" selected":""}>${esc(p.name)}</option>`).join("")+"</optgroup>").join("")}</select></label>
+  <label class="f">商品<select id="${k}code">${[["亞灣保單",PRODUCTS.filter(p=>p.k)],["保險商品",PRODUCTS.filter(p=>!p.k)]].map(([g,L])=>`<optgroup label="${g}">`+L.map(p=>`<option value="${p.code}"${p.code===s.code?" selected":""}>${esc(p.name)}</option>`).join("")+"</optgroup>").join("")}</select></label>
   <div class="row">
    <label class="f">繳費年期<select id="${k}term"></select></label>
    <label class="f">保險年齡<input type="number" id="${k}age" min="0" max="90" step="1" inputmode="numeric" value="${s.age}"></label>
@@ -364,7 +364,7 @@ function renderSide(k){
   const r=results[k];
   const m=el("msg");
   if(r.lock){m.className="msg";el("big").innerHTML="";
-    m.innerHTML=`<form class="klock" autocomplete="off">亞灣保單四大天王的資料需要工具密碼（和四大天王頁相同，這次瀏覽只要輸入一次）。<span class="amt"><input type="password" inputmode="numeric" aria-label="工具密碼" required><button type="submit">解鎖</button></span><span class="kerr" role="alert"></span></form>`;
+    m.innerHTML=`<form class="klock" autocomplete="off">亞灣保單的資料需要工具密碼（和亞灣保單頁相同，這次瀏覽只要輸入一次）。<span class="amt"><input type="password" inputmode="numeric" aria-label="工具密碼" required><button type="submit">解鎖</button></span><span class="kerr" role="alert"></span></form>`;
     const f=m.querySelector("form");f.addEventListener("submit",async e=>{e.preventDefault();const er=f.querySelector(".kerr");er.textContent="驗證中…";
       try{await unlockK(f.querySelector("input").value);refresh()}catch(x){er.textContent=x.message||"無法解鎖，請改用其他瀏覽器。"}});
     return}
@@ -489,7 +489,7 @@ function renderConclusion(){
   }else{
     const ws=m.filter(x=>x.top);
     h=ws.length?`${ws.map(x=>`${x.lab}以 ${x.top} 最佳`).slice(0,3).join("，")}。`:"各商品在主要指標上相近。";
-    p=fins.length?"本次比較的商品皆為金控版，皆具備身故保險金分期定期給付（類信託）功能；差異主要在保障內容與報酬率。":(ks.some(k=>R[k].P.k)?"四大天王商品以躉繳試算，保費融資一欄已扣首日質借本金與貸款息，比較時請一併說明利率上升風險。":"本次比較的商品都不是金控版，均無身故保險金分期定期給付（類信託）功能。");
+    p=fins.length?"本次比較的商品皆為金控版，皆具備身故保險金分期定期給付（類信託）功能；差異主要在保障內容與報酬率。":(ks.some(k=>R[k].P.k)?"亞灣保單商品以躉繳試算，保費融資一欄已扣首日質借本金與貸款息，比較時請一併說明利率上升風險。":"本次比較的商品都不是金控版，均無身故保險金分期定期給付（類信託）功能。");
   }
   lead.innerHTML=`<h3></h3><p></p>`;lead.querySelector("h3").textContent=h;lead.querySelector("p").textContent=p;
   const extra=[];
