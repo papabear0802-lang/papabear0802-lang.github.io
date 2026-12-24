@@ -252,7 +252,7 @@ function sideHTML(k){
    <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:500">性別<div class="seg" role="group" aria-label="性別"><button type="button" data-g="M" aria-pressed="${s.g==="M"}"><span>男性</span></button><button type="button" data-g="F" aria-pressed="${s.g==="F"}"><span>女性</span></button></div></div>
    <label class="f">輸入方式<select id="${k}mode"><option value="amt"${s.mode==="amt"?" selected":""}>基本保險金額</option><option value="prem"${s.mode==="prem"?" selected":""}>年繳實繳保費</option></select></label>
   </div>
-  <label class="f" id="${k}rLw" hidden>保費融資利率 <b id="${k}rLv">${(s.rL||2.38).toFixed(2)}%</b><input type="range" id="${k}rL" min="1.5" max="5.5" step="0.01" value="${s.rL||2.38}" aria-label="保費融資利率"><span class="rng"><span>1.5%</span><span>5.5%</span></span></label>
+  <label class="f" id="${k}rLw" hidden>保費融資利率 <b id="${k}rLv">${Math.max(2.3,s.rL||2.38).toFixed(2)}%</b><input type="range" id="${k}rL" min="2.3" max="5.5" step="0.01" value="${Math.max(2.3,s.rL||2.38)}" aria-label="保費融資利率"><span class="rng"><span>2.3%</span><span>5.5%</span></span></label>
   <label class="f"><span id="${k}vlab"></span><span class="amt"><input type="number" id="${k}val" min="0" step="1" inputmode="decimal" value="${s.val}"><span class="u" id="${k}unit"></span></span></label>
   <div class="msg" id="${k}msg" aria-live="polite"></div>
   <div class="big" id="${k}big"></div>`;
@@ -292,7 +292,7 @@ function computeK(k){
   if(s.mode==="amt"){amt=Math.floor(s.val);list=Math.round(amt*o.rate);d=dsc(list)}
   else{d=dsc(s.val);amt=Math.floor(s.val/(1-d)/o.rate+1e-9);list=Math.round(amt*o.rate)}
   const gross=list-Math.round(list*d),f=amt/o.u,fd=Math.round(o.fd*f);
-  const LR=0.765,rL=(s.rL||2.38)/100,loan=P.pf?fd*LR:0,intY=loan*rL,prem=gross-loan;
+  const LR=0.765,rL=Math.min(5.5,Math.max(2.3,s.rL||2.38))/100,loan=P.pf?fd*LR:0,intY=loan*rL,prem=gross-loan;
   if(!(amt>0))return{ok:false,msg:"金額太低，買不到 1 千美元保額"};
   const rows=o.y.map((y,i)=>{const t=i+1,[cv,surv,death,pay,cumPay]=y.map(v=>v==null?null:v*f);
     return{t,age:s.age+i,p:t===1?prem:0,cum:prem,cv:cv-loan,death:death-loan,ben:(cumPay||0)-intY*t,bonus:null,gcv:null}});
