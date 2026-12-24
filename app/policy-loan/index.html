@@ -97,7 +97,7 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
  <label class="f"><span id="valLab">基本保險金額（千美元）</span><input id="val" type="number" min="0" step="1" inputmode="decimal"></label>
  <label class="f">預算保費來源<select id="src"><option>自備</option><option>房貸</option><option>其他貸款</option></select></label>
  <label class="f">預算貸款利率（%）<span class="hint">來源不是自備時才用到</span><input id="rBud" type="number" step="0.01" min="0" inputmode="decimal"></label>
- <label class="f">保單質借利率（%）<input id="rLoan" type="number" step="0.01" min="0" inputmode="decimal"></label>
+ <label class="f">保單質借利率（每年貸款息）<select id="rLoan"></select><span class="hint" id="rLoanHint"></span></label>
  <label class="f">可貸成數（%）<input id="lr" type="number" step="0.1" min="0" max="100" inputmode="decimal"></label>
 </div>
 <div class="msg" id="m1" aria-live="polite"></div>
@@ -141,6 +141,8 @@ const mul=v=>v==null||!isFinite(v)?"—":v.toFixed(2)+" 倍";
 let H=null;
 const ST_KEY="policy-loan-state";
 let st;try{st=JSON.parse(localStorage.getItem(ST_KEY))}catch(e){}
+const RATES=[1.5,1.75,2,2.25,2.38,2.5,2.75,3,3.25,3.5,3.75,4,4.5,5,5.5,6];
+function rateSel(el,v){const L=[...RATES];if(v!=null&&!L.includes(+v))L.push(+v);L.sort((a,b)=>a-b);el.innerHTML=L.map(x=>`<option value="${x}">${x.toFixed(2)}%${x===2.38?"（國壽目前）":""}</option>`).join("");if(v!=null)el.value=String(+v)}
 const DEF={mode:"amt",val:null,src:"自備",rBud:2.6,rLoan:null,lr:null,nBuy:0,tab:2,A:{code:"TOP",term:"1",g:"M",age:51,mode:"amt",val:3591},B:{code:"KWJAd",term:"1",g:"M",age:51,mode:"prem",val:1286813},C:{code:"KABDd",term:"1",g:"M",age:51,mode:"prem",val:1286813}};
 if(!st||!st.B)st=structuredClone(DEF);
 if(!st.A)st.A=structuredClone(DEF.A);
@@ -182,7 +184,7 @@ function applyH(j,fromFile){
   if(!H.minUnits&&H.limits&&H.limits[H.insured.sex]&&H.limits[H.insured.sex][H.insured.age]){[H.minUnits,H.maxUnits]=H.limits[H.insured.sex][H.insured.age]}
   if(fromFile){st.mode="amt";st.val=H.baseUnits;st.rLoan=+(H.loanRate*100).toFixed(2);st.lr=+(H.loanRatio*100).toFixed(1);
     for(const k of ["A","B","C"]){st[k].age=H.insured.age;st[k].g=H.insured.sex}save();
-    for(const [id,key] of [["mode","mode"],["val","val"],["rLoan","rLoan"],["lr","lr"]])$(id).value=st[key]}
+    rateSel($("rLoan"),st.rLoan);for(const [id,key] of [["mode","mode"],["val","val"],["lr","lr"]])$(id).value=st[key]}
   $("basis").textContent=`試算基準：${H.product}，被保險人${sexTxt(H.insured.sex)} ${H.insured.age} 歲、${H.term}，假設宣告利率 ${pct(H.declared)}。`+(H.direct?"資料來自國壽試算檔該年齡、性別的利益表（每千美元換算，與建議書可能有 1～2 美元進位差）。":H.source?`資料來自「${H.source}」（${H.loadedAt} 帶入）。`:"目前是範例資料；可直接輸入年齡，或選建議書檔換成你的客戶。")+"解約金與身故保障依投保金額等比例換算，只適用這位被保險人的年齡與性別。";
   $("dSex").value=H.insured.sex;$("dAge").value=H.insured.age;$("dProd").value=prodCodeOf(H.product);
   $("decl").textContent=pct(H.declared);
@@ -243,6 +245,7 @@ function render1(){
     show.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${fmt(p.u)}</td><td>${fmt(p.prem)}</td><td>${pct(p.d,1)}</td><td>${st.src==="自備"?"自備":esc(st.src)+"借款"}</td><td>${fmt(p.fd)}</td><td>${fmt(p.fd*st.lr/100)}</td><td class="${p.ok?"":"neg"}">${esc(p.why)}</td></tr>`).join("")+
     `<tr><td colspan="8">${H.minUnits?`投保金額下限 ${fmt(H.minUnits)}／上限 ${fmt(H.maxUnits)} 千美元`:""}</td></tr></tbody>`;
   const S=scn[effN],D0=scn[0];
+  {const PF=scn.find(x=>x.pf),h=$("rLoanHint");if(h)h.textContent=PF?`保費融資：借款 ${fmt(PF.loan)} × ${st.rLoan}% ＝ 每年貸款息 ${fmt(PF.intY)} 美元`:""}
   const at=(s,y)=>s.rows[y-1];
   $("kpi").innerHTML=[
     ["自備保費",S.own?fmt(S.own)+" 美元":"借款支付",S.pf?"保費 − 首日質借金額":(st.src==="自備"?"初始保費自備":`初始保費由${st.src}支付`)],
@@ -468,6 +471,7 @@ async function render4(){
 
 function bind1(){
   const map={mode:"mode",val:"val",src:"src",rBud:"rBud",rLoan:"rLoan",lr:"lr"};
+  rateSel($("rLoan"),st.rLoan==null?2.38:st.rLoan);
   for(const [id,key] of Object.entries(map)){const el=$(id);el.value=st[key];el.addEventListener(el.tagName==="SELECT"?"change":"input",()=>{let v=el.value;if(["val","rBud","rLoan","lr"].includes(key))v=parseFloat(v)||0;if(key==="nBuy")v=parseInt(v,10);
     if(key==="mode"&&R){st.val=v==="prem"?R.p0.prem:R.p0.u;$("val").value=st.val}
     st[key]=v;save();render1()})}

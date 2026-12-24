@@ -251,6 +251,7 @@ function sideHTML(k){
    <div class="f" style="display:grid;gap:4px;font-size:14px;font-weight:500">性別<div class="seg" role="group" aria-label="性別"><button type="button" data-g="M" aria-pressed="${s.g==="M"}"><span>男性</span></button><button type="button" data-g="F" aria-pressed="${s.g==="F"}"><span>女性</span></button></div></div>
    <label class="f">輸入方式<select id="${k}mode"><option value="amt"${s.mode==="amt"?" selected":""}>基本保險金額</option><option value="prem"${s.mode==="prem"?" selected":""}>年繳實繳保費</option></select></label>
   </div>
+  <label class="f" id="${k}rLw" hidden>保單質借利率（每年貸款息）<select id="${k}rL">${[1.5,1.75,2,2.25,2.38,2.5,2.75,3,3.25,3.5,3.75,4,4.5,5,5.5,6].map(x=>`<option value="${x}"${x===(s.rL||2.38)?" selected":""}>${x.toFixed(2)}%${x===2.38?"（國壽目前）":""}</option>`).join("")}</select></label>
   <label class="f"><span id="${k}vlab"></span><span class="amt"><input type="number" id="${k}val" min="0" step="1" inputmode="decimal" value="${s.val}"><span class="u" id="${k}unit"></span></span></label>
   <div class="msg" id="${k}msg" aria-live="polite"></div>
   <div class="big" id="${k}big"></div>`;
@@ -263,6 +264,7 @@ function bindSide(k){
   el("age").addEventListener("input",e=>{st[k].age=parseInt(e.target.value,10);save();refresh()});
   el("val").addEventListener("input",e=>{st[k].val=parseFloat(e.target.value);save();refresh()});
   box.querySelectorAll("[data-g]").forEach(b=>b.addEventListener("click",()=>{st[k].g=b.dataset.g;box.querySelectorAll("[data-g]").forEach(x=>x.setAttribute("aria-pressed",x===b));save();refresh()}));
+  el("rL").addEventListener("change",e=>{st[k].rL=parseFloat(e.target.value);save();refresh()});
   el("mode").addEventListener("change",e=>{
     const m=e.target.value,r=results[k];
     if(r&&r.ok){st[k].val=m==="amt"?r.amt:(r.P.pf?r.gross:r.prem);el("val").value=st[k].val}
@@ -289,7 +291,7 @@ function computeK(k){
   if(s.mode==="amt"){amt=Math.floor(s.val);list=Math.round(amt*o.rate);d=dsc(list)}
   else{d=dsc(s.val);amt=Math.floor(s.val/(1-d)/o.rate+1e-9);list=Math.round(amt*o.rate)}
   const gross=list-Math.round(list*d),f=amt/o.u,fd=Math.round(o.fd*f);
-  const LR=0.765,rL=0.0238,loan=P.pf?fd*LR:0,intY=loan*rL,prem=gross-loan;
+  const LR=0.765,rL=(s.rL||2.38)/100,loan=P.pf?fd*LR:0,intY=loan*rL,prem=gross-loan;
   if(!(amt>0))return{ok:false,msg:"金額太低，買不到 1 千美元保額"};
   const rows=o.y.map((y,i)=>{const t=i+1,[cv,surv,death,pay,cumPay]=y.map(v=>v==null?null:v*f);
     return{t,age:s.age+i,p:t===1?prem:0,cum:prem,cv:cv-loan,death:death-loan,ben:(cumPay||0)-intY*t,bonus:null,gcv:null}});
@@ -304,7 +306,7 @@ function computeK(k){
     const npv=x=>cf.reduce((a,c,i)=>a+c/Math.pow(1+x,i),0);
     let lo=-0.99,hi=1;if(npv(lo)*npv(hi)>0)return null;
     for(let i=0;i<100;i++){const m=(lo+hi)/2;(npv(lo)*npv(m)<=0)?hi=m:lo=m}return(lo+hi)/2};
-  return{ok:true,P,D,s,amt,list,hp:d,prem,gross,loan,intY,term:1,rows,be,irr,warn,lim};
+  return{ok:true,P,D,s,amt,list,hp:d,prem,gross,loan,intY,rL,term:1,rows,be,irr,warn,lim};
 }
 function compute(k){
   const s=st[k],D=cache[s.code],P=PBY[s.code];
@@ -355,6 +357,7 @@ function renderSide(k){
   const tsel=el("term");
   if(D&&D.k)tsel.innerHTML='<option value="1" selected>躉繳</option>';
   else if(D){const ts=Object.keys(D.terms);tsel.innerHTML=ts.map(t=>`<option value="${esc(t)}"${String(t)===String(s.term)?" selected":""}>${esc(t)} 年期</option>`).join("")}
+  el("rLw").hidden=!P.pf;
   el("vlab").textContent=s.mode==="amt"?"基本保險金額":(P.k?"年繳實繳保費（躉繳）":"年繳實繳保費");
   el("unit").textContent=s.mode==="amt"?P.unit:CUR[P.cur];
   const r=results[k];
@@ -368,7 +371,7 @@ function renderSide(k){
   m.textContent=r.warn?("⚠ "+r.warn):(s.mode==="prem"?`換算保額 ${fmt(r.amt)} ${P.unit}`:(r.lim?(r.lim.min!=null&&r.lim.max!=null?`可投保保額約 ${fmt(r.lim.min)}～${fmt(r.lim.max)} ${P.unit}`:r.lim.max!=null?`最高保額約 ${fmt(r.lim.max)} ${P.unit}`:r.lim.min!=null?`最低保額約 ${fmt(r.lim.min)} ${P.unit}`:""):""));
   if(P.note){const n=document.createElement("div");n.textContent="⚠ "+P.note;n.style.fontWeight="600";m.appendChild(n)}
   m.className="msg"+(r.warn?" err":"");
-  if(P.k){if(P.pf)m.appendChild(Object.assign(document.createElement("div"),{textContent:`保費融資：實繳 ${fmt(r.gross)}，首日解約金質借 ${fmt(r.loan)}（可貸 76.5%），每年貸款息 ${fmt(r.intY)}（2.38%）。下方解約金與身故保障已扣借款本金，累積給付已扣累計貸款息。`}));
+  if(P.k){if(P.pf)m.appendChild(Object.assign(document.createElement("div"),{textContent:`保費融資：實繳 ${fmt(r.gross)}，首日解約金質借 ${fmt(r.loan)}（可貸 76.5%），每年貸款息 ${fmt(r.loan)} × ${(r.rL*100).toFixed(2)}% ＝ ${fmt(r.intY)}。下方解約金與身故保障已扣借款本金，累積給付已扣累計貸款息。`}));
     el("big").innerHTML=`<span class="num">${fmt(r.prem)}</span><small>美元・躉繳${P.pf?"自備":""}・保額 ${fmt(r.amt)} 千美元</small>`;return}
   el("big").innerHTML=`<span class="num">${fmt(r.prem)}</span><small>${CUR[P.cur]}／年 × ${r.term} 年・保額 ${fmt(r.amt)} ${esc(P.unit)}</small>`;
 }
@@ -389,6 +392,7 @@ function renderSummary(){
    ["年繳實繳保費",r=>r.ok?(r.P.k?fmt(r.P.pf?r.gross:r.prem)+"（躉繳）":fmt(r.prem)):"—"],
    ["總繳實繳保費（自備保費）",r=>r.ok?(r.P.pf?`${fmt(r.prem)}（質借 ${fmt(r.loan)}）`:fmt(r.prem*r.term)):"—"],
    ["假設宣告利率",r=>r.ok?r.P.rate:"—"],
+   ["每年貸款息（保費融資）",r=>r.ok&&r.P.pf?`${fmt(r.intY)}（利率 ${(r.rL*100).toFixed(2)}%）`:"—"],
    ["第 1 年身故保障",r=>fmt(atY(r,1,"death"))],
    ["身故保障倍數｜繳費期滿（身故保障 ÷ 總繳保費）",r=>mul(r,r.ok?r.term:0),r=>mulv(r,r.ok?r.term:0)],
    ["身故保障倍數｜第 3 年",r=>mul(r,3),r=>mulv(r,3)],
