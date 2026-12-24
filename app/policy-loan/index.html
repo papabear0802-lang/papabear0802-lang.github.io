@@ -121,11 +121,9 @@ footer{padding:24px 0 40px;color:var(--mut);font-size:13px}
 </section>
 
 <section id="sec2">
-<h2>商品比較規劃</h2>
-<p class="sub">A、B、C 三欄都可以選「亞灣保單四大天王」八個方案（恆美傳世、鑽美鑫、美添增富、鑽美滿各自的直接投保與保費融資），或投資工具網站「保險商品比較」的 18 檔商品；A 欄也可選上方試算的保單。保費融資欄的保費是自備保費，淨值已扣首日質借本金與累計貸款息。金額各以原幣別計算。</p>
-<div class="cards" id="sides" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))"></div>
-<div class="addbar"><button class="toggle" id="addC" type="button">＋ 新增第三個商品（C）一起比較</button></div>
-<div class="scroll"><table id="cmpTbl"></table></div>
+<h2>商品比較</h2>
+<p class="sub">四大天王八個方案（直接投保與保費融資）已併入「保險商品比較試算」，可和其他 18 檔商品並排比較，並用下拉選基本保險金額或年繳實繳保費。</p>
+<p><a class="toggle" href="../insurance-compare/">前往保險商品比較試算 →</a></p>
 </section>
 
 <footer>
@@ -382,11 +380,13 @@ function sideHTML(k){const s=st[k],opt=p=>`<option value="${p.code}"${p.code===s
  <label class="f"><span id="${k}vl"></span><input data-k="${k}" data-f="val" type="number" min="0" value="${s.val}" inputmode="decimal"></label>
  <div class="msg" id="${k}msg"></div></div>`}
 function bindSides(){
+  if(!$("sides"))return;
   $("sides").innerHTML=sideHTML("A")+sideHTML("B")+(st.showC?sideHTML("C").replace('<div class="tag">C｜比較商品</div>','<div class="tag">C｜比較商品 <button class="toggle" id="rmC" type="button" style="float:right;padding:2px 10px;min-height:0">移除</button></div>'):"");
   {const a=$("addC");if(a){a.hidden=!!st.showC;a.onclick=()=>{st.showC=true;save();bindSides();render2()}}const rm=$("rmC");if(rm)rm.onclick=()=>{st.showC=false;save();bindSides();render2()}}
   $("sides").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("change",e=>{const k=el.dataset.k,f=el.dataset.f;let v=el.value;if(f==="age")v=parseInt(v,10);if(f==="val")v=parseFloat(v);st[k][f]=v;if(f==="code")st[k].term=null;save();render2()}));
 }
 async function render2(){
+  if(!$("cmpTbl"))return;
   const KS=st.showC?["A","B","C"]:["A","B"];
   for(const k of KS){if(!PBY[st[k].code])st[k].code=DEF[k].code;const P=PBY[st[k].code];if(!P.k&&!P.top){try{await load(st[k].code)}catch(e){}}}
   const res={};for(const k of KS){const P=PBY[st[k].code];res[k]=metrics(P.top?Object.assign(hmProduct(),{msg:`沿用上方試算的初始保單：投保金額 ${fmt(R.p0.u)} 千美元・躉繳 ${fmt(R.p0.prem)} 美元（此欄的性別、年齡、金額不用填）`}):P.k?await kProduct(st[k]):cmpProduct(st[k]))}
