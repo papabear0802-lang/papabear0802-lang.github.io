@@ -72,3 +72,9 @@ background:linear-gradient(135deg,var(--x-pine),var(--x-pine2));overflow:hidden;
 @media (prefers-reduced-motion:reduce){.xl1,.xl2,.xcrack{animation:none}}
 /* 基金頁的選單底色改成正紅 */
 .picker{background:linear-gradient(135deg,var(--x-pine),var(--x-pine2))!important}
+/* 首頁與行情頁自帶的燈串、雪邊改成新年配色 */
+.hero::after{height:8px!important;background:repeating-linear-gradient(90deg,#f5c84c 0 14px,#fff1b8 14px 18px,#f5c84c 18px 32px,#b8860b 32px 36px)!important;opacity:.95!important}
+.lights::before{border-bottom-color:rgba(255,215,106,.55)!important}
+.lights i{background:#ff3b3b!important;color:#ff3b3b!important}
+.lights i:nth-child(2n){background:#ffd76a!important;color:#ffd76a!important}
+.lights i:nth-child(3n){background:#ff8a3d!important;color:#ff8a3d!important}
