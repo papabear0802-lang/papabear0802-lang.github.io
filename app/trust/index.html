@@ -97,7 +97,6 @@ function out(){
     h=`<h3>信託贈與</h3><div class="big"><span class="num">${fmt(c.tax)}</span><small>元・預估應納贈與稅</small></div><table>`+
       (t==="fx"?row("等值台幣本金",fmt(c.tw)):"")+
       row("信託本金折現值",fmt(c.pv))+row("信託孳息贈與金額",fmt(c.gift))+row("減：贈與免稅額",fmt(s.ex))+row("信託贈與淨額",fmt(c.net))+row("適用稅率",pct(c.rate))+row("預估應納贈與稅",fmt(c.tax),1)+
-      row("孳息價值占本金",pct(c.giftPct))+row("贈與稅 0 的台幣本金上限",fmt(Math.floor(c.cap0/1e4)*1e4))+
       `</table><h3 style="margin-top:18px">信託投資</h3><table>`+row(`預估每年配息（${cur}）`,fmt(c.div))+row(`${s.n} 年預估累計配息（${cur}）`,fmt(c.cum),1)+`</table><p class="note">本金折現值 ＝ 本金 ÷（1 ＋ 郵局利率）^年期；孳息贈與 ＝ 本金 − 折現值。</p>`;
     const pTxt=t==="tw"?`台幣 ${fmt(s.p/1e4)} 萬`:`外幣 ${fmt(s.p/1e4)} 萬，匯率 ${s.fx}`;
     ex=[`信託本金 ${pTxt}，信託 ${s.n} 年，信託投資預估配息率 ${pct(s.y/100)}。`,
@@ -109,7 +108,6 @@ function out(){
       row("換算台幣信託本金",fmt(c.tw))+row("建議每年定額領回上限（美元）",fmt(c.cap,2))+row("定額領回約當本金",pct(c.wPct))+row(`${s.n} 年定額領回總額（美元）`,fmt(c.wTot))+
       row("每年定額領回（台幣）",fmt(c.wTw))+row("定額領回台幣總額",fmt(c.wTwTot))+row("定額領回台幣總額現值",fmt(c.pv))+row("孳息贈與金額",fmt(c.inc))+
       row("贈與課稅總額（本金 − 領回現值）",fmt(c.gift))+row("減：贈與免稅額",fmt(s.ex))+row("贈與淨額",fmt(c.net))+row("適用稅率",pct(c.rate))+row("預估應納贈與稅",fmt(c.tax),1)+
-      row("贈與價值占本金",pct(c.giftPct))+row("贈與稅 0 的台幣本金上限（同領回比例）",c.giftPct>0?fmt(Math.floor(c.cap0/1e4)*1e4):"—")+
       `</table><h3 style="margin-top:18px">子女期滿一次取得</h3><div class="big"><span class="num">${fmt(c.fvU)}</span><small>美元・約台幣 ${fmt(c.fvTw)} 元</small></div><table>`+
       row("期初信託本金（美元）",fmt(s.p))+row("預估年配息（美元）",fmt(c.div))+row("每年定額領回（美元）",fmt(s.w))+row(`每年剩餘配息 × ${s.n} 年`,fmt((c.div-s.w)*s.n))+row("期滿剩餘資產（美元）",fmt(c.fvU),1)+
       `</table>${c.fvU<0?'<p class="note" style="color:var(--warn)">⚠ 以這個報酬率，信託資產在期滿前就不夠支付定額領回。</p>':""}<p class="note">領回現值以每年年底領回、郵局利率折現的年金現值計算。期滿取得 ＝ 本金 ＋（年配息 − 定額領回）× 年期（單利、本金不變、剩餘配息不再投資），未計淨值波動，台幣以目前匯率換算，實際金額以贖回時淨值與匯率為準。</p>`;
