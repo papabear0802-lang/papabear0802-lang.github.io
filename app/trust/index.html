@@ -63,7 +63,7 @@ const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>v==null||!isFinite(v)?"—":v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
 const pct=v=>(v*100).toFixed(2).replace(/\.?0+$/,"")+"%";
 function giftTax(net){if(!(net>0))return{tax:0,rate:0.1};if(net<=28110000)return{tax:net*0.1,rate:0.1};if(net<=56210000)return{tax:net*0.15-1405500,rate:0.15};return{tax:net*0.2-4216000,rate:0.2}}
-const DEF={tw:{p:35000000,n:3,r:1.85,y:7,ex:2730000},fx:{p:2500000,fx:29.5,n:5,r:1.85,y:7,ex:2730000},fu:{p:1000000,fx:31.5,n:15,r:1.85,w:75000,ret:8,cmp:0,ex:2730000}};
+const DEF={tw:{p:35000000,n:3,r:1.85,y:7,ex:2730000},fx:{p:2500000,fx:29.5,n:5,r:1.85,y:7,ex:2730000},fu:{p:1000000,fx:31.5,n:15,r:1.85,w:75000,ret:8,ex:2730000}};
 let st;try{st=JSON.parse(localStorage.getItem("trust-state"))}catch(e){}
 if(!st||!st.tw||!st.fx||!st.fu)st={t:"tw",...structuredClone(DEF)};
 for(const k of ["tw","fx","fu"])for(const [kk,v] of Object.entries(DEF[k]))if(st[k][kk]==null)st[k][kk]=v;
@@ -79,8 +79,7 @@ function calc(t,s){
     return{tw,pv,gift,net,...g,div,cum:div*s.n,cap0:s.ex/(1-1/Math.pow(1+r,s.n)),giftPct:1-1/Math.pow(1+r,s.n)};
   }
   const tw=s.p*s.fx,wTw=s.w*s.fx,af=r>0?(1-Math.pow(1+r,-s.n))/r:s.n,pv=wTw*af,gift=Math.max(0,tw-pv),net=Math.max(0,gift-s.ex),g=giftTax(net);
-  const g2=s.ret/100;let B=s.p;for(let i=1;i<=s.n;i++)B=B*(1+g2)-s.w;
-  const fvU=s.cmp?B:s.p+(s.p*g2-s.w)*s.n,cap0=s.ex/Math.max(1e-9,1-s.w/s.p*af);
+  const g2=s.ret/100;  const fvU=s.p+(s.p*g2-s.w)*s.n,cap0=s.ex/Math.max(1e-9,1-s.w/s.p*af);
   return{fvU,fvTw:fvU*s.fx,div:s.p*g2,cap0,giftPct:1-s.w/s.p*af,tw,cap:s.p/s.n,wPct:s.w/s.p,wTot:s.w*s.n,wTw,wTwTot:wTw*s.n,pv,inc:wTw*s.n-pv,gift,net,...g};
 }
 function render(){
@@ -90,7 +89,6 @@ function render(){
   $("view").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("input",()=>{const v=parseFloat(el.value);s[el.dataset.k]=isFinite(v)?v:0;save();out()}));
   out();
 }
-document.addEventListener("change",e=>{const el=e.target;if(el.dataset&&el.dataset.k==="cmp"){st.fu.cmp=+el.value;save();out()}});
 function out(){
   const t=st.t,s=st[t],c=calc(t,s),cur=t==="tw"?"台幣":t==="fx"?"外幣":"美元";
   const row=(l,v,key)=>`<tr${key?' class="key"':""}><td>${l}</td><td>${v}</td></tr>`;
@@ -113,12 +111,12 @@ function out(){
       row("贈與課稅總額（本金 − 領回現值）",fmt(c.gift))+row("減：贈與免稅額",fmt(s.ex))+row("贈與淨額",fmt(c.net))+row("適用稅率",pct(c.rate))+row("預估應納贈與稅",fmt(c.tax),1)+
       row("贈與價值占本金",pct(c.giftPct))+row("贈與稅 0 的台幣本金上限（同領回比例）",c.giftPct>0?fmt(Math.floor(c.cap0/1e4)*1e4):"—")+
       `</table><h3 style="margin-top:18px">子女期滿一次取得</h3><div class="big"><span class="num">${fmt(c.fvU)}</span><small>美元・約台幣 ${fmt(c.fvTw)} 元</small></div><table>`+
-      row("期初信託本金（美元）",fmt(s.p))+row("預估年配息（美元）",fmt(c.div))+row("每年定額領回（美元）",fmt(s.w))+row(s.cmp?"每年剩餘配息再投入":`每年剩餘配息 × ${s.n} 年`,s.cmp?"複利推算":fmt((c.div-s.w)*s.n))+row("期滿剩餘資產（美元）",fmt(c.fvU),1)+
-      `</table><label class="f" style="margin-top:10px">期滿計算方式<select data-k="cmp"><option value="0"${s.cmp?"":" selected"}>單利：本金不變、剩餘配息不再投資</option><option value="1"${s.cmp?" selected":""}>複利：剩餘配息再投入</option></select></label>${c.fvU<0?'<p class="note" style="color:var(--warn)">⚠ 以這個報酬率，信託資產在期滿前就不夠支付定額領回。</p>':""}<p class="note">領回現值以每年年底領回、郵局利率折現的年金現值計算。單利：期滿取得 ＝ 本金 ＋（年配息 − 定額領回）× 年期；複利：每年資產 ×（1 ＋ 配息率）再扣當年領回逐年推算。都未計淨值波動，台幣以目前匯率換算，實際金額以贖回時淨值與匯率為準。</p>`;
+      row("期初信託本金（美元）",fmt(s.p))+row("預估年配息（美元）",fmt(c.div))+row("每年定額領回（美元）",fmt(s.w))+row(`每年剩餘配息 × ${s.n} 年`,fmt((c.div-s.w)*s.n))+row("期滿剩餘資產（美元）",fmt(c.fvU),1)+
+      `</table>${c.fvU<0?'<p class="note" style="color:var(--warn)">⚠ 以這個報酬率，信託資產在期滿前就不夠支付定額領回。</p>':""}<p class="note">領回現值以每年年底領回、郵局利率折現的年金現值計算。期滿取得 ＝ 本金 ＋（年配息 − 定額領回）× 年期（單利、本金不變、剩餘配息不再投資），未計淨值波動，台幣以目前匯率換算，實際金額以贖回時淨值與匯率為準。</p>`;
     ex=[`信託本金美元 ${fmt(s.p/1e4)} 萬（約台幣 ${fmt(c.tw/1e4)} 萬），信託 ${s.n} 年，每年定額領回美元 ${fmt(s.w/1e4,2).replace(/\.?0+$/,"")} 萬（約台幣 ${fmt(c.wTw/1e4,2).replace(/\.?0+$/,"")} 萬）。`,
       `預估應納贈與稅台幣 ${fmt(c.tax)} 元，${s.n} 年間委託人預估領回美元 ${fmt(c.wTot)}。`,
       `信託資產的配息收益率建議 ${pct(c.wPct+0.005)} 以上，才夠支付每年定額領回和每月信託管理費。`,
-      `以年配息率 ${pct(s.ret/100)}、${s.cmp?"剩餘配息再投入":"單利"}估算，信託到期時子女（剩餘資產受益人）約可一次取得美元 ${fmt(c.fvU)}；實際以贖回現值給付，不一定等於原美元本金。`,
+      `以年配息率 ${pct(s.ret/100)}、單利估算，信託到期時子女（剩餘資產受益人）約可一次取得美元 ${fmt(c.fvU)}；實際以贖回現值給付，不一定等於原美元本金。`,
       `配息率、配息頻率、配息金額與贖回金額都以實際狀況為準；領回金額也會因匯率與投資狀況不同而變動。`];
   }
   $("out").innerHTML=h;$("ex").innerHTML=ex.map(x=>`<li>${x}</li>`).join("");
