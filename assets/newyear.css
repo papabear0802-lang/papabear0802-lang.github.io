@@ -1,0 +1,74 @@
+/* 新年主題（首頁與各工具頁共用）。節後要拿掉：刪除各頁引用 assets/newyear.css 與 assets/newyear.js 的兩行即可 */
+:root{--x-pine:light-dark(#9b111e,#a3192a);--x-pine2:light-dark(#5a0a12,#3d070d);--x-gold:light-dark(#b8860b,#f5c84c)}
+body{background:radial-gradient(circle at 10% 0,light-dark(#fdf3ee,#1b0f10),transparent 60%),radial-gradient(circle at 95% 100%,light-dark(#fdf6e3,#1a1408),transparent 55%),var(--bg)}
+.xhero{position:relative;border-radius:18px;padding:34px clamp(16px,3vw,28px) 26px!important;margin-bottom:18px;color:#fff8e7;
+background:linear-gradient(135deg,var(--x-pine),var(--x-pine2));overflow:hidden;box-shadow:0 8px 26px rgba(120,10,20,.32)}
+.xhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#f5c84c 0 14px,#fff1b8 14px 18px,#f5c84c 18px 32px,#b8860b 32px 36px);opacity:.95;pointer-events:none}
+.xhero h1{color:#fff8e7}
+.xhero .sub{color:#ffe9d6}
+.xhero a{color:#ffd76a}
+.xhero .live{background:rgba(255,255,255,.92);color:#b3122e}
+.xgreet{display:block;margin:0 0 8px;font:700 15px/1.3 "Noto Serif TC",serif;color:#ffd76a;letter-spacing:.06em}
+.xlights{position:absolute;top:0;left:0;right:0;height:28px;display:flex;justify-content:space-around;pointer-events:none}
+.xlights::before{content:"";position:absolute;top:6px;left:0;right:0;height:10px;border-bottom:2px solid rgba(255,215,106,.55);border-radius:0 0 50% 50%}
+.xlights i{position:relative;top:10px;width:11px;height:14px;border-radius:45%;background:#ff3b3b;box-shadow:0 0 10px 2px currentColor;color:#ff3b3b;animation:xblink 1.6s infinite}
+.xlights i::after{content:"";position:absolute;left:4px;top:13px;width:3px;height:6px;background:#ffd76a;border-radius:1px}
+.xlights i:nth-child(2n){background:#ffd76a;color:#ffd76a;animation-delay:.5s}
+.xlights i:nth-child(3n){background:#ff8a3d;color:#ff8a3d;animation-delay:1s}
+@keyframes xblink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* 主視覺：夜空、金色煙火、福燈籠、2027 金字（都在文字後面，不擋操作） */
+.xdeco{background:radial-gradient(ellipse 55% 90% at 88% 8%,rgba(255,206,92,.35),transparent 60%),
+  radial-gradient(ellipse 50% 70% at 5% 100%,rgba(255,120,80,.18),transparent 70%),
+  linear-gradient(160deg,#a3121f 0%,#7d0d17 45%,#3e060c 100%)!important}
+.xdeco>:not(.xlayer):not(.xlights):not(.lights){position:relative;z-index:1}
+.xdeco h1{text-shadow:0 2px 16px rgba(0,0,0,.4),0 0 24px rgba(255,200,90,.25)}
+.xdeco .xgreet,.xdeco .greet{text-shadow:0 0 14px rgba(255,215,106,.7)}
+.xlayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:inherit;z-index:0}
+.xstar{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff3c4;box-shadow:0 0 6px 1px rgba(255,230,150,.9);animation:xtwinkle 3s ease-in-out infinite}
+@keyframes xtwinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.2)}}
+.xglow{position:absolute;left:-5%;right:-5%;bottom:0;height:60px;background:radial-gradient(ellipse 50% 100% at 50% 100%,rgba(255,200,90,.28),transparent 70%)}
+.xyear{position:absolute;right:clamp(130px,16vw,190px);bottom:10px;font:800 clamp(44px,7vw,84px)/1 "Noto Serif TC",serif;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff6c8,#f5c84c 45%,#b8860b);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.32;filter:drop-shadow(0 2px 6px rgba(0,0,0,.3))}
+.xlantern{position:absolute;right:clamp(14px,3vw,34px);top:0;height:min(92%,180px);width:auto;transform-origin:50% 0;animation:xswing 3.8s ease-in-out infinite;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+.xlantern .lg{animation:xglow 2.6s ease-in-out infinite}
+@keyframes xglow{0%,100%{opacity:.7}50%{opacity:1}}
+/* 煙火：每朵 14 道光，從中心往外散開後淡出 */
+.xfw{position:absolute;width:0;height:0}
+.xfw i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;background:currentColor;box-shadow:0 0 6px 2px currentColor;opacity:0;
+  transform:rotate(var(--a)) translateY(0);animation:xburst var(--d,3.6s) ease-out infinite;animation-delay:var(--dl,0s)}
+.xfw i::after{content:"";position:absolute;left:1px;top:4px;width:2px;height:12px;border-radius:2px;background:linear-gradient(currentColor,transparent);opacity:.7}
+@keyframes xburst{0%{opacity:0;transform:rotate(var(--a)) translateY(0) scale(.6)}6%{opacity:1}55%{opacity:1;transform:rotate(var(--a)) translateY(calc(var(--r,46px)*-1)) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--r,46px)*-1.15)) scale(.4)}}
+@media (min-width:760px){.xdeco{padding-right:200px!important}}
+@media (max-width:759px){.xlantern{height:min(70%,110px);opacity:.45}.xyear{right:12px;opacity:.2}}
+
+/* 背景光暈（紅金） */
+.xbokeh{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.xbokeh span{position:absolute;border-radius:50%;filter:blur(42px);opacity:.15;animation:xpulse 9s ease-in-out infinite}
+@keyframes xpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+@media (prefers-color-scheme:dark){.xbokeh span{opacity:.24}}
+
+/* 金色彩帶與亮片飄落 */
+.xsnow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.xsnow b{position:absolute;top:-16px;font-weight:400;opacity:.85;animation:xfall linear infinite}
+.xsnow b.c{width:7px;height:11px;border-radius:2px}
+.xsnow b.far{filter:blur(1px);opacity:.45}
+@keyframes xfall{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(calc(var(--dx,20px)*-1),55vh) rotate(260deg)}100%{transform:translate(var(--dx,20px),112vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.xsnow,.xfw{display:none}.xlights i,.xstar,.xlantern,.xlantern .lg,.xbokeh span{animation:none}}
+
+/* 背景裝飾：燈籠、鞭炮、紅包、元寶，全部在內容後面、不能點 */
+.xscene{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.xf{position:absolute;opacity:.18;transition:opacity .4s}
+.xf svg{display:block;width:100%;height:auto}
+.xscene.xroom .xf{opacity:.95}
+.xl1{left:1.5vw;top:0;width:clamp(56px,5.5vw,88px);transform-origin:50% 0;animation:xswing 4s ease-in-out infinite}
+.xl2{right:1.5vw;top:0;width:clamp(56px,5.5vw,88px);transform-origin:50% 0;animation:xswing 4s ease-in-out -2s infinite}
+.xcrack{right:1.2vw;bottom:110px;width:clamp(44px,4vw,64px);transform-origin:50% 0;animation:xswing 3s ease-in-out -1s infinite}
+.xenv{left:1vw;bottom:8px;width:clamp(70px,7vw,110px)}
+.xingot{right:.8vw;bottom:8px;width:clamp(80px,8vw,124px)}
+.xfwbg{position:absolute}
+@keyframes xswing{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}
+@media (max-width:600px){.xl1,.xl2,.xcrack{display:none}.xf{opacity:.12}}
+@media (prefers-reduced-motion:reduce){.xl1,.xl2,.xcrack{animation:none}}
+/* 基金頁的選單底色改成正紅 */
+.picker{background:linear-gradient(135deg,var(--x-pine),var(--x-pine2))!important}

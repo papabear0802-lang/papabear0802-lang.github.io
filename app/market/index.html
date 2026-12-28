@@ -89,12 +89,12 @@ td.num small{display:block;font-size:12px;opacity:.85}
 details{margin-top:28px;color:var(--mute);font-size:14px}
 details summary{cursor:pointer;color:var(--ink);font-weight:500}
 footer{margin-top:28px;color:var(--mute);font-size:13px}
-/* 耶誕主題 */
-:root{--pine:light-dark(#0f4d34,#1d6b4a);--pine2:light-dark(#0a3a27,#123d2b);--gold:light-dark(#b8860b,#f2c14e);--cream:#fff8e7;--berry:light-dark(#b3122e,#ff5d73);
---teal:light-dark(#0f5e3f,#6fd3a0);--tealbg:light-dark(#eef7f1,#13281f)}
+/* 新年主題 */
+:root{--pine:light-dark(#9b111e,#a3192a);--pine2:light-dark(#5a0a12,#3d070d);--gold:light-dark(#b8860b,#f2c14e);--cream:#fff8e7;--berry:light-dark(#b3122e,#ff5d73);
+--teal:light-dark(#a3121f,#ff9c8a);--tealbg:light-dark(#eef7f1,#13281f)}
 body{background:radial-gradient(circle at 10% 0,light-dark(#f3f8f5,#0f1a17),transparent 60%),var(--bg)}
 .hero{position:relative;margin-top:10px;border-radius:18px;padding:30px clamp(16px,3vw,28px) 22px;color:var(--cream);
-background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40%),linear-gradient(135deg,var(--pine),var(--pine2));overflow:hidden;box-shadow:0 6px 20px rgba(10,58,39,.25)}
+background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40%),linear-gradient(135deg,var(--pine),var(--pine2));overflow:hidden;box-shadow:0 8px 26px rgba(120,10,20,.32)}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:radial-gradient(circle at 10px 0,#fff 9px,transparent 10px) 0 0/20px 14px repeat-x;opacity:.9}
 .hero h1{color:var(--cream)}
 .hero .sub{color:#e3efe8}
@@ -109,15 +109,15 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
 .lights i:nth-child(4n){background:#6ab8ff;color:#6ab8ff;animation-delay:1.2s}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 .tile{border-top:3px solid var(--gold)}
-.box::before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#c62828 0 10px,#fff 10px 20px)}
+.box::before{content:"";display:block;height:5px;background:repeating-linear-gradient(135deg,#d81e24 0 10px,#f5c84c 10px 20px)}
 .tabs button.on{background:var(--pine);border-color:var(--pine)}
 .snow{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
 .snow b{position:absolute;top:-12px;color:light-dark(#b9d3e6,#fff);font-weight:400;opacity:.8;animation:fall linear infinite}
 @keyframes fall{to{transform:translate(var(--dx,20px),110vh) rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.snow{display:none}.lights i{animation:none}}
 </style>
-<link rel="stylesheet" href="../../assets/xmas.css?v=4">
-<script src="../../assets/xmas.js?v=4" defer></script>
+<link rel="stylesheet" href="../../assets/newyear.css?v=1">
+<script src="../../assets/newyear.js?v=1" defer></script>
 </head>
 <body>
 <div class="band">
@@ -126,7 +126,7 @@ background:radial-gradient(circle at 85% 20%,rgba(242,193,78,.25),transparent 40
   <div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="top">
     <div>
-      <p class="greet">🎄 聖誕快樂 Merry Christmas ✨</p>
+      <p class="greet">🎆 新年快樂 Happy New Year 2027 🧧</p>
       <h1>全球市場行情與財經重點</h1>
       <p class="sub">美股、台股、日股、陸港股、債市、原物料貴金屬，網頁開著時每 10 秒自動更新；本週經濟數據與財經新聞每 30 分鐘整理一次，本週公司財報每 10 分鐘更新。</p>
     </div>
