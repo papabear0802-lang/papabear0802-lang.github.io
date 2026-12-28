@@ -5,7 +5,7 @@ body{background:radial-gradient(circle at 10% 0,light-dark(#fdf3ee,#1b0f10),tran
 background:linear-gradient(135deg,var(--x-pine),var(--x-pine2));overflow:hidden;box-shadow:0 8px 26px rgba(120,10,20,.32)}
 .xhero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(90deg,#f5c84c 0 14px,#fff1b8 14px 18px,#f5c84c 18px 32px,#b8860b 32px 36px);opacity:.95;pointer-events:none}
 .xhero h1{color:#fff8e7}
-.xhero .sub{color:#ffe9d6}
+.xhero .sub,.xhero p{color:#ffe9d6}
 .xhero a{color:#ffd76a}
 .xhero .live{background:rgba(255,255,255,.92);color:#b3122e}
 .xgreet{display:block;margin:0 0 8px;font:700 15px/1.3 "Noto Serif TC",serif;color:#ffd76a;letter-spacing:.06em}
