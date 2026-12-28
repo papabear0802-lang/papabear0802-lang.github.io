@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>信託傳承</title>
+<meta name="claude:search" content="信託傳承贈與稅試算：本金自益、孳息他益的信託（台幣配息或外幣配息），以及定額領回的美元信託。輸入信託本金、年期、郵局一年期定儲利率、配息率或每年定額領回，算出本金折現值、孳息贈與金額、贈與淨額與預估贈與稅，以及信託期間預估累計移轉的配息。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#0d0d0d,#f3f3f3);--mut:light-dark(#5b5b5b,#a9a9a9);--line:light-dark(#e2e2e2,#2a2a2a);--mint:#b8f5d0;--mintInk:light-dark(#0a6b3e,#b8f5d0);--panel:light-dark(#f6f6f6,#171717);--in:light-dark(#fff8dc,#2b2612);--warn:light-dark(#a3260f,#ff9b85)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:"Space Grotesk","Noto Sans TC",sans-serif}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:0}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px}
+h3{font-size:17px;margin:0 0 10px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--mintInk);outline-offset:2px}
+.top{padding:28px 0 18px;border-bottom:1px solid var(--line)}
+.top a{color:var(--mut);font-size:14px;text-decoration:none}
+.top p{margin:8px 0 0;color:var(--mut);max-width:80ch}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:8px 16px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:#0f4d34;color:#fff8e7;border-color:#0f4d34;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-bottom:24px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.f{display:grid;gap:4px;font-size:14px;font-weight:500;margin-bottom:10px}
+.f input{width:100%;padding:9px 12px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--in);font-variant-numeric:tabular-nums}
+.f small{color:var(--mut);font-weight:400}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+td:first-child{text-align:left;color:var(--mut);font-size:14px}
+tr.key td{font-weight:700;color:var(--ink);font-size:16px}
+tr.key td:last-child{color:var(--mintInk)}
+.big{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin:4px 0 12px}
+.big .num{font-size:clamp(26px,4vw,36px);font-weight:700;line-height:1}
+.big small{font-size:14px;color:var(--mut)}
+.note{color:var(--mut);font-size:14px}
+ol.ex{padding-left:20px;margin:8px 0;font-size:15px}
+footer{padding:20px 0 40px;color:var(--mut);font-size:13px;border-top:1px solid var(--line);margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a href="../../">← 阿伯柑仔店</a>
+<h1>信託傳承</h1>
+<p>信託贈與稅試算。黃色欄位可以改，其他數字自動計算。</p>
+</div></header>
+<main class="wrap">
+<div class="tabs" role="tablist" aria-label="試算類型">
+<button type="button" role="tab" data-t="tw" aria-selected="true">泰傳利｜台幣配息</button>
+<button type="button" role="tab" data-t="fx" aria-selected="false">泰傳利｜外幣配息</button>
+<button type="button" role="tab" data-t="fu" aria-selected="false">泰傳富｜美元定額領回</button>
+</div>
+<section id="view"></section>
+</main>
+<div class="wrap"><footer>投資一定有風險，基金投資有賺有賠，申購前應詳閱公開說明書。贈與稅依 116 年起免稅額 273 萬元、課稅級距（2,811 萬元以下 10%、5,621 萬元以下 15%、以上 20%）估算，實際稅額以國稅局核定為準。本頁試算僅供參考，不構成投資、稅務規劃或收益保證。</footer></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=(v,d=0)=>v==null||!isFinite(v)?"—":v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>(v*100).toFixed(2).replace(/\.?0+$/,"")+"%";
+function giftTax(net){if(!(net>0))return{tax:0,rate:0.1};if(net<=28110000)return{tax:net*0.1,rate:0.1};if(net<=56210000)return{tax:net*0.15-1405500,rate:0.15};return{tax:net*0.2-4216000,rate:0.2}}
+const DEF={tw:{p:35000000,n:3,r:1.85,y:7,ex:2730000},fx:{p:2500000,fx:29.5,n:5,r:1.85,y:7,ex:2730000},fu:{p:1000000,fx:31.5,n:15,r:1.85,w:75000,ex:2730000}};
+let st;try{st=JSON.parse(localStorage.getItem("trust-state"))}catch(e){}
+if(!st||!st.tw||!st.fx||!st.fu)st={t:"tw",...structuredClone(DEF)};
+const save=()=>{try{localStorage.setItem("trust-state",JSON.stringify(st))}catch(e){}};
+const F={
+ tw:[["p","台幣信託本金（元）",1],["n","信託期間（年）",1],["r","郵局一年期定儲利率（%）",0.01],["y","海外基金預估配息率（%）",0.1],["ex","可用贈與免稅額（元）",1,"當年度已用過免稅額時改成剩餘額度"]],
+ fx:[["p","信託本金（外幣）",1],["fx","匯率（台幣／外幣）",0.01],["n","信託期間（年）",1],["r","郵局一年期定儲利率（%）",0.01],["y","海外基金預估配息率（%）",0.1],["ex","可用贈與免稅額（元）",1,"當年度已用過免稅額時改成剩餘額度"]],
+ fu:[["p","信託本金（美元）",1],["fx","匯率（台幣／美元）",0.01],["n","信託期間（年）",1],["r","郵局一年期定儲利率（%）",0.01],["w","每年定額領回（美元）",1],["ex","可用贈與免稅額（元）",1,"當年度已用過免稅額時改成剩餘額度"]]};
+function calc(t,s){
+  const r=s.r/100;
+  if(t!=="fu"){
+    const tw=t==="tw"?s.p:s.p*s.fx,pv=Math.round(tw/Math.pow(1+r,s.n)),gift=tw-pv,net=Math.max(0,gift-s.ex),g=giftTax(net),div=s.p*s.y/100;
+    return{tw,pv,gift,net,...g,div,cum:div*s.n};
+  }
+  const tw=s.p*s.fx,wTw=s.w*s.fx,af=r>0?(1-Math.pow(1+r,-s.n))/r:s.n,pv=wTw*af,gift=Math.max(0,tw-pv),net=Math.max(0,gift-s.ex),g=giftTax(net);
+  return{tw,cap:s.p/s.n,wPct:s.w/s.p,wTot:s.w*s.n,wTw,wTwTot:wTw*s.n,pv,inc:wTw*s.n-pv,gift,net,...g};
+}
+function render(){
+  document.querySelectorAll("[data-t]").forEach(b=>b.setAttribute("aria-selected",b.dataset.t===st.t));
+  const t=st.t,s=st[t];
+  $("view").innerHTML=`<div class="grid"><div class="box"><h3>輸入</h3>${F[t].map(([k,l,step,h])=>`<label class="f">${l}<input type="number" inputmode="decimal" min="0" step="${step}" data-k="${k}" value="${s[k]}">${h?`<small>${h}</small>`:""}</label>`).join("")}</div><div class="box" id="out"></div></div><div class="box"><h3>範例說明</h3><ol class="ex" id="ex"></ol></div>`;
+  $("view").querySelectorAll("[data-k]").forEach(el=>el.addEventListener("input",()=>{const v=parseFloat(el.value);s[el.dataset.k]=isFinite(v)?v:0;save();out()}));
+  out();
+}
+function out(){
+  const t=st.t,s=st[t],c=calc(t,s),cur=t==="tw"?"台幣":t==="fx"?"外幣":"美元";
+  const row=(l,v,key)=>`<tr${key?' class="key"':""}><td>${l}</td><td>${v}</td></tr>`;
+  let h="",ex=[];
+  if(t!=="fu"){
+    h=`<h3>信託贈與</h3><div class="big"><span class="num">${fmt(c.tax)}</span><small>元・預估應納贈與稅</small></div><table>`+
+      (t==="fx"?row("等值台幣本金",fmt(c.tw)):"")+
+      row("信託本金折現值",fmt(c.pv))+row("信託孳息贈與金額",fmt(c.gift))+row("減：贈與免稅額",fmt(s.ex))+row("信託贈與淨額",fmt(c.net))+row("適用稅率",pct(c.rate))+row("預估應納贈與稅",fmt(c.tax),1)+
+      `</table><h3 style="margin-top:18px">信託投資</h3><table>`+row(`預估每年配息（${cur}）`,fmt(c.div))+row(`${s.n} 年預估累計配息（${cur}）`,fmt(c.cum),1)+`</table><p class="note">本金折現值 ＝ 本金 ÷（1 ＋ 郵局利率）^年期；孳息贈與 ＝ 本金 − 折現值。</p>`;
+    const pTxt=t==="tw"?`台幣 ${fmt(s.p/1e4)} 萬`:`外幣 ${fmt(s.p/1e4)} 萬，匯率 ${s.fx}`;
+    ex=[`信託本金 ${pTxt}，信託 ${s.n} 年，信託投資預估配息率 ${pct(s.y/100)}。`,
+      `預估應納贈與稅台幣 ${fmt(c.tax)} 元，${s.n} 年間預估累計移轉配息${t==="tw"?"台幣":"外幣"} ${fmt(c.cum)}。`,
+      `信託到期時，委託人贖回基金，返還的是贖回當時的現值，不一定等於原本金。`,
+      `配息率、配息頻率、配息金額與贖回金額都以實際狀況為準。`];
+  }else{
+    h=`<h3>信託贈與</h3><div class="big"><span class="num">${fmt(c.tax)}</span><small>元・預估應納贈與稅</small></div><table>`+
+      row("換算台幣信託本金",fmt(c.tw))+row("建議每年定額領回上限（美元）",fmt(c.cap,2))+row("定額領回約當本金",pct(c.wPct))+row(`${s.n} 年定額領回總額（美元）`,fmt(c.wTot))+
+      row("每年定額領回（台幣）",fmt(c.wTw))+row("定額領回台幣總額",fmt(c.wTwTot))+row("定額領回台幣總額現值",fmt(c.pv))+row("孳息贈與金額",fmt(c.inc))+
+      row("贈與課稅總額（本金 − 領回現值）",fmt(c.gift))+row("減：贈與免稅額",fmt(s.ex))+row("贈與淨額",fmt(c.net))+row("適用稅率",pct(c.rate))+row("預估應納贈與稅",fmt(c.tax),1)+
+      `</table><p class="note">領回現值以每年年底領回、郵局利率折現的年金現值計算。</p>`+(s.w>c.cap?"":"");
+    ex=[`信託本金美元 ${fmt(s.p/1e4)} 萬（約台幣 ${fmt(c.tw/1e4)} 萬），信託 ${s.n} 年，每年定額領回美元 ${fmt(s.w/1e4,2).replace(/\.?0+$/,"")} 萬（約台幣 ${fmt(c.wTw/1e4,2).replace(/\.?0+$/,"")} 萬）。`,
+      `預估應納贈與稅台幣 ${fmt(c.tax)} 元，${s.n} 年間委託人預估領回美元 ${fmt(c.wTot)}。`,
+      `信託資產的配息收益率建議 ${pct(c.wPct+0.005)} 以上，才夠支付每年定額領回和每月信託管理費。`,
+      `信託到期時，投資標的以贖回現值給付給剩餘資產受益人，不一定等於原美元本金。`,
+      `配息率、配息頻率、配息金額與贖回金額都以實際狀況為準；領回金額也會因匯率與投資狀況不同而變動。`];
+  }
+  $("out").innerHTML=h;$("ex").innerHTML=ex.map(x=>`<li>${x}</li>`).join("");
+}
+document.querySelectorAll("[data-t]").forEach(b=>b.addEventListener("click",()=>{st.t=b.dataset.t;save();render()}));
+render();
+}
+</script>
+</body>
+</html>
